@@ -1,0 +1,153 @@
+<form class="{{cssClass}} flexcol" autocomplete="off">
+
+  <header class="sheet-header">
+    <img class="profile-img" src="{{item.img}}" data-edit="img" title="{{item.name}}" />
+    <div class="header-fields">
+      <h1 class="charname">
+        <input name="name" type="text" value="{{item.name}}" placeholder="Название снаряжения" />
+      </h1>
+    </div>
+  </header>
+
+  <nav class="sheet-tabs tabs" data-group="primary">
+    <a class="item" data-tab="description">Описание</a>
+    <a class="item" data-tab="triggers">Триггеры</a>
+  </nav>
+
+  <section class="sheet-body">
+
+    {{!-- Description Tab --}}
+    <div class="tab" data-group="primary" data-tab="description">
+
+      <div class="flex-row">
+        <div class="form-group">
+          <label>Тип снаряжения</label>
+          <select name="system.equipmentType">
+            <option value="instant" {{#if (eq system.equipmentType "instant")}}selected{{/if}}>
+              Мгновенное (расходник)
+            </option>
+            <option value="reactive" {{#if (eq system.equipmentType "reactive")}}selected{{/if}}>
+              Реактивное (с триггерами)
+            </option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Тип слота</label>
+          <select name="system.slotType">
+            <option value="armor" {{#if (eq system.slotType "armor")}}selected{{/if}}>Одежда</option>
+            <option value="weapon" {{#if (eq system.slotType "weapon")}}selected{{/if}}>Оружие</option>
+            <option value="special" {{#if (eq system.slotType "special")}}selected{{/if}}>Спец-предмет</option>
+            <option value="species" {{#if (eq system.slotType "species")}}selected{{/if}}>Видовое</option>
+            <option value="custom" {{#if (eq system.slotType "custom")}}selected{{/if}}>Пользовательский</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Описание</label>
+        <textarea name="system.description" rows="8">{{system.description}}</textarea>
+      </div>
+
+      {{#if (eq system.equipmentType "instant")}}
+      <div style="background: #e8f5e9; padding: 10px; border-radius: 5px;">
+        <p style="margin: 0; font-size: 12px;">
+          <strong>Мгновенное снаряжение</strong> может быть использовано в любой момент.
+          Опишите его эффект в поле описания.
+        </p>
+      </div>
+      {{/if}}
+
+      {{#if system.totalCost}}
+      <div style="background: #fff3e0; padding: 10px; border-radius: 5px; margin-top: 10px;">
+        <strong>Общая стоимость триггеров:</strong> {{system.totalCost}} поинтов
+      </div>
+      {{/if}}
+
+    </div>
+
+    {{!-- Triggers Tab --}}
+    <div class="tab" data-group="primary" data-tab="triggers">
+
+      {{#if (eq system.equipmentType "reactive")}}
+
+        <h3>Триггеры реактивного снаряжения</h3>
+
+        <p style="font-size: 12px; font-style: italic; margin-bottom: 15px;">
+          Триггеры активируются автоматически при выполнении условий.
+          У предмета может быть до 3 триггеров.
+        </p>
+
+        {{#if triggers}}
+        {{#each triggers}}
+        <div class="round" style="margin-bottom: 15px;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h4 style="margin: 0;">Триггер {{add @index 1}}: {{this.name}}</h4>
+            <div>
+              <button type="button" class="trigger-edit" data-index="{{@index}}">
+                <i class="fas fa-edit"></i>
+              </button>
+              <button type="button" class="trigger-delete danger" data-index="{{@index}}">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          </div>
+
+          <div style="margin-top: 10px;">
+            <div><strong>Условие:</strong> {{this.condition}}</div>
+            <div><strong>Эффект:</strong> {{this.effect}}</div>
+            <div><strong>Стоимость:</strong> {{this.cost}} поинтов</div>
+          </div>
+        </div>
+        {{/each}}
+        {{/if}}
+
+        {{#if (lt triggers.length 3)}}
+        <button type="button" class="trigger-create">
+          <i class="fas fa-plus"></i> Добавить триггер
+        </button>
+        {{/if}}
+
+        <div style="background: #e3f2fd; padding: 15px; border-radius: 5px; margin-top: 20px;">
+          <h4 style="margin-top: 0;">Правила расчёта стоимости:</h4>
+          <ul style="font-size: 12px; margin: 5px 0;">
+            <li><strong>Базовая стоимость:</strong> 1 поинт</li>
+            <li><strong>Мультикомпонентный триггер:</strong> +1 за каждый дополнительный компонент</li>
+            <li><strong>Уникальный статус-эффект:</strong> +1</li>
+            <li><strong>Каждая добавленная/убранная монета:</strong> +1</li>
+            <li><strong>Специальные монеты (синяя, белая, жёлтая):</strong> +2</li>
+            <li><strong>Влияние на ресурсы:</strong> +1 за каждый</li>
+            <li><strong>Значительное влияние:</strong> +2</li>
+            <li><strong>Модификация урона:</strong> +1</li>
+            <li><strong>Привязка к атаке:</strong> -1 (мин. 1)</li>
+            <li><strong>Вред владельцу:</strong> -1 (мин. 1)</li>
+          </ul>
+        </div>
+
+        <div style="background: #fff9c4; padding: 10px; border-radius: 5px; margin-top: 10px;">
+          <p style="margin: 0; font-size: 12px;">
+            <strong>Примеры триггеров:</strong>
+          </p>
+          <ul style="font-size: 11px; margin: 5px 0;">
+            <li><strong>Простой:</strong> "При успехе в раунде: противник теряет 2 HP" (2 поинта)</li>
+            <li><strong>Условный:</strong> "Если здоровье меньше половины: +1 🟢" (2 поинта)</li>
+            <li><strong>Комплексный:</strong> "В начале раунда, если не активирован компонент 2: +1 злоба" (3 поинта)</li>
+          </ul>
+        </div>
+
+      {{else}}
+
+        <div style="background: #ffebee; padding: 15px; border-radius: 5px; text-align: center;">
+          <p style="margin: 0;">
+            Триггеры доступны только для реактивного снаряжения.
+            Измените тип снаряжения на "Реактивное" на вкладке "Описание".
+          </p>
+        </div>
+
+      {{/if}}
+
+    </div>
+
+  </section>
+
+</form>

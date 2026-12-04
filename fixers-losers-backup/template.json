@@ -1,0 +1,144 @@
+{
+  "Actor": {
+    "types": ["character", "npc"],
+    "templates": {
+      "commonResources": {
+        "health": {
+          "value": 60,
+          "max": 60,
+          "perStrip": 20,
+          "strips": 3,
+          "trauma": 0
+        },
+        "light": {
+          "value": 3,
+          "max": 5
+        }
+      }
+    },
+    "character": {
+      "templates": ["commonResources"],
+      "biography": {
+        "name": "",
+        "species": "",
+        "origin": "",
+        "sin": "",
+        "virtue": "",
+        "skills": ["", "", ""],
+        "experience": "",
+        "trauma": "",
+        "appearance": ""
+      },
+      "sanity": {
+        "value": 2,
+        "min": -10,
+        "max": 10
+      },
+      "zeal": {
+        "value": 0,
+        "max": 6,
+        "spent": 0
+      },
+      "burnout": {
+        "value": 0,
+        "max": 6
+      },
+      "equipment": {
+        "slots": [
+          {"name": "Одежда", "itemId": "", "type": "armor"},
+          {"name": "Оружие 1", "itemId": "", "type": "weapon"},
+          {"name": "Оружие 2", "itemId": "", "type": "weapon"},
+          {"name": "Спец-предмет 1", "itemId": "", "type": "special"},
+          {"name": "Спец-предмет 2", "itemId": "", "type": "special"},
+          {"name": "Спец-предмет 3", "itemId": "", "type": "special"},
+          {"name": "Спец-предмет 4", "itemId": "", "type": "special"},
+          {"name": "Видовое отличие", "itemId": "", "type": "species"}
+        ],
+        "customSlots": []
+      },
+      "attacks": {
+        "list": [],
+        "maxAttacks": 6
+      },
+      "notes": "",
+      "fixerRank": "Девятый"
+    },
+    "npc": {
+      "templates": ["commonResources"],
+      "description": "",
+      "attacks": {
+        "list": []
+      },
+      "equipment": {
+        "list": []
+      },
+      "reactions": {
+        "value": 0
+      },
+      "notes": "",
+      "isElite": false
+    }
+  },
+  "Item": {
+    "types": ["species", "origin", "equipment", "attack", "ego", "quality"],
+    "templates": {
+      "itemDescription": {
+        "description": ""
+      }
+    },
+    "species": {
+      "templates": ["itemDescription"],
+      "bonuses": {
+        "healthStrips": 0,
+        "healthPerStrip": 0,
+        "burnoutMax": 0,
+        "zealMax": 0,
+        "sanityMin": 0,
+        "lightMax": 0
+      },
+      "traits": {
+        "uniqueItem": "",
+        "specialRules": ""
+      }
+    },
+    "origin": {
+      "templates": ["itemDescription"],
+      "location": "",
+      "benefits": ""
+    },
+    "equipment": {
+      "templates": ["itemDescription"],
+      "equipmentType": "instant",
+      "slotType": "special",
+      "cost": 0,
+      "triggers": []
+    },
+    "attack": {
+      "templates": ["itemDescription"],
+      "light": 1,
+      "coins": {
+        "green": 0,
+        "red": 0,
+        "orange": 0,
+        "black": 0,
+        "white": 0,
+        "yellow": 0,
+        "blue": 0,
+        "lightblue": 0
+      },
+      "damage": 5,
+      "damageType": "slash",
+      "linkedEquipment": ""
+    },
+    "ego": {
+      "templates": ["itemDescription"],
+      "egoType": "manifestation",
+      "manifestation": "",
+      "attackModifications": []
+    },
+    "quality": {
+      "templates": ["itemDescription"],
+      "qualityText": ""
+    }
+  }
+}

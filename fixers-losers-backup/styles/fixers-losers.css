@@ -1,0 +1,504 @@
+/* Fixers-Losers System Styles */
+
+/* === Основные стили === */
+.fixers-losers {
+  font-family: "Signika", sans-serif;
+}
+
+.fixers-losers .window-content {
+  background: #1a1a1a;
+  color: #e0e0e0;
+  padding: 10px;
+}
+
+/* === Листы персонажей === */
+.fixers-losers.sheet .window-content {
+  overflow-y: scroll;
+  font-size: 13px;
+}
+
+.fixers-losers.sheet header.sheet-header {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  margin-bottom: 10px;
+  border-bottom: 2px solid #4a4a4a;
+  padding-bottom: 10px;
+}
+
+.fixers-losers.sheet header.sheet-header img.profile-img {
+  flex: 0 0 100px;
+  height: 100px;
+  margin-right: 10px;
+  border: none;
+}
+
+.fixers-losers.sheet header.sheet-header .header-fields {
+  flex: 1;
+}
+
+.fixers-losers.sheet header.sheet-header h1.charname {
+  height: 50px;
+  margin: 0;
+  border-bottom: 0;
+  line-height: 50px;
+}
+
+.fixers-losers.sheet header.sheet-header h1.charname input {
+  font-size: 24px;
+  font-weight: bold;
+  margin: 0;
+  height: 40px;
+  background: #2a2a2a;
+  color: #e0e0e0;
+  border: 1px solid #4a4a4a;
+}
+
+/* === Вкладки === */
+.fixers-losers .sheet-tabs {
+  flex: 0;
+  border-top: 1px solid #4a4a4a;
+  border-bottom: 1px solid #4a4a4a;
+  background: #252525;
+}
+
+.fixers-losers .sheet-tabs .item {
+  line-height: 40px;
+  font-weight: bold;
+  color: #b0b0b0;
+}
+
+.fixers-losers .sheet-tabs .item.active {
+  text-decoration: underline;
+  text-shadow: none;
+  color: #e0e0e0;
+}
+
+.fixers-losers .sheet-body {
+  overflow: hidden;
+}
+
+.fixers-losers .sheet-body .tab {
+  height: 100%;
+  overflow-y: auto;
+}
+
+/* === Ресурсы === */
+.fixers-losers .resources {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.fixers-losers .resource {
+  background: #2a2a2a;
+  border: 2px solid #4a4a4a;
+  padding: 10px;
+  border-radius: 5px;
+}
+
+.fixers-losers .resource-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 5px;
+  font-weight: bold;
+}
+
+.fixers-losers .resource-bar {
+  height: 20px;
+  background: #3a3a3a;
+  border: 1px solid #4a4a4a;
+  position: relative;
+  overflow: hidden;
+}
+
+.fixers-losers .resource-bar .bar-fill {
+  height: 100%;
+  background: #4caf50;
+  transition: width 0.3s ease;
+}
+
+.fixers-losers .resource-bar .bar-fill.health {
+  background: linear-gradient(90deg, #f44336, #4caf50);
+}
+
+.fixers-losers .resource-bar .bar-fill.sanity {
+  background: linear-gradient(90deg, #9c27b0, #2196f3, #4caf50);
+}
+
+.fixers-losers .resource-bar .bar-text {
+  position: absolute;
+  width: 100%;
+  text-align: center;
+  line-height: 20px;
+  font-size: 11px;
+  font-weight: bold;
+  color: #e0e0e0;
+  text-shadow: 0 0 3px #000;
+}
+
+.fixers-losers .resource-controls {
+  display: flex;
+  gap: 5px;
+  margin-top: 5px;
+}
+
+.fixers-losers .resource-controls button {
+  flex: 1;
+  padding: 3px;
+  font-size: 11px;
+}
+
+/* === Полоски здоровья === */
+.fixers-losers .health-strips {
+  display: flex;
+  gap: 5px;
+  margin-top: 5px;
+}
+
+.fixers-losers .health-strip {
+  flex: 1;
+  height: 15px;
+  background: #3a3a3a;
+  border: 1px solid #4a4a4a;
+  position: relative;
+}
+
+.fixers-losers .health-strip .strip-fill {
+  height: 100%;
+  background: #4caf50;
+}
+
+.fixers-losers .health-strip.empty .strip-fill {
+  background: #f44336;
+}
+
+/* === Списки предметов === */
+.fixers-losers .items-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.fixers-losers .items-list .item {
+  display: flex;
+  align-items: center;
+  padding: 5px;
+  border-bottom: 1px solid #3a3a3a;
+  background: #2a2a2a;
+}
+
+.fixers-losers .items-list .item:hover {
+  background: #333;
+}
+
+.fixers-losers .items-list .item-name {
+  flex: 1;
+  font-weight: bold;
+}
+
+.fixers-losers .items-list .item-controls {
+  display: flex;
+  gap: 5px;
+}
+
+.fixers-losers .items-list .item-controls a {
+  font-size: 12px;
+  padding: 2px 5px;
+}
+
+/* === Атаки === */
+.fixers-losers .attack-item {
+  background: #2a2a2a;
+  border: 2px solid #4a4a4a;
+  padding: 10px;
+  margin-bottom: 10px;
+  border-radius: 5px;
+}
+
+.fixers-losers .attack-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 5px;
+}
+
+.fixers-losers .attack-name {
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.fixers-losers .attack-cost {
+  background: #ffc107;
+  padding: 3px 8px;
+  border-radius: 3px;
+  font-weight: bold;
+}
+
+.fixers-losers .attack-details {
+  display: flex;
+  gap: 10px;
+  font-size: 12px;
+  margin-top: 5px;
+}
+
+.fixers-losers .attack-coins {
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+
+.fixers-losers .coin-icon {
+  font-size: 16px;
+}
+
+/* === Монеты === */
+.fixers-losers .coin-pool {
+  background: #2a2a2a;
+  border: 2px solid #4a4a4a;
+  padding: 15px;
+  border-radius: 5px;
+  margin-bottom: 15px;
+}
+
+.fixers-losers .coin-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+  padding: 8px;
+  background: #333;
+  border-radius: 3px;
+}
+
+.fixers-losers .coin-label {
+  flex: 0 0 120px;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.fixers-losers .coin-count {
+  flex: 0 0 50px;
+  text-align: center;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.fixers-losers .coin-controls {
+  flex: 1;
+  display: flex;
+  gap: 5px;
+}
+
+.fixers-losers .coin-controls button {
+  padding: 5px 10px;
+}
+
+/* === История монет === */
+.fixers-losers .coin-history {
+  max-height: 200px;
+  overflow-y: auto;
+  background: #2a2a2a;
+  border: 1px solid #4a4a4a;
+  padding: 10px;
+  margin-top: 10px;
+}
+
+.fixers-losers .history-item {
+  padding: 5px;
+  border-bottom: 1px solid #3a3a3a;
+  font-size: 12px;
+}
+
+.fixers-losers .history-item:last-child {
+  border-bottom: none;
+}
+
+/* === Раунды столкновения === */
+.fixers-losers .clash-rounds {
+  margin-top: 15px;
+}
+
+.fixers-losers .round {
+  background: #2a2a2a;
+  border: 2px solid #4a4a4a;
+  padding: 10px;
+  margin-bottom: 10px;
+  border-radius: 5px;
+}
+
+.fixers-losers .round h5 {
+  margin: 0 0 5px 0;
+  font-size: 14px;
+}
+
+.fixers-losers .round .special-effect {
+  background: #3a3a0a;
+  padding: 5px;
+  border-left: 3px solid #ffc107;
+  margin: 5px 0;
+  font-style: italic;
+}
+
+.fixers-losers .round .round-result {
+  font-weight: bold;
+  font-size: 14px;
+  color: #2196f3;
+  margin-top: 5px;
+}
+
+/* === Чат === */
+.fixers-losers-chat {
+  border-left: 3px solid #2196f3;
+  padding-left: 10px;
+}
+
+.fixers-losers-chat h3 {
+  margin: 0 0 10px 0;
+  font-size: 16px;
+  color: #2196f3;
+}
+
+.fixers-losers-chat h4 {
+  margin: 10px 0 5px 0;
+  font-size: 14px;
+}
+
+.fixers-losers-chat ul {
+  margin: 5px 0;
+  padding-left: 20px;
+}
+
+.fixers-losers-chat .success {
+  color: #4caf50;
+  font-weight: bold;
+}
+
+.fixers-losers-chat .failure {
+  color: #f44336;
+  font-weight: bold;
+}
+
+.fixers-losers-chat.trauma {
+  border-left-color: #f44336;
+}
+
+.fixers-losers-chat.trauma h3 {
+  color: #f44336;
+}
+
+.fixers-losers-chat.burnout {
+  border-left-color: #9e9e9e;
+}
+
+.fixers-losers-chat.burnout h3 {
+  color: #9e9e9e;
+}
+
+.fixers-losers-chat.rest {
+  border-left-color: #4caf50;
+}
+
+.fixers-losers-chat.rest h3 {
+  color: #4caf50;
+}
+
+.fixers-losers-chat.sanity-limit {
+  border-left-color: #9c27b0;
+}
+
+.fixers-losers-chat.sanity-limit h3 {
+  color: #9c27b0;
+}
+
+/* === Кнопки === */
+.fixers-losers button {
+  background: #2196f3;
+  border: none;
+  color: white;
+  padding: 8px 15px;
+  cursor: pointer;
+  border-radius: 3px;
+  font-weight: bold;
+  transition: background 0.2s;
+}
+
+.fixers-losers button:hover {
+  background: #1976d2;
+}
+
+.fixers-losers button.danger {
+  background: #f44336;
+}
+
+.fixers-losers button.danger:hover {
+  background: #d32f2f;
+}
+
+.fixers-losers button.success {
+  background: #4caf50;
+}
+
+.fixers-losers button.success:hover {
+  background: #388e3c;
+}
+
+.fixers-losers button:disabled {
+  background: #ccc;
+  cursor: not-allowed;
+}
+
+/* === Формы === */
+.fixers-losers .form-group {
+  margin-bottom: 10px;
+}
+
+.fixers-losers .form-group label {
+  display: block;
+  font-weight: bold;
+  margin-bottom: 3px;
+  color: #e0e0e0;
+}
+
+.fixers-losers .form-group input,
+.fixers-losers .form-group select,
+.fixers-losers .form-group textarea {
+  width: 100%;
+  padding: 5px;
+  border: 1px solid #4a4a4a;
+  border-radius: 3px;
+  background: #2a2a2a;
+  color: #e0e0e0;
+}
+
+.fixers-losers .form-group input[type="checkbox"] {
+  width: auto;
+}
+
+/* === Утилиты === */
+.fixers-losers .flex-row {
+  display: flex;
+  gap: 10px;
+}
+
+.fixers-losers .flex-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fixers-losers .text-center {
+  text-align: center;
+}
+
+.fixers-losers .mt-10 {
+  margin-top: 10px;
+}
+
+.fixers-losers .mb-10 {
+  margin-bottom: 10px;
+}
