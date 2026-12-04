@@ -1,0 +1,122 @@
+<form class="{{cssClass}} flexcol" autocomplete="off">
+
+  <header class="sheet-header">
+    <img class="profile-img" src="{{item.img}}" data-edit="img" title="{{item.name}}" />
+    <div class="header-fields">
+      <h1 class="charname">
+        <input name="name" type="text" value="{{item.name}}" placeholder="Название атаки" />
+      </h1>
+    </div>
+  </header>
+
+  <nav class="sheet-tabs tabs" data-group="primary">
+    <a class="item" data-tab="description">Описание</a>
+    <a class="item" data-tab="mechanics">Механика</a>
+  </nav>
+
+  <section class="sheet-body">
+
+    {{!-- Description Tab --}}
+    <div class="tab" data-group="primary" data-tab="description">
+      <div class="form-group">
+        <label>Описание</label>
+        <textarea name="system.description" rows="8">{{system.description}}</textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Связанное снаряжение</label>
+        <textarea name="system.linkedEquipment" rows="3" placeholder="Например: Крутой клинок">{{system.linkedEquipment}}</textarea>
+        <p style="font-size: 11px; font-style: italic;">
+          Если атака привязана к конкретному снаряжению, укажите его здесь
+        </p>
+      </div>
+    </div>
+
+    {{!-- Mechanics Tab --}}
+    <div class="tab" data-group="primary" data-tab="mechanics">
+
+      <div class="flex-row">
+        <div class="form-group">
+          <label>Урон</label>
+          <input type="number" name="system.damage" value="{{system.damage}}" min="1" max="100" />
+        </div>
+
+        <div class="form-group">
+          <label>Тип урона</label>
+          <select name="system.damageType">
+            <option value="slash" {{#if (eq system.damageType "slash")}}selected{{/if}}>
+              🗡️ Рубящая (+2 урона за каждую монету)
+            </option>
+            <option value="pierce" {{#if (eq system.damageType "pierce")}}selected{{/if}}>
+              🏹 Колющая (убирает монету при первом провале)
+            </option>
+            <option value="blunt" {{#if (eq system.damageType "blunt")}}selected{{/if}}>
+              🔨 Дробящая (дубли убирают больше монет)
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>
+          <input type="checkbox" name="system.autoCalculateCost" {{checked system.autoCalculateCost}} />
+          Автоматически рассчитывать стоимость света
+        </label>
+        <p style="font-size: 11px; font-style: italic;">
+          Формула: количество монет + (урон / 2)
+        </p>
+      </div>
+
+      {{#unless system.autoCalculateCost}}
+      <div class="form-group">
+        <label>Стоимость света (ручная)</label>
+        <input type="number" name="system.light" value="{{system.light}}" min="0" max="20" />
+      </div>
+      {{/unless}}
+
+      {{#if system.autoCalculateCost}}
+      <div style="background: #e3f2fd; padding: 10px; border-radius: 5px; margin-bottom: 10px;">
+        <strong>Расчётная стоимость:</strong> {{system.calculatedCost}} 💡
+      </div>
+      {{/if}}
+
+      {{!-- Coins --}}
+      <h3>Монеты в пулле</h3>
+      <div class="coin-pool">
+
+        {{#each config.coinColors}}
+        <div class="coin-row">
+          <div class="coin-label">
+            <span class="coin-icon">{{this.emoji}}</span>
+            <span>{{this.label}}</span>
+          </div>
+
+          <div class="coin-count">
+            {{lookup ../system.coins @key}}
+          </div>
+
+          <div class="coin-controls">
+            <button type="button" class="coin-control" data-color="{{@key}}" data-action="increase">
+              +
+            </button>
+            <button type="button" class="coin-control" data-color="{{@key}}" data-action="decrease">
+              -
+            </button>
+          </div>
+        </div>
+        {{/each}}
+
+      </div>
+
+      <div style="margin-top: 10px; padding: 10px; background: #fff9c4; border-radius: 5px;">
+        <p style="margin: 0; font-size: 12px;">
+          <strong>Подсказка:</strong> Начальные атаки обычно имеют 1-3 монеты и 5-10 урона.
+          Более мощные атаки могут иметь больше монет и урона, но будут стоить больше света.
+        </p>
+      </div>
+
+    </div>
+
+  </section>
+
+</form>

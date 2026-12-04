@@ -1,0 +1,150 @@
+{
+  "FIXERSLOSERS": {
+    "ActorType": {
+      "character": "Персонаж",
+      "npc": "НПС"
+    },
+
+    "ItemType": {
+      "species": "Вид",
+      "origin": "Происхождение",
+      "equipment": "Снаряжение",
+      "attack": "Атака",
+      "ego": "ЭГО/Искажение",
+      "quality": "Качество"
+    },
+
+    "Resources": {
+      "health": "Здоровье",
+      "sanity": "Разум",
+      "zeal": "Рвение",
+      "burnout": "Выгорание",
+      "light": "Свет",
+      "trauma": "Травма"
+    },
+
+    "Biography": {
+      "name": "Имя",
+      "species": "Вид",
+      "origin": "Происхождение",
+      "sin": "Грех",
+      "virtue": "Благодетель",
+      "skills": "Навыки",
+      "experience": "Полученный опыт",
+      "trauma": "Личная травма",
+      "appearance": "Внешность",
+      "fixerRank": "Ранг фиксера"
+    },
+
+    "Sins": {
+      "wrath": "Гнев",
+      "lust": "Похоть",
+      "sloth": "Лень",
+      "gluttony": "Чревоугодие",
+      "despair": "Уныние",
+      "pride": "Высокомерие",
+      "envy": "Зависть"
+    },
+
+    "Virtues": {
+      "patience": "Терпение",
+      "faith": "Вера",
+      "courage": "Мужество",
+      "charity": "Милосердие",
+      "hope": "Надежда",
+      "justice": "Справедливость",
+      "prudence": "Благоразумие"
+    },
+
+    "Species": {
+      "human": "Человек",
+      "bloodfiend": "Кровопийца",
+      "beastfolk": "Зверолюд",
+      "bug": "Жук",
+      "prosthetic": "Протезник"
+    },
+
+    "Origins": {
+      "outskirts": "Из Окраин",
+      "backstreets": "Из Подворотен",
+      "nest": "Из Гнезда"
+    },
+
+    "Coins": {
+      "green": "Зелёная",
+      "red": "Красная",
+      "orange": "Оранжевая",
+      "black": "Чёрная",
+      "white": "Белая",
+      "yellow": "Жёлтая",
+      "blue": "Синяя",
+      "lightblue": "Голубая"
+    },
+
+    "DamageTypes": {
+      "slash": "Рубящая",
+      "pierce": "Колющая",
+      "blunt": "Дробящая"
+    },
+
+    "Attack": {
+      "light": "Стоимость света",
+      "coins": "Монеты",
+      "damage": "Урон",
+      "damageType": "Тип урона",
+      "linkedEquipment": "Связанное снаряжение"
+    },
+
+    "Equipment": {
+      "equipmentType": "Тип снаряжения",
+      "instant": "Мгновенное",
+      "reactive": "Реактивное",
+      "slotType": "Тип слота",
+      "cost": "Стоимость (поинты)",
+      "triggers": "Триггеры"
+    },
+
+    "Buttons": {
+      "addZeal": "Добавить рвение",
+      "spendZeal": "Использовать рвение",
+      "addBurnout": "Добавить выгорание",
+      "clearBurnout": "Очистить выгорание",
+      "takeDamage": "Получить урон",
+      "heal": "Восстановить",
+      "changeSanity": "Изменить разум",
+      "addTrauma": "Добавить травму",
+      "removeTrauma": "Убрать травму",
+      "rest": "Отдых",
+      "rejectDeath": "Отвергнуть смерть",
+      "makeCheck": "Выполнить проверку",
+      "startClash": "Начать столкновение",
+      "addSlot": "Добавить слот",
+      "addAttack": "Добавить атаку",
+      "edit": "Редактировать",
+      "delete": "Удалить",
+      "use": "Использовать",
+      "attack": "Атаковать"
+    },
+
+    "Tabs": {
+      "main": "Основное",
+      "biography": "Биография",
+      "equipment": "Снаряжение",
+      "attacks": "Атаки",
+      "ego": "ЭГО/Искажения",
+      "notes": "Заметки"
+    },
+
+    "Dialog": {
+      "addCoin": "Добавить монету",
+      "removeCoin": "Удалить монету",
+      "drawCoin": "Вытянуть монету",
+      "startRound": "Начать раунд",
+      "finalize": "Завершить",
+      "clear": "Очистить",
+      "reason": "Причина",
+      "cancel": "Отмена",
+      "confirm": "Подтвердить"
+    }
+  }
+}

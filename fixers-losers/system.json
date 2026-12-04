@@ -1,0 +1,94 @@
+{
+  "id": "fixers-losers",
+  "title": "Фиксеры-Неудачники",
+  "description": "Настольная ролевая система по вселенной Project Moon с уникальной механикой цветных монет",
+  "version": "0.1.0",
+  "compatibility": {
+    "minimum": "11",
+    "verified": "12"
+  },
+  "authors": [
+    {
+      "name": "Fixers-Losers Development Team"
+    }
+  ],
+  "esmodules": [
+    "module/fixers-losers.js"
+  ],
+  "styles": [
+    "styles/fixers-losers.css"
+  ],
+  "languages": [
+    {
+      "lang": "ru",
+      "name": "Русский",
+      "path": "lang/ru.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
+  "packs": [
+    {
+      "name": "species",
+      "label": "Виды",
+      "path": "packs/species",
+      "type": "Item",
+      "system": "fixers-losers"
+    },
+    {
+      "name": "origins",
+      "label": "Происхождения",
+      "path": "packs/origins",
+      "type": "Item",
+      "system": "fixers-losers"
+    },
+    {
+      "name": "equipment",
+      "label": "Снаряжение",
+      "path": "packs/equipment",
+      "type": "Item",
+      "system": "fixers-losers"
+    },
+    {
+      "name": "attacks",
+      "label": "Атаки",
+      "path": "packs/attacks",
+      "type": "Item",
+      "system": "fixers-losers"
+    }
+  ],
+  "documentTypes": {
+    "Actor": {
+      "character": {
+        "htmlFields": ["biography", "trauma", "experience"]
+      },
+      "npc": {
+        "htmlFields": ["notes"]
+      }
+    },
+    "Item": {
+      "species": {
+        "htmlFields": ["description"]
+      },
+      "origin": {
+        "htmlFields": ["description"]
+      },
+      "equipment": {
+        "htmlFields": ["description", "triggers"]
+      },
+      "attack": {
+        "htmlFields": ["description", "linkedEquipment"]
+      },
+      "ego": {
+        "htmlFields": ["description", "manifestation"]
+      }
+    }
+  },
+  "socket": false,
+  "url": "",
+  "manifest": "",
+  "download": ""
+}

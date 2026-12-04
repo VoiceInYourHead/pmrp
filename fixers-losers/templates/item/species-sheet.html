@@ -1,0 +1,69 @@
+<form class="{{cssClass}} flexcol" autocomplete="off">
+
+  <header class="sheet-header">
+    <img class="profile-img" src="{{item.img}}" data-edit="img" title="{{item.name}}" />
+    <div class="header-fields">
+      <h1 class="charname">
+        <input name="name" type="text" value="{{item.name}}" placeholder="Название вида" />
+      </h1>
+    </div>
+  </header>
+
+  <section class="sheet-body">
+
+    <div class="form-group">
+      <label>Описание вида</label>
+      <textarea name="system.description" rows="8">{{system.description}}</textarea>
+    </div>
+
+    <h3>Бонусы к параметрам</h3>
+
+    <div class="flex-row">
+      <div class="form-group">
+        <label>Полоски здоровья</label>
+        <input type="number" name="system.bonuses.healthStrips" value="{{system.bonuses.healthStrips}}" />
+      </div>
+
+      <div class="form-group">
+        <label>HP на полоску</label>
+        <input type="number" name="system.bonuses.healthPerStrip" value="{{system.bonuses.healthPerStrip}}" />
+      </div>
+    </div>
+
+    <div class="flex-row">
+      <div class="form-group">
+        <label>Лимит выгорания</label>
+        <input type="number" name="system.bonuses.burnoutMax" value="{{system.bonuses.burnoutMax}}" />
+      </div>
+
+      <div class="form-group">
+        <label>Лимит рвения</label>
+        <input type="number" name="system.bonuses.zealMax" value="{{system.bonuses.zealMax}}" />
+      </div>
+    </div>
+
+    <div class="flex-row">
+      <div class="form-group">
+        <label>Нижний порог разума</label>
+        <input type="number" name="system.bonuses.sanityMin" value="{{system.bonuses.sanityMin}}" />
+      </div>
+
+      <div class="form-group">
+        <label>Максимум света</label>
+        <input type="number" name="system.bonuses.lightMax" value="{{system.bonuses.lightMax}}" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Уникальный предмет вида</label>
+      <input type="text" name="system.traits.uniqueItem" value="{{system.traits.uniqueItem}}" placeholder="Например: Инстинкт зверя" />
+    </div>
+
+    <div class="form-group">
+      <label>Особые правила</label>
+      <textarea name="system.traits.specialRules" rows="6">{{system.traits.specialRules}}</textarea>
+    </div>
+
+  </section>
+
+</form>

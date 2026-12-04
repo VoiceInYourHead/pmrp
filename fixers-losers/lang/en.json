@@ -1,0 +1,150 @@
+{
+  "FIXERSLOSERS": {
+    "ActorType": {
+      "character": "Character",
+      "npc": "NPC"
+    },
+
+    "ItemType": {
+      "species": "Species",
+      "origin": "Origin",
+      "equipment": "Equipment",
+      "attack": "Attack",
+      "ego": "E.G.O/Distortion",
+      "quality": "Quality"
+    },
+
+    "Resources": {
+      "health": "Health",
+      "sanity": "Sanity",
+      "zeal": "Zeal",
+      "burnout": "Burnout",
+      "light": "Light",
+      "trauma": "Trauma"
+    },
+
+    "Biography": {
+      "name": "Name",
+      "species": "Species",
+      "origin": "Origin",
+      "sin": "Sin",
+      "virtue": "Virtue",
+      "skills": "Skills",
+      "experience": "Experience Gained",
+      "trauma": "Personal Trauma",
+      "appearance": "Appearance",
+      "fixerRank": "Fixer Rank"
+    },
+
+    "Sins": {
+      "wrath": "Wrath",
+      "lust": "Lust",
+      "sloth": "Sloth",
+      "gluttony": "Gluttony",
+      "despair": "Despair",
+      "pride": "Pride",
+      "envy": "Envy"
+    },
+
+    "Virtues": {
+      "patience": "Patience",
+      "faith": "Faith",
+      "courage": "Courage",
+      "charity": "Charity",
+      "hope": "Hope",
+      "justice": "Justice",
+      "prudence": "Prudence"
+    },
+
+    "Species": {
+      "human": "Human",
+      "bloodfiend": "Bloodfiend",
+      "beastfolk": "Beastfolk",
+      "bug": "Bug",
+      "prosthetic": "Prosthetic"
+    },
+
+    "Origins": {
+      "outskirts": "From the Outskirts",
+      "backstreets": "From the Backstreets",
+      "nest": "From a Nest"
+    },
+
+    "Coins": {
+      "green": "Green",
+      "red": "Red",
+      "orange": "Orange",
+      "black": "Black",
+      "white": "White",
+      "yellow": "Yellow",
+      "blue": "Blue",
+      "lightblue": "Light Blue"
+    },
+
+    "DamageTypes": {
+      "slash": "Slash",
+      "pierce": "Pierce",
+      "blunt": "Blunt"
+    },
+
+    "Attack": {
+      "light": "Light Cost",
+      "coins": "Coins",
+      "damage": "Damage",
+      "damageType": "Damage Type",
+      "linkedEquipment": "Linked Equipment"
+    },
+
+    "Equipment": {
+      "equipmentType": "Equipment Type",
+      "instant": "Instant",
+      "reactive": "Reactive",
+      "slotType": "Slot Type",
+      "cost": "Cost (Points)",
+      "triggers": "Triggers"
+    },
+
+    "Buttons": {
+      "addZeal": "Add Zeal",
+      "spendZeal": "Spend Zeal",
+      "addBurnout": "Add Burnout",
+      "clearBurnout": "Clear Burnout",
+      "takeDamage": "Take Damage",
+      "heal": "Heal",
+      "changeSanity": "Change Sanity",
+      "addTrauma": "Add Trauma",
+      "removeTrauma": "Remove Trauma",
+      "rest": "Rest",
+      "rejectDeath": "Reject Death",
+      "makeCheck": "Make Check",
+      "startClash": "Start Clash",
+      "addSlot": "Add Slot",
+      "addAttack": "Add Attack",
+      "edit": "Edit",
+      "delete": "Delete",
+      "use": "Use",
+      "attack": "Attack"
+    },
+
+    "Tabs": {
+      "main": "Main",
+      "biography": "Biography",
+      "equipment": "Equipment",
+      "attacks": "Attacks",
+      "ego": "E.G.O/Distortions",
+      "notes": "Notes"
+    },
+
+    "Dialog": {
+      "addCoin": "Add Coin",
+      "removeCoin": "Remove Coin",
+      "drawCoin": "Draw Coin",
+      "startRound": "Start Round",
+      "finalize": "Finalize",
+      "clear": "Clear",
+      "reason": "Reason",
+      "cancel": "Cancel",
+      "confirm": "Confirm"
+    }
+  }
+}
