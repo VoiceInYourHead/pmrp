@@ -1,6 +1,6 @@
-<form class="{{cssClass}} flexcol">
+<form class="{{cssClass}} flexcol" style="height: 100%;">
 
-  <div style="padding: 15px;">
+  <div style="padding: 15px; overflow-y: auto;">
 
     <h2 style="margin-top: 0;">
       {{#if (eq type "check")}}
@@ -13,7 +13,7 @@
     <p><strong>Персонаж:</strong> {{actor.name}}</p>
 
     {{!-- Current Pool Status --}}
-    <div style="background: #e3f2fd; padding: 15px; border-radius: 5px; margin-bottom: 15px;">
+    <div style="background: #0a0a0e; padding: 15px; border-radius: 5px; margin-bottom: 15px;">
       <h3 style="margin-top: 0;">📦 Текущий состав мешка</h3>
       <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
         <div><strong>Всего:</strong> {{totalCoins}} / {{limit}}</div>
@@ -79,7 +79,7 @@
 
     {{!-- Draw Results --}}
     {{#if drawResults}}
-    <div style="background: #fff9c4; padding: 15px; border-radius: 5px; margin-top: 15px;">
+    <div style="background: #0a0a0e; padding: 15px; border-radius: 5px; margin-top: 15px;">
       <h4 style="margin-top: 0;">🎯 Результаты вытягивания</h4>
       {{#each drawResults}}
       <div style="padding: 5px 0; border-bottom: 1px solid #ddd;">

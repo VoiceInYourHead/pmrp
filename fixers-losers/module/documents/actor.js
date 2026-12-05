@@ -112,7 +112,7 @@ export class FixersLosersActor extends Actor {
     // Отправить сообщение в чат
     ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this }),
-      content: `<div class="fixers-losers-chat">
+      content: `<div class="fixers-losers-chat inspiration">
         <h3>🟠 Получено рвение</h3>
         <p><strong>${this.name}</strong> получает ${amount} рвение.</p>
         ${reason ? `<p><em>Причина: ${reason}</em></p>` : ''}
@@ -167,7 +167,7 @@ export class FixersLosersActor extends Actor {
       ChatMessage.create({
         speaker: ChatMessage.getSpeaker({ actor: this }),
         content: `<div class="fixers-losers-chat burnout">
-          <h3>⚫ Выдох!</h3>
+          <h3>⚫ Выдохся!</h3>
           <p><strong>${this.name}</strong> выдохся от избыточного выгорания!</p>
           <p>Выгорание: ${newValue} / ${system.burnout.max}</p>
           <p><em>Персонаж не может выполнять проверки и участвовать в столкновениях до конца сцены.</em></p>

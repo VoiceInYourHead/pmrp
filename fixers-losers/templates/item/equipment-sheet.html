@@ -19,7 +19,7 @@
     {{!-- Description Tab --}}
     <div class="tab" data-group="primary" data-tab="description">
 
-      <div class="flex-row">
+      <div class="fixers-losers .flex-row">
         <div class="form-group">
           <label>Тип снаряжения</label>
           <select name="system.equipmentType">
@@ -50,7 +50,7 @@
       </div>
 
       {{#if (eq system.equipmentType "instant")}}
-      <div style="background: #e8f5e9; padding: 10px; border-radius: 5px;">
+      <div style="background: #0a0a0e; padding: 10px; border-radius: 5px;">
         <p style="margin: 0; font-size: 12px;">
           <strong>Мгновенное снаряжение</strong> может быть использовано в любой момент.
           Опишите его эффект в поле описания.
@@ -59,7 +59,7 @@
       {{/if}}
 
       {{#if system.totalCost}}
-      <div style="background: #fff3e0; padding: 10px; border-radius: 5px; margin-top: 10px;">
+      <div style="background: #0a0a0e; padding: 10px; border-radius: 5px; margin-top: 10px;">
         <strong>Общая стоимость триггеров:</strong> {{system.totalCost}} поинтов
       </div>
       {{/if}}
@@ -108,7 +108,7 @@
         </button>
         {{/if}}
 
-        <div style="background: #e3f2fd; padding: 15px; border-radius: 5px; margin-top: 20px;">
+        <div style="background: #0a0a0e; padding: 15px; border-radius: 5px; margin-top: 20px;">
           <h4 style="margin-top: 0;">Правила расчёта стоимости:</h4>
           <ul style="font-size: 12px; margin: 5px 0;">
             <li><strong>Базовая стоимость:</strong> 1 поинт</li>
@@ -124,7 +124,7 @@
           </ul>
         </div>
 
-        <div style="background: #fff9c4; padding: 10px; border-radius: 5px; margin-top: 10px;">
+        <div style="background: #0a0a0e; padding: 10px; border-radius: 5px; margin-top: 10px;">
           <p style="margin: 0; font-size: 12px;">
             <strong>Примеры триггеров:</strong>
           </p>
@@ -137,7 +137,7 @@
 
       {{else}}
 
-        <div style="background: #ffebee; padding: 15px; border-radius: 5px; text-align: center;">
+        <div style="background: #0a0a0e; padding: 15px; border-radius: 5px; text-align: center;">
           <p style="margin: 0;">
             Триггеры доступны только для реактивного снаряжения.
             Измените тип снаряжения на "Реактивное" на вкладке "Описание".

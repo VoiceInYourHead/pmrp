@@ -245,10 +245,11 @@ export class CoinPoolDialog extends Application {
     html += `<h3>🎲 ${this.type === 'check' ? 'Проверка' : 'Столкновение'}</h3>`;
 
     // Персонаж
+    html += `<div class="fixers-losers-coin-draw-results">`;
     html += `<p><strong>Персонаж:</strong> ${this.actor.name}</p>`;
 
     // Состав мешка
-    html += `<div class="coin-pool-composition">`;
+    html += `<div class="fixers-losers-coin-draw-results">`;
     html += `<h4>📦 Состав мешка:</h4>`;
     html += `<ul class="coin-list">`;
 
@@ -265,7 +266,7 @@ export class CoinPoolDialog extends Application {
     html += `</div>`;
 
     // История добавлений
-    html += `<div class="coin-pool-history">`;
+    html += `<div class="fixers-losers-coin-draw-results">`;
     html += `<h4>📝 История добавлений:</h4>`;
     html += `<ul>`;
 
@@ -279,7 +280,7 @@ export class CoinPoolDialog extends Application {
 
     // Результаты вытягивания
     if (this.drawResults.length > 0) {
-      html += `<div class="coin-draw-results">`;
+      html += `<div class="fixers-losers-coin-draw-results">`;
       html += `<h4>🎯 Результаты вытягивания:</h4>`;
       html += `<ul>`;
 

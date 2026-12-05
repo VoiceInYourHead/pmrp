@@ -374,7 +374,7 @@ export class FixersLosersCharacterSheet extends ActorSheet {
     for (let i = 0; i < count; i++) {
       choicesHTML += `
         <div class="form-group" style="margin-bottom: 15px; padding: 10px; background: #2a2a2a; border-radius: 5px;">
-          <label style="display: block; margin-bottom: 5px;"><strong>Выбор ${i + 1}:</strong></label>
+          <label style="display: block; margin-bottom: 5px; color: #e8e8e8;"><strong>Выбор ${i + 1}:</strong></label>
           <select name="choice${i}" style="width: 100%; padding: 5px;">
             <option value="health">💚 Восстановить 5 HP</option>
             <option value="burnout">🔥 Убрать 2 выгорания</option>

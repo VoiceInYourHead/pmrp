@@ -9,7 +9,7 @@
         <input name="name" type="text" value="{{actor.name}}" placeholder="Имя фиксера" />
       </h1>
 
-      <div class="flex-row">
+      <div class="fixers-losers .flex-row">
         <div class="form-group">
           <label>Вид</label>
           <input type="text" name="system.biography.species" value="{{system.biography.species}}" placeholder="Человек" />
@@ -68,24 +68,19 @@
 
           <div class="resource-controls">
             <div style="margin-bottom: 5px;">
-              <span style="font-size: 11px; margin-right: 5px;">Полосок: {{system.health.strips}}</span>
+              <span style="font-size: 11px; margin-right: 5px;">Делений: {{system.health.strips}}</span>
               <button type="button" class="resource-control" data-resource="health-strips" data-action="decrease" data-amount="1" style="font-size: 10px; padding: 2px 5px;">-</button>
               <button type="button" class="resource-control" data-resource="health-strips" data-action="increase" data-amount="1" style="font-size: 10px; padding: 2px 5px;">+</button>
             </div>
             <div style="margin-bottom: 5px;">
-              <span style="font-size: 11px; margin-right: 5px;">HP на полоску: {{system.health.perStrip}}</span>
+              <span style="font-size: 11px; margin-right: 5px;">HP на деление: {{system.health.perStrip}}</span>
               <button type="button" class="resource-control" data-resource="health-perstrip" data-action="decrease" data-amount="1" style="font-size: 10px; padding: 2px 5px;">-</button>
               <button type="button" class="resource-control" data-resource="health-perstrip" data-action="increase" data-amount="1" style="font-size: 10px; padding: 2px 5px;">+</button>
             </div>
-            <button type="button" class="resource-control" data-resource="health" data-action="increase" data-amount="5">
-              +5
-            </button>
-            <button type="button" class="resource-control" data-resource="health" data-action="decrease" data-amount="5">
-              -5
-            </button>
-            <button type="button" class="resource-control" data-resource="health" data-action="decrease" data-amount="1">
-              -1
-            </button>
+            <button type="button" class="resource-control" data-resource="health" data-action="increase" data-amount="5" style="padding: 2px 10px; display: flex; justify-content: center;">+5</button>
+            <button type="button" class="resource-control" data-resource="health" data-action="decrease" data-amount="5" style="padding: 2px 10px; display: flex; justify-content: center;">-5</button>
+            <button type="button" class="resource-control" data-resource="health" data-action="increase" data-amount="5" style="padding: 2px 10px; display: flex; justify-content: center;">+1</button>
+            <button type="button" class="resource-control" data-resource="health" data-action="decrease" data-amount="1" style="padding: 2px 10px; display: flex; justify-content: center;">-1</button>
           </div>
 
           <div style="margin-top: 5px; font-size: 11px;">
@@ -204,7 +199,7 @@
       </div>
 
       {{!-- Action Buttons --}}
-      <div class="flex-row" style="margin-top: 15px;">
+      <div class="fixers-losers .flex-row" style="margin-top: 15px;">
         <button type="button" class="make-check success">
           🎲 Выполнить проверку
         </button>
@@ -246,7 +241,7 @@
         <textarea name="system.biography.trauma" rows="4">{{system.biography.trauma}}</textarea>
       </div>
 
-      <div class="flex-row">
+      <div class="fixers-losers .flex-row">
         <div class="form-group">
           <label>Грех</label>
           <select name="system.biography.sin">

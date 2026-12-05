@@ -71,6 +71,8 @@
   padding: 15px;
   background: linear-gradient(135deg, var(--pm-surface-deep) 0%, var(--pm-surface-mid) 100%);
   position: relative;
+  align-items: flex-start;
+  flex: 0 0 auto;
 }
 
 /* Hexagonal accent in header */
@@ -558,6 +560,33 @@
   font-weight: 600;
 }
 
+.fixers-losers-chat.clash-result {
+  color: var(--pm-text-primary);
+}
+
+.fixers-losers-coin-draw-results {
+  color: var(--pm-text-primary);
+  padding-left: 5px;
+  padding: 2px;
+}
+
+.fixers-losers-chat.reject-death {
+  color: var(--pm-text-primary);
+}
+
+.fixers-losers-chat.death {
+  color: var(--pm-text-primary);
+}
+
+.fixers-losers-chat .round h5 {
+  margin: 0 0 8px 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--pm-gold);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
 .fixers-losers-chat ul {
   margin: 6px 0;
   padding-left: 24px;
@@ -577,6 +606,7 @@
 
 .fixers-losers-chat.trauma {
   border-left-color: var(--pm-wrath);
+  color: var(--pm-text-primary);
 }
 
 .fixers-losers-chat.trauma h3 {
@@ -591,6 +621,14 @@
   color: var(--pm-gloom);
 }
 
+.fixers-losers-chat.burnout p {
+  color: var(--pm-text-primary);
+}
+
+.fixers-losers-chat.inspiration {
+  color: var(--pm-text-primary);
+}
+
 .fixers-losers-chat.rest {
   border-left-color: var(--pm-success);
 }
@@ -599,12 +637,24 @@
   color: var(--pm-success);
 }
 
+.fixers-losers-chat.rest p {
+  color: var(--pm-text-primary);
+}
+
 .fixers-losers-chat.sanity-limit {
   border-left-color: var(--pm-sloth);
 }
 
 .fixers-losers-chat.sanity-limit h3 {
   color: var(--pm-sloth);
+}
+
+.fixers-losers-chat.sanity-limit p {
+  color: var(--pm-text-primary);
+}
+
+.fixers-losers-chat.item-use {
+  color: var(--pm-text-primary);
 }
 
 /* === Buttons === */
