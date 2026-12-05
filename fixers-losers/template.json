@@ -109,6 +109,7 @@
     "equipment": {
       "templates": ["itemDescription"],
       "equipmentType": "instant",
+      "isSingleUse": false,
       "slotType": "special",
       "cost": 0,
       "triggers": []

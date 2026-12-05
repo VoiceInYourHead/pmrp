@@ -1,3 +1,18 @@
+import { emitSocketMessage } from "../socket.js";
+
+/**
+ * Экранирование пользовательского текста для HTML-сообщения в чат.
+ */
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    "\"": "&quot;",
+    "'": "&#39;"
+  }[character]));
+}
+
 /**
  * Диалог для столкновений с раундовой системой и детальным логгированием
  */
@@ -8,6 +23,16 @@ export class ClashDialog extends Application {
     this.actor = actor;
     this.attack = attack;
     this.target = target;
+
+    // Общий (сетевой) режим: окно открыто у всех участников сессии,
+    // а ведёт столкновение мастер.
+    this.sessionId = options.sessionId ?? null;
+    this.shared = !!this.sessionId;
+    this.opponentAttack = options.opponentAttack ?? null;
+    this.playerUserId = options.playerUserId ?? null;
+    this.canControl = !this.shared || game.user.isGM;
+    this.canAddCoins = !this.shared || game.user.isGM || game.user.id === this.playerUserId;
+    this._suppressCloseBroadcast = false;
 
     // Состояние столкновения
     this.coinPool = {
@@ -21,10 +46,12 @@ export class ClashDialog extends Application {
       lightblue: 0
     };
 
-    // Инициализация из атаки
-    if (this.attack && this.attack.system.coins) {
-      for (let color in this.attack.system.coins) {
-        this.coinPool[color] = (this.coinPool[color] || 0) + this.attack.system.coins[color];
+    // Инициализация из атак обеих сторон
+    for (const sourceAttack of [this.attack, this.opponentAttack]) {
+      if (!sourceAttack?.system?.coins) continue;
+
+      for (let color in sourceAttack.system.coins) {
+        this.coinPool[color] = (this.coinPool[color] || 0) + (Number(sourceAttack.system.coins[color]) || 0);
       }
     }
 
@@ -37,8 +64,16 @@ export class ClashDialog extends Application {
     if (this.attack) {
       this.history.push({
         color: 'mixed',
-        reason: `Атака: ${this.attack.name}`,
-        details: this._getAttackCoinsString()
+        reason: this.opponentAttack ? `Атака игрока: ${this.attack.name}` : `Атака: ${this.attack.name}`,
+        details: this._getAttackCoinsString(this.attack)
+      });
+    }
+
+    if (this.opponentAttack) {
+      this.history.push({
+        color: 'mixed',
+        reason: `Атака мастера: ${this.opponentAttack.name}`,
+        details: this._getAttackCoinsString(this.opponentAttack)
       });
     }
 
@@ -71,6 +106,7 @@ export class ClashDialog extends Application {
     return {
       actor: this.actor,
       attack: this.attack,
+      opponentAttack: this.opponentAttack,
       target: this.target,
       coinPool: this.coinPool,
       history: this.history,
@@ -83,6 +119,9 @@ export class ClashDialog extends Application {
       masterCoins: masterCoins,
       overLimit: totalCoins > this.limit,
       canStartRound: totalCoins > 0 && !this.clashComplete,
+      canControl: this.canControl,
+      canAddCoins: this.canAddCoins,
+      isShared: this.shared,
       config: CONFIG.FIXERSLOSERS
     };
   }
@@ -91,11 +130,21 @@ export class ClashDialog extends Application {
   activateListeners(html) {
     super.activateListeners(html);
 
-    html.find('.add-coin').click(this._onAddCoin.bind(this));
-    html.find('.remove-coin').click(this._onRemoveCoin.bind(this));
-    html.find('.start-round').click(this._onStartRound.bind(this));
-    html.find('.finalize-clash').click(this._onFinalizeClash.bind(this));
-    html.find('.clear-pool').click(this._onClearPool.bind(this));
+    if (this.canAddCoins) {
+      html.find('.add-coin').click(this._onAddCoin.bind(this));
+      html.find('.remove-coin').click(this._onRemoveCoin.bind(this));
+    }
+
+    if (this.canControl) {
+      html.find('.start-round').click(this._onStartRound.bind(this));
+      html.find('.finalize-clash').click(this._onFinalizeClash.bind(this));
+      html.find('.clear-pool').click(this._onClearPool.bind(this));
+    } else {
+      html.find('.close-clash').click((event) => {
+        event.preventDefault();
+        this.close();
+      });
+    }
   }
 
   /**
@@ -103,11 +152,36 @@ export class ClashDialog extends Application {
    */
   async _onAddCoin(event) {
     event.preventDefault();
+    if (!this.canAddCoins) return;
+
     const button = event.currentTarget;
     const color = button.dataset.color;
+    const coinConfig = CONFIG.FIXERSLOSERS.coinColors[color];
+    if (!coinConfig) return;
 
-    const reason = await this._promptForReason(`Добавление ${CONFIG.FIXERSLOSERS.coinColors[color].label} монеты`);
+    const reason = await this._promptForReason(`Добавление ${coinConfig.label} монеты`);
     if (!reason) return;
+
+    // В общем режиме игрок только просит мастера добавить монету.
+    if (this.shared && !game.user.isGM) {
+      const sent = emitSocketMessage("clash:action", {
+        sessionId: this.sessionId,
+        action: "addCoin",
+        color,
+        reason
+      });
+      if (!sent) ui.notifications.warn("Не удалось отправить добавление монеты мастеру.");
+      return;
+    }
+
+    this._applyAddCoin(color, reason);
+  }
+
+  /**
+   * Применить добавление монеты (мастер или локальный режим).
+   */
+  _applyAddCoin(color, reason) {
+    if (!color || !CONFIG.FIXERSLOSERS.coinColors[color]) return;
 
     const totalCoins = this._getTotalCoins();
     const ignoresLimit = ['white', 'blue', 'lightblue'].includes(color);
@@ -120,11 +194,12 @@ export class ClashDialog extends Application {
     this.coinPool[color] = (this.coinPool[color] || 0) + 1;
     this.history.push({
       color: color,
-      reason: reason,
+      reason: reason || "Без описания",
       timestamp: Date.now()
     });
 
     this.render(false);
+    this._broadcastState();
   }
 
   /**
@@ -132,21 +207,52 @@ export class ClashDialog extends Application {
    */
   _onRemoveCoin(event) {
     event.preventDefault();
+    if (!this.canAddCoins) return;
+
     const button = event.currentTarget;
     const color = button.dataset.color;
 
-    if ((this.coinPool[color] || 0) > 0) {
-      this.coinPool[color]--;
-
-      for (let i = this.history.length - 1; i >= 0; i--) {
-        if (this.history[i].color === color && !this.history[i].isBase) {
-          this.history.splice(i, 1);
-          break;
-        }
-      }
-
-      this.render(false);
+    if (this.shared && !game.user.isGM) {
+      const sent = emitSocketMessage("clash:action", {
+        sessionId: this.sessionId,
+        action: "removeCoin",
+        color
+      });
+      if (!sent) ui.notifications.warn("Не удалось отправить удаление монеты мастеру.");
+      return;
     }
+
+    this._applyRemoveCoin(color);
+  }
+
+  /**
+   * Применить удаление монеты (мастер или локальный режим).
+   */
+  _applyRemoveCoin(color) {
+    if (!color || !CONFIG.FIXERSLOSERS.coinColors[color]) return;
+    if ((this.coinPool[color] || 0) <= 0) return;
+
+    this.coinPool[color]--;
+
+    for (let i = this.history.length - 1; i >= 0; i--) {
+      if (this.history[i].color === color && !this.history[i].isBase) {
+        this.history.splice(i, 1);
+        break;
+      }
+    }
+
+    this.render(false);
+    this._broadcastState();
+  }
+
+  /**
+   * Применить действие, присланное игроком.
+   */
+  applyRemoteAction(action, data = {}) {
+    if (!this.canControl) return;
+
+    if (action === "addCoin") this._applyAddCoin(data.color, data.reason);
+    else if (action === "removeCoin") this._applyRemoveCoin(data.color);
   }
 
   /**
@@ -154,6 +260,7 @@ export class ClashDialog extends Application {
    */
   async _onStartRound(event) {
     event.preventDefault();
+    if (!this.canControl) return;
 
     const totalCoins = this._getTotalCoins();
     if (totalCoins === 0) {
@@ -277,6 +384,7 @@ export class ClashDialog extends Application {
     }
 
     this.render(false);
+    this._broadcastState();
 
     // Уведомление
     if (this.clashComplete) {
@@ -289,6 +397,7 @@ export class ClashDialog extends Application {
    */
   async _onFinalizeClash(event) {
     event.preventDefault();
+    if (!this.canControl) return;
 
     const chatContent = await this._generateChatMessage();
 
@@ -301,6 +410,12 @@ export class ClashDialog extends Application {
     // Применяем последствия
     await this._applyClashResults();
 
+    // В общем режиме мастер завершает столкновение для всех клиентов
+    const session = game.fixerslosers?.ClashSession;
+    if (this.shared && session?.finishClash) {
+      session.finishClash(this.sessionId);
+    }
+
     this.close();
   }
 
@@ -309,6 +424,7 @@ export class ClashDialog extends Application {
    */
   _onClearPool(event) {
     event.preventDefault();
+    if (!this.canControl) return;
 
     this.coinPool = {
       green: 1,
@@ -331,6 +447,7 @@ export class ClashDialog extends Application {
     this.clashComplete = false;
 
     this.render(false);
+    this._broadcastState();
   }
 
   /**
@@ -389,13 +506,20 @@ export class ClashDialog extends Application {
     html += `<h3>⚔️ Столкновение</h3>`;
 
     // Участники
-    html += `<p><strong>Атакующий:</strong> ${this.actor.name}</p>`;
+    html += `<p><strong>Атакующий:</strong> ${escapeHtml(this.actor.name)}</p>`;
     if (this.attack) {
-      html += `<p><strong>Атака:</strong> ${this.attack.name}</p>`;
-      html += `<p><strong>Урон:</strong> ${this.attack.system.damage} (${CONFIG.FIXERSLOSERS.damageTypes[this.attack.system.damageType]})</p>`;
+      const playerAttackLabel = this.opponentAttack ? "Атака игрока" : "Атака";
+      const playerDamageType = CONFIG.FIXERSLOSERS.damageTypes[this.attack.system.damageType] ?? this.attack.system.damageType ?? "";
+      html += `<p><strong>${playerAttackLabel}:</strong> ${escapeHtml(this.attack.name)}</p>`;
+      html += `<p><strong>Урон:</strong> ${this.attack.system.damage} (${escapeHtml(playerDamageType)})</p>`;
+    }
+    if (this.opponentAttack) {
+      const masterDamageType = CONFIG.FIXERSLOSERS.damageTypes[this.opponentAttack.system.damageType] ?? this.opponentAttack.system.damageType ?? "";
+      html += `<p><strong>Атака мастера:</strong> ${escapeHtml(this.opponentAttack.name)}</p>`;
+      html += `<p><strong>Урон мастера:</strong> ${this.opponentAttack.system.damage} (${escapeHtml(masterDamageType)})</p>`;
     }
     if (this.target) {
-      html += `<p><strong>Цель:</strong> ${this.target.name}</p>`;
+      html += `<p><strong>Цель:</strong> ${escapeHtml(this.target.name)}</p>`;
     }
 
     // Начальный состав
@@ -404,12 +528,14 @@ export class ClashDialog extends Application {
     html += `<ul>`;
     for (let item of this.history) {
       if (item.color === 'mixed') {
-        html += `<li><strong>${item.reason}</strong>`;
-        if (item.details) html += `: ${item.details}`;
+        html += `<li><strong>${escapeHtml(item.reason)}</strong>`;
+        if (item.details) html += `: ${escapeHtml(item.details)}`;
         html += `</li>`;
       } else {
         const colorConfig = CONFIG.FIXERSLOSERS.coinColors[item.color];
-        html += `<li>${colorConfig.emoji} ${colorConfig.label}: <em>${item.reason}</em></li>`;
+        const emoji = colorConfig?.emoji ?? "⚪";
+        const label = colorConfig?.label ?? item.color;
+        html += `<li>${emoji} ${label}: <em>${escapeHtml(item.reason)}</em></li>`;
       }
     }
     html += `</ul>`;
@@ -458,6 +584,7 @@ export class ClashDialog extends Application {
    * Применить результаты столкновения
    */
   async _applyClashResults() {
+    if (this.shared && !game.user.isGM) return;
     if (!this.clashComplete || this.rounds.length === 0) return;
 
     const finalRound = this.rounds[this.rounds.length - 1];
@@ -507,6 +634,49 @@ export class ClashDialog extends Application {
   }
 
   /**
+   * Синхронизация состояния между клиентами.
+   */
+  _broadcastState() {
+    if (!this.shared || !game.user.isGM) return;
+
+    emitSocketMessage("clash:state", {
+      sessionId: this.sessionId,
+      state: this._serializeState()
+    });
+  }
+
+  _serializeState() {
+    return {
+      coinPool: { ...this.coinPool },
+      history: foundry.utils.deepClone(this.history),
+      rounds: foundry.utils.deepClone(this.rounds),
+      currentRound: this.currentRound,
+      clashComplete: this.clashComplete
+    };
+  }
+
+  _applyRemoteState(state) {
+    if (!state) return;
+
+    if (state.coinPool) this.coinPool = { ...this.coinPool, ...state.coinPool };
+    if (Array.isArray(state.history)) this.history = state.history;
+    if (Array.isArray(state.rounds)) this.rounds = state.rounds;
+    this.currentRound = Number(state.currentRound) || 0;
+    this.clashComplete = !!state.clashComplete;
+
+    if (this.rendered) this.render(false);
+  }
+
+  /** @override */
+  close(options) {
+    if (this.shared && game.user.isGM && !this._suppressCloseBroadcast) {
+      game.fixerslosers?.ClashSession?.cancelClash?.(this.sessionId);
+    }
+
+    return super.close(options);
+  }
+
+  /**
    * Вспомогательные методы
    */
   async _promptForReason(title) {
@@ -552,13 +722,15 @@ export class ClashDialog extends Application {
     return (this.coinPool.red || 0) + (this.coinPool.black || 0) + (this.coinPool.yellow || 0);
   }
 
-  _getAttackCoinsString() {
-    const coins = this.attack.system.coins;
+  _getAttackCoinsString(attack = this.attack) {
+    const coins = attack?.system?.coins;
+    if (!coins) return "";
+
     let parts = [];
     for (let color in coins) {
       if (coins[color] > 0) {
         const cfg = CONFIG.FIXERSLOSERS.coinColors[color];
-        parts.push(`${coins[color]}x${cfg.emoji}`);
+        parts.push(`${coins[color]}x${cfg?.emoji ?? "⚪"}`);
       }
     }
     return parts.join(', ');
@@ -569,7 +741,7 @@ export class ClashDialog extends Application {
     for (let color in pool) {
       if (pool[color] > 0) {
         const cfg = CONFIG.FIXERSLOSERS.coinColors[color];
-        parts.push(`${pool[color]}x${cfg.emoji}`);
+        parts.push(`${pool[color]}x${cfg?.emoji ?? "⚪"}`);
       }
     }
     return parts.join(' ');

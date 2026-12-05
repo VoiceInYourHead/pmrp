@@ -129,7 +129,7 @@ export class FixersLosersItem extends Item {
     return totalCost;
   }
 
-  /**
+ /**
    * Использовать мгновенное снаряжение
    */
   async use() {
@@ -145,7 +145,8 @@ export class FixersLosersItem extends Item {
       return;
     }
 
-    ChatMessage.create({
+    // Создаем сообщение в чат
+    await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: actor }),
       content: `<div class="fixers-losers-chat item-use">
         <h3>📦 Использование предмета</h3>
@@ -155,6 +156,75 @@ export class FixersLosersItem extends Item {
     });
 
     // TODO: Применить эффекты предмета
+
+    // --- НОВАЯ ЛОГИКА УДАЛЕНИЯ ---
+    if (this.system.isSingleUse) {
+      ui.notifications.info(`Предмет "${this.name}" был использован и уничтожен.`);
+      // Удаляем предмет из инвентаря актора
+      await this.delete(); 
+    }
+  }
+
+  /**
+   * Вывести информацию о снаряжении в чат
+   */
+  async outputToChat() {
+    if (this.type !== 'equipment') return;
+
+    let chatContent = `<div class="fixers-losers-chat item-use">`;
+    chatContent += `<h3>📦 ${this.name}</h3>`;
+
+    // Картинка справа
+    if (this.img) {
+      chatContent += `<img src="${this.img}" style="max-width: 80px; max-height: 80px; float: right; margin-left: 10px; border-radius: 4px; border: 1px solid #c9a841;" />`;
+    }
+
+    // Описание
+    if (this.system.description) {
+      chatContent += `<p style="font-style: italic; color: #ddd;">${this.system.description}</p>`;
+    }
+
+    // Тип и слот
+    const typeLabel = this.system.equipmentType === 'reactive' ? 'Реактивное' : 'Мгновенное';
+    chatContent += `<p><strong>Тип:</strong> <span style="color: #4caf50;">${typeLabel}</span></p>`;
+
+    if (this.system.equipmentType === 'reactive' && this.system.slotType) {
+      let slotName = this.system.slotType;
+      if (slotName === 'armor') slotName = 'Одежда';
+      else if (slotName === 'weapon') slotName = 'Оружие';
+      else if (slotName === 'special') slotName = 'Спец-предмет';
+      else if (slotName === 'species') slotName = 'Видовое';
+      
+      chatContent += `<p><strong>Слот:</strong> <span style="color: #2196f3;">${slotName}</span></p>`;
+    }
+
+    // Триггеры
+    if (this.system.triggers && this.system.triggers.length > 0) {
+      chatContent += `<div style="margin-top: 10px; padding-left: 10px; border-left: 2px solid rgba(201, 168, 65, 0.5);">`;
+      chatContent += `<h4 style="margin: 0 0 5px 0; font-size: 12px; color: #888;">ТРИГГЕРЫ:</h4>`;
+      chatContent += `<ul style="margin: 0; padding-left: 20px; font-size: 12px;">`;
+      
+      for (let trigger of this.system.triggers) {
+        chatContent += `<li style="margin-bottom: 5px;">`;
+        chatContent += `<strong>${trigger.name}</strong> <span style="color: #888;">(${trigger.cost} п.)</span>`;
+        if (trigger.condition) {
+          chatContent += `<div style="color: #aaa; font-style: italic;">Условие: ${trigger.condition}</div>`;
+        }
+        if (trigger.effect) {
+          chatContent += `<div style="color: #ddd;">Эффект: ${trigger.effect}</div>`;
+        }
+        chatContent += `</li>`;
+      }
+      chatContent += `</ul></div>`;
+    }
+
+    chatContent += `</div>`;
+
+    // Отправляем в чат
+    await ChatMessage.create({
+      speaker: ChatMessage.getSpeaker({ actor: this.actor }),
+      content: chatContent
+    });
   }
 
   /**

@@ -54,6 +54,9 @@ export class FixersLosersNPCSheet extends ActorSheet {
 
     if (!this.isEditable) return;
 
+    html.find('.item-chat').click(this._onItemChat.bind(this));
+    html.find('.item-header-row').click(this._onItemToggle.bind(this));
+
     html.find('.resource-control').click(this._onResourceControl.bind(this));
     html.find('.item-create').click(this._onItemCreate.bind(this));
     html.find('.item-edit').click(this._onItemEdit.bind(this));
@@ -96,6 +99,33 @@ export class FixersLosersNPCSheet extends ActorSheet {
     }
   }
 
+    async _onItemChat(event) {
+      event.preventDefault();
+      const itemId = event.currentTarget.dataset.itemId || $(event.currentTarget).closest("[data-item-id]").data("itemId");
+      const item = this.actor.items.get(itemId);
+      
+      if (item && item.outputToChat) {
+        await item.outputToChat();
+      }
+    }
+  
+  async _onItemToggle(event) {
+    // Если кликнули по кнопкам, не открываем аккордеон
+    if ($(event.target).closest('.item-controls').length) return;
+
+    const header = $(event.currentTarget);
+    const dropdown = header.siblings('.item-triggers-dropdown');
+    const icon = header.find('.toggle-icon');
+
+    dropdown.slideToggle(200);
+
+    if (dropdown.is(':visible')) {
+      icon.css('transform', 'rotate(90deg)');
+    } else {
+      icon.css('transform', 'rotate(0deg)');
+    }
+  }
+
   async _onItemCreate(event) {
     event.preventDefault();
     const header = event.currentTarget;
@@ -112,15 +142,21 @@ export class FixersLosersNPCSheet extends ActorSheet {
 
   _onItemEdit(event) {
     event.preventDefault();
-    const li = $(event.currentTarget).parents(".item");
-    const item = this.actor.items.get(li.data("itemId"));
-    item.sheet.render(true);
+    // Ищем ID либо на самой кнопке, либо у ближайшего родителя с этим атрибутом
+    const itemId = event.currentTarget.dataset.itemId || $(event.currentTarget).closest("[data-item-id]").data("itemId");
+    const item = this.actor.items.get(itemId);
+    
+    if (item) {
+      item.sheet.render(true);
+    }
   }
 
   async _onItemDelete(event) {
     event.preventDefault();
-    const li = $(event.currentTarget).parents(".item");
-    const item = this.actor.items.get(li.data("itemId"));
+    const itemId = event.currentTarget.dataset.itemId || $(event.currentTarget).closest("[data-item-id]").data("itemId");
+    const item = this.actor.items.get(itemId);
+
+    if (!item) return;
 
     const confirmed = await Dialog.confirm({
       title: "Удалить предмет?",
@@ -131,14 +167,14 @@ export class FixersLosersNPCSheet extends ActorSheet {
 
     if (confirmed) {
       await item.delete();
-      li.slideUp(200, () => this.render(false));
+      this.render(false); // Перерисовываем лист
     }
   }
 
   _onAttackRoll(event) {
     event.preventDefault();
-    const li = $(event.currentTarget).parents(".item");
-    const item = this.actor.items.get(li.data("itemId"));
+    const itemId = event.currentTarget.dataset.itemId || $(event.currentTarget).closest("[data-item-id]").data("itemId");
+    const item = this.actor.items.get(itemId);
 
     if (item) {
       item.performAttack();

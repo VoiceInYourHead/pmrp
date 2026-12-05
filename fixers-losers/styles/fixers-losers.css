@@ -968,3 +968,191 @@
 }
 
 /* === END READABILITY FIXES ===*/
+
+/* === ИСПРАВЛЕНИЕ ОБРЕЗКИ ТЕКСТА В SELECT === */
+.fixers-losers select {
+  height: auto !important;        /* Сбрасываем жесткую высоту Foundry */
+  min-height: 34px;               /* Задаем комфортную минимальную высоту */
+  line-height: 1.4 !important;    /* Возвращаем нормальный межстрочный интервал */
+  padding: 6px 8px !important;    /* Немного корректируем отступы */
+  box-sizing: border-box;         /* Чтобы padding не увеличивал общий размер */
+  font-size: 13px;                /* Убеждаемся, что шрифт не слишком большой */
+}
+/* === Clash Lobby (сетевое столкновение) === */
+.clash-lobby .window-content {
+  background: var(--pm-surface-deepest);
+  overflow-y: auto;
+}
+
+.clash-lobby .clash-lobby-inner {
+  padding: 16px;
+  color: var(--pm-text-primary);
+}
+
+.clash-lobby .clash-lobby-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 3px solid var(--pm-gold);
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+
+.clash-lobby .clash-lobby-header h2 {
+  margin: 0;
+  font-size: 20px;
+  color: var(--pm-gold-bright);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.clash-lobby .clash-lobby-phase {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 4px 10px;
+  border: 1px solid var(--pm-border-bright);
+  background: var(--pm-surface-mid);
+  color: var(--pm-gold);
+}
+
+.clash-lobby .clash-lobby-participants {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.clash-lobby .clash-side {
+  flex: 1;
+  background: var(--pm-surface-mid);
+  border: 2px solid var(--pm-border);
+  padding: 10px;
+  min-width: 0;
+}
+
+.clash-lobby .clash-side-player {
+  border-left: 4px solid var(--pm-envy);
+}
+
+.clash-lobby .clash-side-master {
+  border-left: 4px solid var(--pm-danger);
+}
+
+.clash-lobby .clash-side-title {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--pm-gold);
+  margin-bottom: 6px;
+}
+
+.clash-lobby .clash-side-actor {
+  font-weight: 700;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clash-lobby .clash-side-attack {
+  font-size: 12px;
+  color: var(--pm-text-secondary);
+  margin-top: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clash-lobby .clash-vs {
+  align-self: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--pm-gold);
+  text-shadow: 0 0 6px rgba(212, 175, 55, 0.5);
+}
+
+.clash-lobby .clash-lobby-section {
+  background: var(--pm-surface-deep);
+  border: 2px solid var(--pm-border);
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.clash-lobby .clash-lobby-section h3 {
+  margin: 0 0 10px 0;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--pm-gold);
+}
+
+.clash-lobby .clash-lobby-section select {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.clash-lobby .clash-lobby-hint {
+  margin: 8px 0 0 0;
+  font-size: 12px;
+  color: var(--pm-text-secondary);
+}
+
+.clash-lobby .clash-lobby-warning {
+  margin: 8px 0 0 0;
+  font-size: 12px;
+  color: var(--pm-warning);
+}
+
+.clash-lobby .clash-lobby-success {
+  margin: 8px 0 0 0;
+  font-size: 12px;
+  color: var(--pm-success);
+  font-weight: 700;
+}
+
+.clash-lobby .clash-lobby-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+
+.clash-lobby .clash-lobby-actions button {
+  flex: 1;
+  min-width: 160px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.clash-lobby .clash-start {
+  background: linear-gradient(135deg, var(--pm-gold-dark), var(--pm-gold));
+  color: var(--pm-surface-deepest);
+  border: 2px solid var(--pm-gold-bright);
+}
+
+.clash-lobby .clash-start:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.clash-lobby .clash-lobby-footer {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--pm-border);
+  font-size: 11px;
+  color: var(--pm-text-tertiary);
+  text-align: center;
+}
+
+/* Примечание для наблюдателей в окне столкновения */
+.clash-dialog .clash-spectator-note {
+  background: var(--pm-surface-mid);
+  border-left: 4px solid var(--pm-gold);
+  padding: 10px 12px;
+  margin-bottom: 15px;
+  font-size: 12px;
+  color: var(--pm-text-primary);
+}

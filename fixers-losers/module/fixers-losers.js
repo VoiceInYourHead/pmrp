@@ -11,6 +11,7 @@ import { FixersLosersNPCSheet } from "./sheets/npc-sheet.js";
 import { FixersLosersItemSheet } from "./sheets/item-sheet.js";
 import { CoinPoolDialog } from "./apps/coin-pool-dialog.js";
 import { ClashDialog } from "./apps/clash-dialog.js";
+import { ClashSession } from "./apps/clash-session.js";
 
 /* -------------------------------------------- */
 /*  Init Hook                                   */
@@ -63,6 +64,7 @@ Hooks.once('init', async function() {
     FixersLosersItem,
     CoinPoolDialog,
     ClashDialog,
+    ClashSession,
     config: CONFIG.FIXERSLOSERS
   };
 
@@ -97,10 +99,55 @@ Hooks.once('init', async function() {
 });
 
 /* -------------------------------------------- */
+/*  Scene Control Button                        */
+/* -------------------------------------------- */
+
+Hooks.on("getSceneControlButtons", (controls) => {
+  try {
+    const toolName = "fixers-losers-clash";
+    const isV13 = game.release.generation >= 13;
+
+    if (isV13) {
+      // Foundry V13+: controls — объект групп
+      if (controls?.tokens?.tools) {
+        controls.tokens.tools[toolName] = {
+          name: toolName,
+          title: "Столкновение",
+          icon: "fa-solid fa-swords",
+          order: Object.keys(controls.tokens.tools).length,
+          button: true,
+          visible: true,
+          onChange: () => ClashSession.handleToolClick() // В V13 используется onChange!
+        };
+      }
+    } else {
+      // Foundry V10-V12: controls — массив групп
+      const tokenControl = controls.find((control) => control.name === "token");
+      if (!tokenControl) return;
+
+      tokenControl.tools ??= [];
+      if (tokenControl.tools.some((tool) => tool.name === toolName)) return;
+
+      tokenControl.tools.push({
+        name: toolName,
+        title: "Столкновение",
+        icon: "fas fa-swords",
+        button: true,
+        visible: true,
+        onClick: () => ClashSession.handleToolClick() // В V12 используется onClick
+      });
+    }
+  } catch (error) {
+    console.error("Fixers-Losers | Ошибка при добавлении кнопки столкновения:", error);
+  }
+});
+
+/* -------------------------------------------- */
 /*  Ready Hook                                  */
 /* -------------------------------------------- */
 
 Hooks.once('ready', async function() {
+  ClashSession.initialize();
   console.log('Fixers-Losers | Система готова');
 });
 

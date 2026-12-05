@@ -51,7 +51,13 @@
 
       {{#if (eq system.equipmentType "instant")}}
       <div style="background: #0a0a0e; padding: 10px; border-radius: 5px;">
-        <p style="margin: 0; font-size: 12px;">
+        <div class="form-group" style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+          <input type="checkbox" name="system.isSingleUse" {{#if system.isSingleUse}}checked{{/if}} id="single-use-checkbox" style="margin: 0;" />
+          <label for="single-use-checkbox" style="margin: 0; cursor: pointer; font-weight: bold; color: #c9a841;">
+            Одноразовое (удаляется из инвентаря после использования)
+          </label>
+        </div>
+        <p style="margin: 0; font-size: 12px; color: #aaa;">
           <strong>Мгновенное снаряжение</strong> может быть использовано в любой момент.
           Опишите его эффект в поле описания.
         </p>

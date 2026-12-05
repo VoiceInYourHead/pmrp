@@ -7,12 +7,22 @@
     <div style="background: #0a0a0e; padding: 10px; border-radius: 5px; margin-bottom: 15px;">
       <p style="margin: 0;"><strong>Атакующий:</strong> {{actor.name}}</p>
       {{#if attack}}
-      <p style="margin: 5px 0 0 0;"><strong>Атака:</strong> {{attack.name}} ({{attack.system.damage}} урона, 💡{{attack.system.calculatedCost}})</p>
+      <p style="margin: 5px 0 0 0;"><strong>Атака{{#if opponentAttack}} игрока{{/if}}:</strong> {{attack.name}} ({{attack.system.damage}} урона, 💡{{attack.system.calculatedCost}})</p>
+      {{/if}}
+      {{#if opponentAttack}}
+      <p style="margin: 5px 0 0 0;"><strong>Атака мастера:</strong> {{opponentAttack.name}} ({{opponentAttack.system.damage}} урона, 💡{{opponentAttack.system.calculatedCost}})</p>
       {{/if}}
       {{#if target}}
       <p style="margin: 5px 0 0 0;"><strong>Цель:</strong> {{target.name}}</p>
       {{/if}}
     </div>
+
+    {{#unless canControl}}
+    <div class="clash-spectator-note">
+      👁 Столкновение ведёт мастер. Вы видите результат каждого раунда в реальном времени.
+      {{#if canAddCoins}}Можете добавлять и убирать свои монеты.{{/if}}
+    </div>
+    {{/unless}}
 
     {{!-- Current Pool Status --}}
     <div style="background: #0a0a0e; padding: 15px; border-radius: 5px; margin-bottom: 15px;">
@@ -37,6 +47,7 @@
     </div>
 
     {{!-- Coin Controls --}}
+    {{#if canAddCoins}}
     <div class="coin-pool">
       <h3>Добавить бонусные монеты</h3>
 
@@ -65,6 +76,7 @@
       {{/each}}
 
     </div>
+    {{/if}}
 
     {{!-- History --}}
     {{#if history}}
@@ -134,6 +146,7 @@
     {{/if}}
 
     {{!-- Action Buttons --}}
+    {{#if canControl}}
     <div style="display: flex; gap: 10px; margin-top: 20px;">
       <button type="button" class="start-round success" {{#if clashComplete}}disabled{{/if}} {{#unless canStartRound}}disabled{{/unless}}>
         ▶️ Начать раунд {{add currentRound 1}}
@@ -149,6 +162,13 @@
         🗑️ Сброс
       </button>
     </div>
+    {{else}}
+    <div style="display: flex; gap: 10px; margin-top: 20px;">
+      <button type="button" class="close-clash">
+        ✖ Закрыть окно
+      </button>
+    </div>
+    {{/if}}
 
     <div style="margin-top: 15px; font-size: 11px; color: #666;">
       <p><strong>Механика столкновения:</strong></p>

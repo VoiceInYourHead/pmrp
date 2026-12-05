@@ -1,0 +1,164 @@
+<form class="fixers-losers-clash-lobby" autocomplete="off">
+
+  <div class="clash-lobby-inner">
+
+    <header class="clash-lobby-header">
+      <h2>⚔️ Столкновение</h2>
+      <span class="clash-lobby-phase">{{phaseLabel}}</span>
+    </header>
+
+    {{#if session}}
+
+    <div class="clash-lobby-participants">
+      <div class="clash-side clash-side-player">
+        <div class="clash-side-title">🟢 Игрок</div>
+        <div class="clash-side-actor">{{#if playerActorName}}{{playerActorName}}{{else}}не выбран{{/if}}</div>
+        <div class="clash-side-attack">
+          {{#if playerAttackName}}{{playerAttackName}}{{else}}атака не выбрана{{/if}}
+          {{#if session.playerAttack}} · {{session.playerAttack.system.damage}} урона · 💡{{session.playerAttack.system.calculatedCost}}{{/if}}
+        </div>
+      </div>
+
+      <div class="clash-vs">VS</div>
+
+      <div class="clash-side clash-side-master">
+        <div class="clash-side-title">🔴 Мастер</div>
+        <div class="clash-side-actor">{{#if npcActorName}}{{npcActorName}}{{else}}не выбран{{/if}}</div>
+        <div class="clash-side-attack">
+          {{#if npcAttackName}}{{npcAttackName}}{{else}}атака не выбрана{{/if}}
+          {{#if session.npcAttack}} · {{session.npcAttack.system.damage}} урона · 💡{{session.npcAttack.system.calculatedCost}}{{/if}}
+        </div>
+      </div>
+    </div>
+
+    {{#if isGM}}
+
+      <section class="clash-lobby-section">
+        <h3>1. Участник</h3>
+
+        {{#if playerChoices.length}}
+          <select class="clash-select-player">
+            <option value="">— выберите игрока —</option>
+            {{#each playerChoices}}
+              <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>
+                {{this.name}}{{#if this.actorName}} — {{this.actorName}}{{/if}}{{#unless this.active}} (не в сети){{/unless}}
+              </option>
+            {{/each}}
+          </select>
+        {{else}}
+          <p class="clash-lobby-warning">Нет доступных игроков (пользователей без прав мастера).</p>
+        {{/if}}
+
+        {{#if session.playerUserId}}
+          <p class="clash-lobby-hint">
+            Игрок: <strong>{{session.playerUserName}}</strong>
+            {{#unless playerOnline}} <span class="clash-lobby-warning">(не в сети)</span>{{/unless}}
+          </p>
+
+          {{#if session.playerActorId}}
+            {{#if session.playerAttack}}
+              <p class="clash-lobby-success">✓ Атака игрока: {{session.playerAttack.name}}</p>
+            {{else}}
+              <p class="clash-lobby-hint">Ожидание выбора атаки игроком…</p>
+            {{/if}}
+          {{else}}
+            <p class="clash-lobby-warning">У выбранного игрока нет персонажа.</p>
+          {{/if}}
+        {{/if}}
+      </section>
+
+      <section class="clash-lobby-section">
+        <h3>2. НПС мастера</h3>
+
+        {{#if npcChoices.length}}
+          <select class="clash-select-npc">
+            <option value="">— выберите НПС —</option>
+            {{#each npcChoices}}
+              <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>{{this.name}}</option>
+            {{/each}}
+          </select>
+        {{else}}
+          <p class="clash-lobby-warning">В мире нет НПС.</p>
+        {{/if}}
+
+        {{#if session.npcActorId}}
+          {{#if npcAttacks.length}}
+            <select class="clash-select-npc-attack">
+              <option value="">— выберите атаку НПС —</option>
+              {{#each npcAttacks}}
+                <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>
+                  {{this.name}} ({{this.damage}} урона, 💡{{this.cost}})
+                </option>
+              {{/each}}
+            </select>
+          {{else}}
+            <p class="clash-lobby-warning">У выбранного НПС нет атак.</p>
+          {{/if}}
+        {{/if}}
+      </section>
+
+      <div class="clash-lobby-actions">
+        <button type="button" class="clash-start" {{#unless canStart}}disabled{{/unless}}>
+          ⚔️ Начать столкновение
+        </button>
+        <button type="button" class="clash-cancel danger">
+          ✖ Отменить
+        </button>
+      </div>
+
+      {{#unless canStart}}
+        <p class="clash-lobby-hint">
+          Чтобы начать, выберите игрока, НПС и обе атаки.
+        </p>
+      {{/unless}}
+
+    {{else}}
+
+      {{#if isSelectedPlayer}}
+        <section class="clash-lobby-section clash-lobby-player-pick">
+          <h3>Ваша атака</h3>
+
+          {{#if playerActorName}}
+            <p class="clash-lobby-hint">Персонаж: <strong>{{playerActorName}}</strong></p>
+          {{/if}}
+
+          {{#if playerAttacks.length}}
+            <select class="clash-select-player-attack">
+              <option value="">— выберите атаку —</option>
+              {{#each playerAttacks}}
+                <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>
+                  {{this.name}} ({{this.damage}} урона, 💡{{this.cost}})
+                </option>
+              {{/each}}
+            </select>
+          {{else}}
+            <p class="clash-lobby-warning">У вашего персонажа нет атак. Добавьте атаку в листе персонажа.</p>
+          {{/if}}
+
+          {{#if session.playerAttack}}
+            <p class="clash-lobby-success">✓ Выбрано: {{session.playerAttack.name}}. Ожидание мастера…</p>
+          {{/if}}
+        </section>
+      {{else}}
+        <p class="clash-lobby-hint">Мастер выбирает участника. Вы наблюдаете за подготовкой.</p>
+      {{/if}}
+
+      {{#if (eq session.phase "active")}}
+        <div class="clash-lobby-actions">
+          <button type="button" class="clash-open-view">
+            👁 Открыть окно столкновения
+          </button>
+        </div>
+      {{/if}}
+
+    {{/if}}
+
+    {{/if}}
+
+    <footer class="clash-lobby-footer">
+      Окно видят все участники сессии. Раунды и итоги ведёт мастер.
+    </footer>
+
+  </div>
+
+</form>

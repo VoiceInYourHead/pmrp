@@ -5,7 +5,7 @@
   "version": "0.1.0",
   "compatibility": {
     "minimum": "11",
-    "verified": "12"
+    "verified": "13"
   },
   "authors": [
     {
@@ -87,7 +87,7 @@
       }
     }
   },
-  "socket": false,
+  "socket": true,
   "url": "",
   "manifest": "",
   "download": ""

@@ -144,7 +144,7 @@
     {{!-- Attacks Tab --}}
     <div class="tab" data-group="primary" data-tab="attacks">
 
-      <h3>Атаки и способности</h3>
+      <h3>Атаки</h3>
 
       {{#each attacks}}
       <div class="attack-item">
@@ -194,21 +194,94 @@
       </button>
 
       {{!-- Equipment --}}
-      <h3 style="margin-top: 20px;">Снаряжение</h3>
+      <h3 style="margin-top: 20px;">Способности</h3>
 
-      <ul class="items-list">
+      {{!-- Используем div вместо ul/li --}}
+      <div class="items-list">
         {{#each equipment}}
-        <li class="item" data-item-id="{{this._id}}">
-          <div class="item-name">{{this.name}}</div>
-          <div class="item-controls">
-            <a class="item-edit" title="Редактировать"><i class="fas fa-edit"></i></a>
-            <a class="item-delete" title="Удалить"><i class="fas fa-trash"></i></a>
+        <div class="item equipment-item" data-item-id="{{this._id}}" style="display: flex; flex-direction: column; margin-bottom: 8px; background: rgba(0,0,0,0.1); border: 1px solid rgba(255,255,255,0.1); border-radius: 5px;">
+          
+          {{!-- Шапка предмета --}}
+          <div class="item-header-row" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; padding: 8px;">
+            <div class="item-name" style="display: flex; align-items: center;">
+              <i class="fas fa-chevron-right toggle-icon" style="width: 15px; margin-right: 8px; font-size: 10px; transition: transform 0.2s;"></i>
+              {{this.name}}
+              {{#if (eq this.system.equipmentType "reactive")}}
+                <span style="color: #2196f3; margin-left: 5px;">[Реактивное]</span>
+              {{else}}
+                <span style="color: #4caf50; margin-left: 5px;">[Мгновенное]</span>
+              {{/if}}
+            </div>
+            
+            <div class="item-controls" style="display: flex; gap: 5px;">
+              {{#if (eq this.system.equipmentType "instant")}}
+              <a class="item-use" title="Использовать"><i class="fas fa-hand-sparkles"></i></a>
+              {{/if}}
+              
+              <a class="item-chat" title="Вывести в чат"><i class="fas fa-comment-alt"></i></a>
+              <a class="item-edit" title="Редактировать"><i class="fas fa-edit"></i></a>
+              <a class="item-delete" title="Удалить"><i class="fas fa-trash"></i></a>
+            </div>
           </div>
-        </li>
-        {{/each}}
-      </ul>
 
-      <button type="button" class="item-create" data-type="equipment">
+          {{!-- Выпадающий список --}}
+          <div class="item-triggers-dropdown" style="display: none; padding: 12px; background: rgba(0,0,0,0.2); border-top: 1px solid rgba(201, 168, 65, 0.4); border-radius: 0 0 5px 5px; width: 100%; box-sizing: border-box; font-size: 12px;">
+            
+            {{!-- 1. Описание --}}
+            {{#if this.system.description}}
+              <div style="color: #ddd; font-style: italic; margin-bottom: 10px; line-height: 1.4;">
+                {{this.system.description}}
+              </div>
+            {{/if}}
+
+            {{!-- 2. Тип слота --}}
+            {{#if (eq this.system.equipmentType "reactive")}}
+              <div style="margin-bottom: 10px; color: #2196f3;">
+                <strong>Слот:</strong> 
+                {{#if (eq this.system.slotType "armor")}}Одежда
+                {{else if (eq this.system.slotType "weapon")}}Оружие
+                {{else if (eq this.system.slotType "special")}}Спец-предмет
+                {{else if (eq this.system.slotType "species")}}Видовое
+                {{else if (eq this.system.slotType "custom")}}Пользовательский
+                {{else}}{{#if this.system.slotType}}{{this.system.slotType}}{{else}}Не указан{{/if}}{{/if}}
+              </div>
+            {{/if}}
+
+            {{!-- 3. Триггеры --}}
+            <div style="padding-left: 10px; border-left: 2px solid rgba(201, 168, 65, 0.5); margin-bottom: 15px;">
+              {{#if this.system.triggers.length}}
+                <div style="font-size: 10px; color: #888; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 1px;">Триггеры:</div>
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                  {{#each this.system.triggers as |trigger|}}
+                    <div>
+                      <strong>{{trigger.name}}</strong> <span style="color: #888;">({{trigger.cost}} п.)</span>
+                      {{#if trigger.condition}}
+                        <div style="color: #aaa; font-style: italic; margin-top: 2px;">Условие: {{trigger.condition}}</div>
+                      {{/if}}
+                      {{#if trigger.effect}}
+                        <div style="color: #ddd; margin-top: 2px;">Эффект: {{trigger.effect}}</div>
+                      {{/if}}
+                    </div>
+                  {{/each}}
+                </div>
+              {{else}}
+                <div style="color: #888; font-style: italic;">У предмета нет триггеров</div>
+              {{/if}}
+            </div>
+
+            {{!-- 4. Изображение --}}
+            {{#if this.img}}
+              <div style="text-align: center; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 10px;">
+                <img src="{{this.img}}" title="{{this.name}}" style="max-width: 100%; max-height: 200px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.2); box-shadow: 0 2px 5px rgba(0,0,0,0.5);" />
+              </div>
+            {{/if}}
+
+          </div>
+        </div>
+        {{/each}}
+      </div>
+
+      <button type="button" class="item-create" data-type="equipment" style="margin-top: 10px;">
         <i class="fas fa-plus"></i> Добавить снаряжение
       </button>
 

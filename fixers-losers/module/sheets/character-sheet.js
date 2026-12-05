@@ -71,6 +71,11 @@ export class FixersLosersCharacterSheet extends ActorSheet {
     // Кнопки изменения ресурсов
     html.find('.resource-control').click(this._onResourceControl.bind(this));
 
+    // Раскрытие триггеров снаряжения
+    html.find('.item-header-row').click(this._onItemToggle.bind(this));
+
+    html.find('.item-chat').click(this._onItemChat.bind(this));
+    
     // Кнопки предметов
     html.find('.item-create').click(this._onItemCreate.bind(this));
     html.find('.item-edit').click(this._onItemEdit.bind(this));
@@ -218,6 +223,16 @@ export class FixersLosersCharacterSheet extends ActorSheet {
     }
   }
 
+    async _onItemChat(event) {
+      event.preventDefault();
+      const itemId = event.currentTarget.dataset.itemId || $(event.currentTarget).closest("[data-item-id]").data("itemId");
+      const item = this.actor.items.get(itemId);
+
+      if (item && item.outputToChat) {
+        await item.outputToChat();
+      }
+    }
+  
   /**
    * Создание нового предмета
    */
@@ -447,6 +462,29 @@ export class FixersLosersCharacterSheet extends ActorSheet {
 
     if (confirmed) {
       await this.actor.rejectDeath();
+    }
+  }
+
+  /**
+   * Раскрытие/скрытие списка триггеров предмета
+   */
+  _onItemToggle(event) {
+    // Если кликнули по кнопкам управления (редактировать/удалить), ничего не делаем
+    if ($(event.target).closest('.item-controls').length) return;
+
+    const header = $(event.currentTarget);
+    // Ищем выпадающий список именно внутри этого li
+    const dropdown = header.siblings('.item-triggers-dropdown');
+    const icon = header.find('.toggle-icon');
+
+    // Плавно раскрываем/скрываем
+    dropdown.slideToggle(200);
+
+    // Вращаем стрелочку: если открыто - вниз (90deg), если закрыто - вправо (0deg)
+    if (dropdown.is(':visible')) {
+      icon.css('transform', 'rotate(90deg)');
+    } else {
+      icon.css('transform', 'rotate(0deg)');
     }
   }
 
