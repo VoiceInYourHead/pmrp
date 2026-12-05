@@ -326,11 +326,12 @@ export class ClashDialog extends Application {
     if (drawnCoin === 'orange') {
       // Оранжевая ломается после победы
       this.coinPool[drawnCoin]--;
-      specialEffect = "🟠 Оранжевая монета разбита (игрок получит выгорание)";
+      specialEffect = "🟠 Оранжевая монета разбита";
     } else if (drawnCoin === 'blue') {
       // Синяя монета
       specialEffect = "🔵 Синяя монета активирована: добавляем 2 зелёных";
       this.coinPool.green += 2;
+      this.coinPool.blue--;
     } else if (drawnCoin === 'yellow') {
       // Жёлтая монета
       specialEffect = "🟡 Жёлтая монета активирована: добавляем 2 красных";
@@ -620,7 +621,7 @@ export class ClashDialog extends Application {
     }
 
     // Выгорание от использованного рвения
-    const orangeCoinsUsed = this.rounds.filter(r => r.drawnCoin === 'orange' && r.specialEffect).length;
+    const orangeCoinsUsed = this.rounds.filter(r => r. totalCoins === 'orange' && r.specialEffect).length;
     if (orangeCoinsUsed > 0) {
       await this.actor.addBurnout(orangeCoinsUsed, "Использование рвения в столкновении");
     }
