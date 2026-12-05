@@ -174,7 +174,7 @@
 /* === Resources === */
 .fixers-losers .resources {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 300px));
   gap: 15px;
   margin-bottom: 20px;
 }
