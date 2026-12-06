@@ -45,13 +45,13 @@
           <label>Тип урона</label>
           <select name="system.damageType">
             <option value="slash" {{#if (eq system.damageType "slash")}}selected{{/if}}>
-              🗡️ Рубящая (+2 урона за каждую монету)
+              🗡️ Рубящая (+1 урон за каждую монету)
             </option>
             <option value="pierce" {{#if (eq system.damageType "pierce")}}selected{{/if}}>
               🏹 Колющая (убирает монету при первом провале)
             </option>
             <option value="blunt" {{#if (eq system.damageType "blunt")}}selected{{/if}}>
-              🔨 Дробящая (дубли убирают больше монет)
+              🔨 Дробящая (снижает потолок полосок противника на 1, если полоска одна - +2 урона)
             </option>
           </select>
         </div>
@@ -87,7 +87,7 @@
         {{#each config.coinColors}}
         <div class="coin-row">
           <div class="coin-label">
-            <span class="coin-icon">{{this.emoji}}</span>
+            <span class="coin-icon"><img class="coin-img" src="{{this.icon}}" alt="{{this.label}}" /></span>
             <span>{{this.label}}</span>
           </div>
 

@@ -4,16 +4,17 @@
     "templates": {
       "commonResources": {
         "health": {
-          "value": 60,
-          "max": 60,
+          "value": 40,
+          "max": 40,
           "perStrip": 20,
-          "strips": 3,
+          "strips": 2,
           "trauma": 0
         },
         "light": {
           "value": 3,
           "max": 5
-        }
+        },
+        "statuses": []
       }
     },
     "character": {

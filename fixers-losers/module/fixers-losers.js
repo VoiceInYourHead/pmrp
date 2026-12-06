@@ -14,6 +14,26 @@ import { ClashDialog } from "./apps/clash-dialog.js";
 import { ClashSession } from "./apps/clash-session.js";
 
 /* -------------------------------------------- */
+/*  Coin icons                                  */
+/* -------------------------------------------- */
+
+/** Папка с иконками монет */
+const COIN_ICON_PATH = "systems/fixers-losers/assets/ui_icons/coins";
+
+/**
+ * HTML-иконка монеты заданного цвета (для чата и JS-строк).
+ * Если для цвета нет иконки, возвращается эмодзи.
+ * @param {string} color  Ключ цвета из CONFIG.FIXERSLOSERS.coinColors
+ * @returns {string}
+ */
+function coinImg(color) {
+  const cfg = CONFIG.FIXERSLOSERS?.coinColors?.[color];
+  if (!cfg) return "⚪";
+  if (!cfg.icon) return cfg.emoji ?? "⚪";
+  return `<img class="coin-img" src="${cfg.icon}" alt="${cfg.label}" title="${cfg.label}" />`;
+}
+
+/* -------------------------------------------- */
 /*  Init Hook                                   */
 /* -------------------------------------------- */
 
@@ -23,14 +43,14 @@ Hooks.once('init', async function() {
   // Конфигурация системы (СНАЧАЛА конфиг, потом использование!)
   CONFIG.FIXERSLOSERS = {
     coinColors: {
-      green: { label: "Зелёная", emoji: "🟢", owner: "player" },
-      red: { label: "Красная", emoji: "🔴", owner: "master" },
-      orange: { label: "Оранжевая", emoji: "🟠", owner: "player" },
-      black: { label: "Чёрная", emoji: "⚫", owner: "master" },
-      white: { label: "Белая", emoji: "⚪", owner: "neutral" },
-      yellow: { label: "Жёлтая", emoji: "🟡", owner: "master" },
-      blue: { label: "Синяя", emoji: "🔵", owner: "support" },
-      lightblue: { label: "Голубая", emoji: "🩵", owner: "combo" }
+      green: { label: "Зелёная", emoji: "🟢", icon: `${COIN_ICON_PATH}/Coin_green.png`, owner: "player" },
+      red: { label: "Красная", emoji: "🔴", icon: `${COIN_ICON_PATH}/Coin_-_Unbreakable.png`, owner: "master" },
+      orange: { label: "Оранжевая", emoji: "🟠", icon: `${COIN_ICON_PATH}/Coin_orange.png`, owner: "player" },
+      black: { label: "Чёрная", emoji: "⚫", icon: `${COIN_ICON_PATH}/Coin_black.png`, owner: "master" },
+      white: { label: "Белая", emoji: "⚪", icon: `${COIN_ICON_PATH}/Coin_white.png`, owner: "neutral" },
+      yellow: { label: "Жёлтая", emoji: "🟡", icon: `${COIN_ICON_PATH}/Coin_yellow.png`, owner: "master" },
+      blue: { label: "Синяя", emoji: "🔵", icon: `${COIN_ICON_PATH}/Coin_blue.png`, owner: "support" },
+      lightblue: { label: "Голубая", emoji: "🩵", icon: `${COIN_ICON_PATH}/Coin_lightblue.png`, owner: "combo" }
     },
 
     damageTypes: {
@@ -57,6 +77,9 @@ Hooks.once('init', async function() {
       "Из Окраин", "Из Подворотен", "Из Гнезда"
     ]
   };
+
+  // Генератор HTML-иконок монет, доступный из любых модулей системы
+  CONFIG.FIXERSLOSERS.coinImg = coinImg;
 
   // Определяем namespace для системы
   game.fixerslosers = {
@@ -94,6 +117,10 @@ Hooks.once('init', async function() {
 
   // Регистрация Handlebars helpers
   _registerHandlebarsHelpers();
+
+  // Предзагрузка partial-шаблонов (блок статус-эффектов общий для листов персонажа и НПС)
+  const preloadTemplates = foundry.applications?.handlebars?.loadTemplates ?? globalThis.loadTemplates;
+  await preloadTemplates(["systems/fixers-losers/templates/parts/statuses.html"]);
 
   console.log('Fixers-Losers | Система инициализирована');
 });
@@ -166,6 +193,10 @@ function _registerHandlebarsHelpers() {
 
   Handlebars.registerHelper('coinEmoji', function(color) {
     return CONFIG.FIXERSLOSERS.coinColors[color]?.emoji || '⚪';
+  });
+
+  Handlebars.registerHelper('coinIcon', function(color) {
+    return new Handlebars.SafeString(coinImg(color));
   });
 
   Handlebars.registerHelper('coinLabel', function(color) {

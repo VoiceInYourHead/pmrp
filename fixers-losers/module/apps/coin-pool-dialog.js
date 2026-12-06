@@ -173,7 +173,14 @@ export class CoinPoolDialog extends Application {
     // Удаляем вытянутую монету
     this.coinPool[drawnCoin]--;
 
-    ui.notifications.info(`Вытянута ${colorConfig.emoji} ${colorConfig.label} монета!`);
+    // Оранжевая монета: персонаж преуспел, но не без жертв — −1 рвение и −1 к лимиту рвения.
+    // (Выгорание за оранжевые монеты начисляется только по итогам столкновения.)
+    if (drawnCoin === 'orange') {
+      const lost = await this.actor.breakZealCoin(1);
+      this.drawResults[this.drawResults.length - 1].zealLost = !!lost;
+    }
+
+    ui.notifications.info(`Вытянута ${colorConfig.label} монета!`);
 
     this.render(false);
   }
@@ -257,7 +264,7 @@ export class CoinPoolDialog extends Application {
       const count = this.coinPool[color];
       if (count > 0) {
         const colorConfig = CONFIG.FIXERSLOSERS.coinColors[color];
-        html += `<li>${colorConfig.emoji} ${colorConfig.label}: ${count}</li>`;
+        html += `<li>${CONFIG.FIXERSLOSERS.coinImg(color)} ${colorConfig.label}: ${count}</li>`;
       }
     }
 
@@ -272,7 +279,7 @@ export class CoinPoolDialog extends Application {
 
     for (let item of this.history) {
       const colorConfig = CONFIG.FIXERSLOSERS.coinColors[item.color];
-      html += `<li>${colorConfig.emoji} <strong>${colorConfig.label}</strong>: <em>${item.reason}</em></li>`;
+      html += `<li>${CONFIG.FIXERSLOSERS.coinImg(item.color)} <strong>${colorConfig.label}</strong>: <em>${item.reason}</em></li>`;
     }
 
     html += `</ul>`;
@@ -286,10 +293,15 @@ export class CoinPoolDialog extends Application {
 
       for (let i = 0; i < this.drawResults.length; i++) {
         const result = this.drawResults[i];
-        html += `<li><strong>Попытка ${i + 1}:</strong> ${result.emoji} ${result.label}`;
+        html += `<li><strong>Попытка ${i + 1}:</strong> ${CONFIG.FIXERSLOSERS.coinImg(result.color)} ${result.label}`;
 
         if (result.owner === 'player') {
-          html += ` - <span class="success">Успех игрока!</span>`;
+          if (result.color === 'orange') {
+            html += ` - <span class="success">Успех, но не без жертв!</span>`;
+            if (result.zealLost) html += ` <em>(−1 рвение, лимит рвения снижен на 1)</em>`;
+          } else {
+            html += ` - <span class="success">Успех игрока!</span>`;
+          }
         } else if (result.owner === 'master') {
           html += ` - <span class="failure">Провал!</span>`;
         }

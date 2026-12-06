@@ -11,7 +11,7 @@
 
     <div class="clash-lobby-participants">
       <div class="clash-side clash-side-player">
-        <div class="clash-side-title">🟢 Игрок</div>
+        <div class="clash-side-title">{{{coinIcon "green"}}} Игрок</div>
         <div class="clash-side-actor">{{#if playerActorName}}{{playerActorName}}{{else}}не выбран{{/if}}</div>
         <div class="clash-side-attack">
           {{#if playerAttackName}}{{playerAttackName}}{{else}}атака не выбрана{{/if}}
@@ -22,7 +22,7 @@
       <div class="clash-vs">VS</div>
 
       <div class="clash-side clash-side-master">
-        <div class="clash-side-title">🔴 Мастер</div>
+        <div class="clash-side-title">{{{coinIcon "red"}}} Мастер</div>
         <div class="clash-side-actor">{{#if npcActorName}}{{npcActorName}}{{else}}не выбран{{/if}}</div>
         <div class="clash-side-attack">
           {{#if npcAttackName}}{{npcAttackName}}{{else}}атака не выбрана{{/if}}

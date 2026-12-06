@@ -17,8 +17,8 @@
       <h3 style="margin-top: 0;">📦 Текущий состав мешка</h3>
       <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
         <div><strong>Всего:</strong> {{totalCoins}} / {{limit}}</div>
-        <div><strong>Игрок:</strong> {{playerCoins}} 🟢</div>
-        <div><strong>Мастер:</strong> {{masterCoins}} 🔴</div>
+        <div><strong>Игрок:</strong> {{playerCoins}} {{{coinIcon "green"}}}</div>
+        <div><strong>Мастер:</strong> {{masterCoins}} {{{coinIcon "red"}}}</div>
       </div>
 
       {{#if overLimit}}
@@ -35,7 +35,7 @@
       {{#each config.coinColors}}
       <div class="coin-row">
         <div class="coin-label">
-          <span class="coin-icon">{{this.emoji}}</span>
+          <span class="coin-icon"><img class="coin-img" src="{{this.icon}}" alt="{{this.label}}" /></span>
           <span>{{this.label}}</span>
         </div>
 
@@ -64,7 +64,7 @@
       <h4>📝 История добавлений</h4>
       {{#each history}}
       <div class="history-item">
-        <span class="coin-icon">{{coinEmoji this.color}}</span>
+        <span class="coin-icon">{{{coinIcon this.color}}}</span>
         <strong>{{coinLabel this.color}}:</strong>
         <em>{{this.reason}}</em>
         {{#unless this.isBase}}
@@ -84,10 +84,15 @@
       {{#each drawResults}}
       <div style="padding: 5px 0; border-bottom: 1px solid #ddd;">
         <strong>Попытка {{add @index 1}}:</strong>
-        <span class="coin-icon">{{this.emoji}}</span>
+        <span class="coin-icon">{{{coinIcon this.color}}}</span>
         {{this.label}}
         {{#if (eq this.owner "player")}}
-          <span style="color: #4caf50; font-weight: bold;">- Успех!</span>
+          {{#if (eq this.color "orange")}}
+            <span style="color: #4caf50; font-weight: bold;">- Успех, но не без жертв!</span>
+            {{#if this.zealLost}}<em style="font-size: 11px;">(−1 рвение, лимит рвения снижен на 1)</em>{{/if}}
+          {{else}}
+            <span style="color: #4caf50; font-weight: bold;">- Успех!</span>
+          {{/if}}
         {{else if (eq this.owner "master")}}
           <span style="color: #f44336; font-weight: bold;">- Провал!</span>
         {{/if}}

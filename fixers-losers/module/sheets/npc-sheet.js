@@ -1,3 +1,5 @@
+import { prepareStatuses, activateStatusListeners } from "./statuses.js";
+
 /**
  * Лист НПС для Fixers-Losers
  */
@@ -45,6 +47,9 @@ export class FixersLosersNPCSheet extends ActorSheet {
       });
     }
 
+    // Статус-эффекты
+    prepareStatuses(this, context);
+
     return context;
   }
 
@@ -53,6 +58,9 @@ export class FixersLosersNPCSheet extends ActorSheet {
     super.activateListeners(html);
 
     if (!this.isEditable) return;
+
+    // Блок статус-эффектов
+    activateStatusListeners(this, html);
 
     html.find('.item-chat').click(this._onItemChat.bind(this));
     html.find('.item-header-row').click(this._onItemToggle.bind(this));

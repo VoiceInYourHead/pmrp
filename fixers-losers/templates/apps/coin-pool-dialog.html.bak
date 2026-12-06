@@ -1,0 +1,118 @@
+<form class="{{cssClass}} flexcol" style="height: 100%;">
+
+  <div style="padding: 15px; overflow-y: auto;">
+
+    <h2 style="margin-top: 0;">
+      {{#if (eq type "check")}}
+        🎲 Проверка
+      {{else}}
+        ⚔️ Столкновение
+      {{/if}}
+    </h2>
+
+    <p><strong>Персонаж:</strong> {{actor.name}}</p>
+
+    {{!-- Current Pool Status --}}
+    <div style="background: #0a0a0e; padding: 15px; border-radius: 5px; margin-bottom: 15px;">
+      <h3 style="margin-top: 0;">📦 Текущий состав мешка</h3>
+      <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+        <div><strong>Всего:</strong> {{totalCoins}} / {{limit}}</div>
+        <div><strong>Игрок:</strong> {{playerCoins}} {{{coinIcon "green"}}}</div>
+        <div><strong>Мастер:</strong> {{masterCoins}} {{{coinIcon "red"}}}</div>
+      </div>
+
+      {{#if overLimit}}
+      <div style="background: #ffebee; padding: 10px; border-radius: 3px; color: #c62828;">
+        ⚠️ Превышен лимит монет!
+      </div>
+      {{/if}}
+    </div>
+
+    {{!-- Coin Controls --}}
+    <div class="coin-pool">
+      <h3>Добавить монеты</h3>
+
+      {{#each config.coinColors}}
+      <div class="coin-row">
+        <div class="coin-label">
+          <span class="coin-icon"><img class="coin-img" src="{{this.icon}}" alt="{{this.label}}" /></span>
+          <span>{{this.label}}</span>
+        </div>
+
+        <div class="coin-count">
+          {{lookup ../coinPool @key}}
+        </div>
+
+        <div class="coin-controls">
+          <button type="button" class="add-coin" data-color="{{@key}}">
+            + Добавить
+          </button>
+          {{#if (gt (lookup ../coinPool @key) 0)}}
+          <button type="button" class="remove-coin danger" data-color="{{@key}}">
+            - Убрать
+          </button>
+          {{/if}}
+        </div>
+      </div>
+      {{/each}}
+
+    </div>
+
+    {{!-- History --}}
+    {{#if history}}
+    <div class="coin-history">
+      <h4>📝 История добавлений</h4>
+      {{#each history}}
+      <div class="history-item">
+        <span class="coin-icon">{{{coinIcon this.color}}}</span>
+        <strong>{{coinLabel this.color}}:</strong>
+        <em>{{this.reason}}</em>
+        {{#unless this.isBase}}
+        <button type="button" class="history-item-remove" data-index="{{@index}}" style="font-size: 10px; padding: 2px 5px; float: right;">
+          ✕
+        </button>
+        {{/unless}}
+      </div>
+      {{/each}}
+    </div>
+    {{/if}}
+
+    {{!-- Draw Results --}}
+    {{#if drawResults}}
+    <div style="background: #0a0a0e; padding: 15px; border-radius: 5px; margin-top: 15px;">
+      <h4 style="margin-top: 0;">🎯 Результаты вытягивания</h4>
+      {{#each drawResults}}
+      <div style="padding: 5px 0; border-bottom: 1px solid #ddd;">
+        <strong>Попытка {{add @index 1}}:</strong>
+        <span class="coin-icon">{{{coinIcon this.color}}}</span>
+        {{this.label}}
+        {{#if (eq this.owner "player")}}
+          <span style="color: #4caf50; font-weight: bold;">- Успех!</span>
+        {{else if (eq this.owner "master")}}
+          <span style="color: #f44336; font-weight: bold;">- Провал!</span>
+        {{/if}}
+      </div>
+      {{/each}}
+    </div>
+    {{/if}}
+
+    {{!-- Action Buttons --}}
+    <div style="display: flex; gap: 10px; margin-top: 20px;">
+      <button type="button" class="draw-coin success" {{#unless canDraw}}disabled{{/unless}}>
+        🎲 Вытянуть монету
+      </button>
+      <button type="button" class="finalize-check">
+        ✅ Завершить и отправить в чат
+      </button>
+      <button type="button" class="clear-pool danger">
+        🗑️ Очистить
+      </button>
+    </div>
+
+    <div style="margin-top: 15px; font-size: 11px; color: #666;">
+      <p><strong>Подсказка:</strong> При добавлении монеты обязательно укажите причину - это поможет вам и мастеру понять, откуда взялся каждый бонус.</p>
+    </div>
+
+  </div>
+
+</form>

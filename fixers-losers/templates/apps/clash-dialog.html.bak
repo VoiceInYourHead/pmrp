@@ -1,0 +1,185 @@
+<form class="{{cssClass}} flexcol" style="height: 100%;">
+
+  <div style="padding: 15px; overflow-y: auto;">
+
+    <h2 style="margin-top: 0;">⚔️ Столкновение</h2>
+
+    <div style="background: #0a0a0e; padding: 10px; border-radius: 5px; margin-bottom: 15px;">
+      <p style="margin: 0;"><strong>Атакующий:</strong> {{actor.name}}</p>
+      {{#if attack}}
+      <p style="margin: 5px 0 0 0;"><strong>Атака{{#if opponentAttack}} игрока{{/if}}:</strong> {{attack.name}} ({{attack.system.damage}} урона, 💡{{attack.system.calculatedCost}})</p>
+      {{/if}}
+      {{#if opponentAttack}}
+      <p style="margin: 5px 0 0 0;"><strong>Атака мастера:</strong> {{opponentAttack.name}} ({{opponentAttack.system.damage}} урона, 💡{{opponentAttack.system.calculatedCost}})</p>
+      {{/if}}
+      {{#if target}}
+      <p style="margin: 5px 0 0 0;"><strong>Цель:</strong> {{target.name}}</p>
+      {{/if}}
+    </div>
+
+    {{#unless canControl}}
+    <div class="clash-spectator-note">
+      👁 Столкновение ведёт мастер. Вы видите результат каждого раунда в реальном времени.
+      {{#if canAddCoins}}Можете добавлять и убирать свои монеты.{{/if}}
+    </div>
+    {{/unless}}
+
+    {{!-- Current Pool Status --}}
+    <div style="background: #0a0a0e; padding: 15px; border-radius: 5px; margin-bottom: 15px;">
+      <h3 style="margin-top: 0;">📦 Состав мешка</h3>
+      <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+        <div><strong>Всего:</strong> {{totalCoins}} / {{limit}}</div>
+        <div><strong>Игрок:</strong> {{playerCoins}} {{{coinIcon "green"}}}</div>
+        <div><strong>Мастер:</strong> {{masterCoins}} {{{coinIcon "red"}}}</div>
+      </div>
+
+      {{#if overLimit}}
+      <div style="background: #ffebee; padding: 10px; border-radius: 3px; color: #c62828;">
+        ⚠️ Превышен лимит монет!
+      </div>
+      {{/if}}
+
+      {{#if clashComplete}}
+      <div style="background: #c8e6c9; padding: 10px; border-radius: 3px; color: #2e7d32; margin-top: 10px;">
+        ✅ Столкновение завершено!
+      </div>
+      {{/if}}
+    </div>
+
+    {{!-- Coin Controls --}}
+    {{#if canAddCoins}}
+    <div class="coin-pool">
+      <h3>Добавить бонусные монеты</h3>
+
+      {{#each config.coinColors}}
+      <div class="coin-row">
+        <div class="coin-label">
+          <span class="coin-icon"><img class="coin-img" src="{{this.icon}}" alt="{{this.label}}" /></span>
+          <span>{{this.label}}</span>
+        </div>
+
+        <div class="coin-count">
+          {{lookup ../coinPool @key}}
+        </div>
+
+        <div class="coin-controls">
+          <button type="button" class="add-coin" data-color="{{@key}}" {{#if ../clashComplete}}disabled{{/if}}>
+            + Добавить
+          </button>
+          {{#if (gt (lookup ../coinPool @key) 0)}}
+          <button type="button" class="remove-coin danger" data-color="{{@key}}" {{#if ../clashComplete}}disabled{{/if}}>
+            - Убрать
+          </button>
+          {{/if}}
+        </div>
+      </div>
+      {{/each}}
+
+    </div>
+    {{/if}}
+
+    {{!-- History --}}
+    {{#if history}}
+    <div class="coin-history">
+      <h4>📝 История добавлений</h4>
+      {{#each history}}
+      <div class="history-item">
+        {{#if (eq this.color "mixed")}}
+          <strong>{{this.reason}}</strong>
+          {{#if this.details}}
+            <span style="font-size: 11px;">{{{this.details}}}</span>
+          {{/if}}
+        {{else}}
+          <span class="coin-icon">{{{coinIcon this.color}}}</span>
+          <strong>{{coinLabel this.color}}:</strong>
+          <em>{{this.reason}}</em>
+        {{/if}}
+      </div>
+      {{/each}}
+    </div>
+    {{/if}}
+
+    {{!-- Rounds --}}
+    {{#if rounds}}
+    <div class="clash-rounds">
+      <h3>🎯 Раунды столкновения</h3>
+
+      {{#each rounds}}
+      <div class="round">
+        <h5>⚔️ Раунд {{this.number}}</h5>
+
+        <p><strong>Вытянута:</strong> {{{coinIcon this.drawnCoin}}} {{this.drawnCoinLabel}}</p>
+
+        {{#if this.roundWinner}}
+        <p><strong>Победитель раунда:</strong>
+          {{#if (eq this.roundWinner "player")}}
+            {{{coinIcon "green"}}} Игрок
+          {{else}}
+            {{{coinIcon "red"}}} Мастер
+          {{/if}}
+        </p>
+        {{/if}}
+
+        {{#if this.removedCoin}}
+        <p><strong>Разбито:</strong> {{{coinIcon this.removedCoin.color}}} {{this.removedCoin.label}}</p>
+        {{/if}}
+
+        {{#if this.specialEffect}}
+        <div class="special-effect">{{{this.specialEffect}}}</div>
+        {{/if}}
+
+        <p style="font-size: 11px; color: #666;">
+          <strong>Остаток в мешке:</strong>
+          {{#each this.poolAfter}}
+            {{#if this}}
+              {{this}}x{{{coinIcon @key}}}
+            {{/if}}
+          {{/each}}
+        </p>
+
+        {{#if this.result}}
+        <div class="round-result">{{this.result}}</div>
+        {{/if}}
+      </div>
+      {{/each}}
+    </div>
+    {{/if}}
+
+    {{!-- Action Buttons --}}
+    {{#if canControl}}
+    <div style="display: flex; gap: 10px; margin-top: 20px;">
+      <button type="button" class="start-round success" {{#if clashComplete}}disabled{{/if}} {{#unless canStartRound}}disabled{{/unless}}>
+        ▶️ Начать раунд {{add currentRound 1}}
+      </button>
+
+      {{#if clashComplete}}
+      <button type="button" class="finalize-clash">
+        ✅ Завершить и отправить в чат
+      </button>
+      {{/if}}
+
+      <button type="button" class="clear-pool danger">
+        🗑️ Сброс
+      </button>
+    </div>
+    {{else}}
+    <div style="display: flex; gap: 10px; margin-top: 20px;">
+      <button type="button" class="close-clash">
+        ✖ Закрыть окно
+      </button>
+    </div>
+    {{/if}}
+
+    <div style="margin-top: 15px; font-size: 11px; color: #666;">
+      <p><strong>Механика столкновения:</strong></p>
+      <ul style="margin: 5px 0; padding-left: 20px;">
+        <li>Каждый раунд вытягивается одна монета</li>
+        <li>Владелец цвета побеждает и убирает монету противника</li>
+        <li>Столкновение продолжается пока у одной из сторон не закончатся монеты</li>
+        <li>Специальные монеты (оранжевая, белая, синяя и т.д.) имеют особые эффекты</li>
+      </ul>
+    </div>
+
+  </div>
+
+</form>

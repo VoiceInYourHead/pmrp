@@ -142,7 +142,7 @@
         {{!-- Zeal --}}
         <div class="resource">
           <div class="resource-header">
-            <span>🟠 Рвение</span>
+            <span>{{{coinIcon "orange"}}} Рвение</span>
             <span>{{system.zeal.value}} / {{system.zeal.max}}</span>
           </div>
 
@@ -155,7 +155,10 @@
             <button type="button" class="resource-control" data-resource="zeal" data-action="increase" data-amount="1">
               +1
             </button>
-            <button type="button" class="resource-control" data-resource="zeal" data-action="decrease" data-amount="1">
+            <button type="button" class="resource-control" data-resource="zeal" data-action="remove" data-amount="1" title="Убрать 1 рвение без траты (лимит и «Использовано» не меняются)">
+              -1
+            </button>
+            <button type="button" class="resource-control" data-resource="zeal" data-action="decrease" data-amount="1" title="Потратить 1 рвение: уменьшает лимит">
               Использовать
             </button>
           </div>
@@ -168,7 +171,7 @@
         {{!-- Burnout --}}
         <div class="resource">
           <div class="resource-header">
-            <span>⚫ Выгорание</span>
+            <span>{{{coinIcon "black"}}} Выгорание</span>
             <span>{{system.burnout.value}} / {{system.burnout.max}}</span>
           </div>
 
@@ -196,6 +199,11 @@
           </div>
         </div>
 
+        {{!-- Statuses --}}
+        <div class="resource statuses-resource">
+          {{> "systems/fixers-losers/templates/parts/statuses.html"}}
+        </div>
+
       </div>
 
       {{!-- Action Buttons --}}
@@ -211,7 +219,7 @@
       {{#if (eq system.health.value 0)}}
       <div style="margin-top: 10px;">
         <button type="button" class="reject-death danger">
-          ✨ Прикоснуться к свету (-2 разума)
+          ✨ Прикоснуться к свету (-4 разума)
         </button>
       </div>
       {{/if}}
@@ -395,7 +403,7 @@
           {{#each this.system.coins}}
             {{#if this}}
               {{#times this}}
-                <span class="coin-icon">{{coinEmoji @key}}</span>
+                <span class="coin-icon">{{{coinIcon @key}}}</span>
               {{/times}}
             {{/if}}
           {{/each}}

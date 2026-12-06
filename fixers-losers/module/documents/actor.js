@@ -113,12 +113,32 @@ export class FixersLosersActor extends Actor {
     ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this }),
       content: `<div class="fixers-losers-chat inspiration">
-        <h3>🟠 Получено рвение</h3>
+        <h3>${CONFIG.FIXERSLOSERS.coinImg('orange')} Получено рвение</h3>
         <p><strong>${this.name}</strong> получает ${amount} рвение.</p>
         ${reason ? `<p><em>Причина: ${reason}</em></p>` : ''}
         <p>Текущее рвение: ${newValue} / ${system.zeal.max}</p>
       </div>`
     });
+  }
+
+  /**
+   * Убрать рвение (исправление лишнего). Только уменьшает текущее значение:
+   * лимит и счётчик «использовано» не меняются, в отличие от spendZeal.
+   */
+  async removeZeal(amount = 1) {
+    if (this.type !== 'character') return;
+
+    const system = this.system;
+    if (system.zeal.value <= 0) {
+      ui.notifications.warn("У персонажа нет рвения, нечего убирать!");
+      return false;
+    }
+
+    await this.update({
+      "system.zeal.value": Math.max(0, system.zeal.value - amount)
+    });
+
+    return true;
   }
 
   /**
@@ -148,6 +168,42 @@ export class FixersLosersActor extends Actor {
   }
 
   /**
+   * Оранжевая монета вытянута или разбита: убрать рвение и на столько же снизить его лимит.
+   * В отличие от spendZeal, не требует наличия рвения: если оно уже на нуле,
+   * лимит всё равно снижается. Выгорание здесь не начисляется: оно считается
+   * один раз по итогам столкновения (см. ClashDialog).
+   * @returns {Promise<boolean>} true, если рвение у персонажа было изменено
+   */
+  async breakZealCoin(amount = 1) {
+    if (this.type !== 'character') return false;
+
+    const zeal = this.system.zeal;
+    await this.update({
+      "system.zeal.value": Math.max(0, zeal.value - amount),
+      "system.zeal.max": Math.max(0, zeal.max - amount),
+      "system.zeal.spent": (zeal.spent || 0) + amount
+    });
+
+    return true;
+  }
+
+  /**
+   * Вернуть рвение, потерянное через breakZealCoin (при сбросе столкновения).
+   */
+  async restoreZealCoin(amount = 1) {
+    if (this.type !== 'character' || amount <= 0) return false;
+
+    const zeal = this.system.zeal;
+    await this.update({
+      "system.zeal.value": zeal.value + amount,
+      "system.zeal.max": zeal.max + amount,
+      "system.zeal.spent": Math.max(0, (zeal.spent || 0) - amount)
+    });
+
+    return true;
+  }
+
+  /**
    * Добавить выгорание
    */
   async addBurnout(amount = 1, reason = "") {
@@ -167,7 +223,7 @@ export class FixersLosersActor extends Actor {
       ChatMessage.create({
         speaker: ChatMessage.getSpeaker({ actor: this }),
         content: `<div class="fixers-losers-chat burnout">
-          <h3>⚫ Выдохся!</h3>
+          <h3>${CONFIG.FIXERSLOSERS.coinImg('black')} Выдохся!</h3>
           <p><strong>${this.name}</strong> выдохся от избыточного выгорания!</p>
           <p>Выгорание: ${newValue} / ${system.burnout.max}</p>
           <p><em>Персонаж не может выполнять проверки и участвовать в столкновениях до конца сцены.</em></p>
@@ -258,7 +314,7 @@ export class FixersLosersActor extends Actor {
           <p><strong>${this.name}</strong> потерял полоску здоровья и получает травму!</p>
           <p>Здоровье: ${newValue} / ${system.health.max}</p>
           <p>Травмы: ${system.health.trauma + 1}</p>
-          <p><em>+1 🔴 красная монета ко всем проверкам до конца заказа</em></p>
+          <p><em>+1 ${CONFIG.FIXERSLOSERS.coinImg('red')} красная монета ко всем проверкам до конца заказа</em></p>
         </div>`
       });
     }
@@ -296,7 +352,7 @@ export class FixersLosersActor extends Actor {
           <p>Вы можете:</p>
           <ul>
             <li><strong>Принять судьбу</strong> - персонаж погибает</li>
-            <li><strong>Дотронуться до света</strong> - восстановить 1 полоску HP, убрать все травмы, но потерять 2 разума</li>
+            <li><strong>Дотронуться до света</strong> - восстановить 1 полоску HP, убрать все травмы, но потерять 4 разума</li>
           </ul>
         ` : '<p>НПС побеждён!</p>'}
       </div>`
@@ -313,8 +369,8 @@ export class FixersLosersActor extends Actor {
 
     await this.update({
       "system.health.value": system.health.perStrip,
-      "system.health.trauma": 0,
-      "system.sanity.value": system.sanity.value - 2
+      "system.health.trauma": system.health.trauma - 1,
+      "system.sanity.value": system.sanity.value - 4
     });
 
     ChatMessage.create({
@@ -323,8 +379,8 @@ export class FixersLosersActor extends Actor {
         <h3>✨ Прикосновение к свету!</h3>
         <p><strong>${this.name}</strong> отвергает смерть!</p>
         <p>Восстановлено: 1 полоска здоровья</p>
-        <p>Убраны все травмы</p>
-        <p>Разум: ${system.sanity.value - 2}</p>
+        <p>Убрана травма</p>
+        <p>Разум: ${system.sanity.value - 4}</p>
       </div>`
     });
   }

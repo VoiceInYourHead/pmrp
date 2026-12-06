@@ -1,0 +1,300 @@
+<form class="{{cssClass}} flexcol" autocomplete="off">
+
+  {{!-- Header --}}
+  <header class="sheet-header">
+    <img class="profile-img" src="{{actor.img}}" data-edit="img" title="{{actor.name}}" />
+
+    <div class="header-fields">
+      <h1 class="charname">
+        <input name="name" type="text" value="{{actor.name}}" placeholder="Имя НПС" />
+      </h1>
+
+      <div class="fixers-losers .flex-row">
+        <div class="form-group">
+          <label>
+            <input type="checkbox" name="system.isElite" {{checked system.isElite}} />
+            Элитный противник
+          </label>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  {{!-- Navigation Tabs --}}
+  <nav class="sheet-tabs tabs" data-group="primary">
+    <a class="item" data-tab="main">Основное</a>
+    <a class="item" data-tab="attacks">Атаки</a>
+    <a class="item" data-tab="notes">Заметки</a>
+  </nav>
+
+  {{!-- Sheet Body --}}
+  <section class="sheet-body">
+
+    {{!-- Main Tab --}}
+    <div class="tab" data-group="primary" data-tab="main">
+
+      {{!-- Resources --}}
+      <div class="resources">
+
+        {{!-- Health --}}
+        <div class="resource">
+          <div class="resource-header">
+            <span>❤️ Здоровье</span>
+            <span>{{system.health.value}} / {{system.health.max}}</span>
+          </div>
+
+          <div class="resource-bar">
+            <div class="bar-fill health" style="width: {{healthPercentage}}%"></div>
+            <div class="bar-text">{{system.health.value}} / {{system.health.max}}</div>
+          </div>
+
+          <div class="health-strips">
+            {{#each healthStrips}}
+            <div class="health-strip {{#if empty}}empty{{/if}}">
+              <div class="strip-fill" style="width: {{percentage}}%"></div>
+            </div>
+            {{/each}}
+          </div>
+
+          <div class="resource-controls">
+            <button type="button" class="resource-control" data-resource="health" data-action="increase" data-amount="10">
+              +10
+            </button>
+            <button type="button" class="resource-control" data-resource="health" data-action="decrease" data-amount="10">
+              -10
+            </button>
+          </div>
+
+          <div class="form-group" style="margin-top: 10px;">
+            <label>Полосок здоровья</label>
+            <input type="number" name="system.health.strips" value="{{system.health.strips}}" min="1" max="10" />
+          </div>
+
+          <div class="form-group">
+            <label>HP на полоску</label>
+            <input type="number" name="system.health.perStrip" value="{{system.health.perStrip}}" min="5" max="50" />
+          </div>
+        </div>
+
+        {{!-- Light --}}
+        {{#if system.isElite}}
+        <div class="resource">
+          <div class="resource-header">
+            <span>💡 Свет</span>
+            <span>{{system.light.value}} / {{system.light.max}}</span>
+          </div>
+
+          <div class="resource-bar">
+            <div class="bar-fill" style="width: {{#if system.light.max}}{{mult (divide system.light.value system.light.max) 100}}{{else}}0{{/if}}%; background: #ffc107;"></div>
+            <div class="bar-text">{{system.light.value}} / {{system.light.max}}</div>
+          </div>
+
+          <div class="resource-controls">
+            <button type="button" class="resource-control" data-resource="light" data-action="increase" data-amount="1">
+              +1
+            </button>
+            <button type="button" class="resource-control" data-resource="light" data-action="decrease" data-amount="1">
+              -1
+            </button>
+          </div>
+
+          <div class="form-group" style="margin-top: 5px;">
+            <label>Максимум света</label>
+            <input type="number" name="system.light.max" value="{{system.light.max}}" min="1" max="20" />
+          </div>
+        </div>
+        {{/if}}
+
+        {{!-- Reactions --}}
+        <div class="resource">
+          <div class="resource-header">
+            <span>⚡ Реакции (свет)</span>
+            <span>{{system.reactions.value}}</span>
+          </div>
+
+          <div class="resource-bar">
+            <div class="bar-fill" style="width: 100%; background: #ff5722;"></div>
+            <div class="bar-text">{{system.reactions.value}}</div>
+          </div>
+
+          <div class="resource-controls">
+            <button type="button" class="resource-control" data-resource="reactions" data-action="increase" data-amount="1">
+              +1 (столкновение)
+            </button>
+            <button type="button" class="resource-control" data-resource="reactions" data-action="decrease" data-amount="1">
+              -1 (реакция)
+            </button>
+          </div>
+
+          <div style="margin-top: 5px; font-size: 11px;">
+            <em>Мастер получает 1 свет за каждое столкновение</em>
+          </div>
+        </div>
+
+      </div>
+
+      {{!-- Description --}}
+      <div class="form-group" style="margin-top: 15px;">
+        <label>Описание</label>
+        <textarea name="system.description" rows="5">{{system.description}}</textarea>
+      </div>
+
+    </div>
+
+    {{!-- Attacks Tab --}}
+    <div class="tab" data-group="primary" data-tab="attacks">
+
+      <h3>Атаки</h3>
+
+      {{#each attacks}}
+      <div class="attack-item">
+        <div class="attack-header">
+          <div class="attack-name">{{this.name}}</div>
+          <div class="attack-cost">💡 {{this.system.calculatedCost}}</div>
+        </div>
+
+        <div class="attack-details">
+          <div><strong>Урон:</strong> {{this.system.damage}} {{this.system.damageIcon}}</div>
+          <div><strong>Тип:</strong> {{lookup ../config.damageTypes this.system.damageType}}</div>
+        </div>
+
+        <div class="attack-coins">
+          <strong>Монеты:</strong>
+          {{#each this.system.coins}}
+            {{#if this}}
+              {{#times this}}
+                <span class="coin-icon">{{{coinIcon @key}}}</span>
+              {{/times}}
+            {{/if}}
+          {{/each}}
+        </div>
+
+        {{#if this.system.description}}
+        <div style="margin-top: 5px; font-size: 11px; font-style: italic;">
+          {{this.system.description}}
+        </div>
+        {{/if}}
+
+        <div class="item-controls" style="margin-top: 10px;">
+          <button type="button" class="attack-roll" data-item-id="{{this._id}}">
+            ⚔️ Атаковать
+          </button>
+          <button type="button" class="item-edit" data-item-id="{{this._id}}">
+            <i class="fas fa-edit"></i> Редактировать
+          </button>
+          <button type="button" class="item-delete danger" data-item-id="{{this._id}}">
+            <i class="fas fa-trash"></i> Удалить
+          </button>
+        </div>
+      </div>
+      {{/each}}
+
+      <button type="button" class="item-create" data-type="attack">
+        <i class="fas fa-plus"></i> Добавить атаку
+      </button>
+
+      {{!-- Equipment --}}
+      <h3 style="margin-top: 20px;">Способности</h3>
+
+      {{!-- Используем div вместо ul/li --}}
+      <div class="items-list">
+        {{#each equipment}}
+        <div class="item equipment-item" data-item-id="{{this._id}}" style="display: flex; flex-direction: column; margin-bottom: 8px; background: rgba(0,0,0,0.1); border: 1px solid rgba(255,255,255,0.1); border-radius: 5px;">
+          
+          {{!-- Шапка предмета --}}
+          <div class="item-header-row" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; padding: 8px;">
+            <div class="item-name" style="display: flex; align-items: center;">
+              <i class="fas fa-chevron-right toggle-icon" style="width: 15px; margin-right: 8px; font-size: 10px; transition: transform 0.2s;"></i>
+              {{this.name}}
+              {{#if (eq this.system.equipmentType "reactive")}}
+                <span style="color: #2196f3; margin-left: 5px;">[Реактивное]</span>
+              {{else}}
+                <span style="color: #4caf50; margin-left: 5px;">[Мгновенное]</span>
+              {{/if}}
+            </div>
+            
+            <div class="item-controls" style="display: flex; gap: 5px;">
+              {{#if (eq this.system.equipmentType "instant")}}
+              <a class="item-use" title="Использовать"><i class="fas fa-hand-sparkles"></i></a>
+              {{/if}}
+              
+              <a class="item-chat" title="Вывести в чат"><i class="fas fa-comment-alt"></i></a>
+              <a class="item-edit" title="Редактировать"><i class="fas fa-edit"></i></a>
+              <a class="item-delete" title="Удалить"><i class="fas fa-trash"></i></a>
+            </div>
+          </div>
+
+          {{!-- Выпадающий список --}}
+          <div class="item-triggers-dropdown" style="display: none; padding: 12px; background: rgba(0,0,0,0.2); border-top: 1px solid rgba(201, 168, 65, 0.4); border-radius: 0 0 5px 5px; width: 100%; box-sizing: border-box; font-size: 12px;">
+            
+            {{!-- 1. Описание --}}
+            {{#if this.system.description}}
+              <div style="color: #ddd; font-style: italic; margin-bottom: 10px; line-height: 1.4;">
+                {{this.system.description}}
+              </div>
+            {{/if}}
+
+            {{!-- 2. Тип слота --}}
+            {{#if (eq this.system.equipmentType "reactive")}}
+              <div style="margin-bottom: 10px; color: #2196f3;">
+                <strong>Слот:</strong> 
+                {{#if (eq this.system.slotType "armor")}}Одежда
+                {{else if (eq this.system.slotType "weapon")}}Оружие
+                {{else if (eq this.system.slotType "special")}}Спец-предмет
+                {{else if (eq this.system.slotType "species")}}Видовое
+                {{else if (eq this.system.slotType "custom")}}Пользовательский
+                {{else}}{{#if this.system.slotType}}{{this.system.slotType}}{{else}}Не указан{{/if}}{{/if}}
+              </div>
+            {{/if}}
+
+            {{!-- 3. Триггеры --}}
+            <div style="padding-left: 10px; border-left: 2px solid rgba(201, 168, 65, 0.5); margin-bottom: 15px;">
+              {{#if this.system.triggers.length}}
+                <div style="font-size: 10px; color: #888; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 1px;">Триггеры:</div>
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                  {{#each this.system.triggers as |trigger|}}
+                    <div>
+                      <strong>{{trigger.name}}</strong> <span style="color: #888;">({{trigger.cost}} п.)</span>
+                      {{#if trigger.condition}}
+                        <div style="color: #aaa; font-style: italic; margin-top: 2px;">Условие: {{trigger.condition}}</div>
+                      {{/if}}
+                      {{#if trigger.effect}}
+                        <div style="color: #ddd; margin-top: 2px;">Эффект: {{trigger.effect}}</div>
+                      {{/if}}
+                    </div>
+                  {{/each}}
+                </div>
+              {{else}}
+                <div style="color: #888; font-style: italic;">У предмета нет триггеров</div>
+              {{/if}}
+            </div>
+
+            {{!-- 4. Изображение --}}
+            {{#if this.img}}
+              <div style="text-align: center; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 10px;">
+                <img src="{{this.img}}" title="{{this.name}}" style="max-width: 100%; max-height: 200px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.2); box-shadow: 0 2px 5px rgba(0,0,0,0.5);" />
+              </div>
+            {{/if}}
+
+          </div>
+        </div>
+        {{/each}}
+      </div>
+
+      <button type="button" class="item-create" data-type="equipment" style="margin-top: 10px;">
+        <i class="fas fa-plus"></i> Добавить снаряжение
+      </button>
+
+    </div>
+
+    {{!-- Notes Tab --}}
+    <div class="tab" data-group="primary" data-tab="notes">
+      <div class="form-group">
+        <label>Заметки</label>
+        <textarea name="system.notes" rows="20">{{system.notes}}</textarea>
+      </div>
+    </div>
+
+  </section>
+
+</form>

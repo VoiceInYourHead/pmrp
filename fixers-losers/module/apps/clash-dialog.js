@@ -14,6 +14,13 @@ function escapeHtml(value) {
 }
 
 /**
+ * Иконка монеты для HTML-сообщений (обёртка над CONFIG.FIXERSLOSERS.coinImg).
+ */
+function coinImg(color) {
+  return CONFIG.FIXERSLOSERS.coinImg(color);
+}
+
+/**
  * Диалог для столкновений с раундовой системой и детальным логгированием
  */
 export class ClashDialog extends Application {
@@ -83,6 +90,11 @@ export class ClashDialog extends Application {
     this.clashComplete = false;
 
     this.limit = 12;
+    // Сколько оранжевых монет участвовало в столкновении (из атак + добавленные вручную).
+    // По итогам столкновения за каждую начисляется 1 выгорания — даже если монета осталась в мешке.
+    this.orangeParticipated = this.coinPool.orange || 0;
+    // Сколько рвения потеряно на вытянутых/разбитых оранжевых монетах (нужно для возврата при сбросе).
+    this.zealLost = 0;
   }
 
   /** @override */
@@ -180,7 +192,7 @@ export class ClashDialog extends Application {
   /**
    * Применить добавление монеты (мастер или локальный режим).
    */
-  _applyAddCoin(color, reason) {
+  async _applyAddCoin(color, reason) {
     if (!color || !CONFIG.FIXERSLOSERS.coinColors[color]) return;
 
     const totalCoins = this._getTotalCoins();
@@ -189,6 +201,20 @@ export class ClashDialog extends Application {
     if (totalCoins >= this.limit && !ignoresLimit) {
       ui.notifications.warn(`Достигнут лимит монет (${this.limit})!`);
       return;
+    }
+
+    // Оранжевая монета подкреплена рвением: нельзя держать в мешке больше оранжевых монет,
+    // чем у персонажа рвения. Само рвение тратится не здесь, а когда монета вытянута
+    // или разбита, а выгорание начисляется по итогам столкновения.
+    if (color === 'orange') {
+      if (this.actor?.type === 'character') {
+        const zealAvailable = Number(this.actor.system.zeal?.value) || 0;
+        if ((this.coinPool.orange || 0) >= zealAvailable) {
+          ui.notifications.warn("Недостаточно рвения для ещё одной оранжевой монеты!");
+          return;
+        }
+      }
+      this.orangeParticipated++;
     }
 
     this.coinPool[color] = (this.coinPool[color] || 0) + 1;
@@ -233,6 +259,9 @@ export class ClashDialog extends Application {
     if ((this.coinPool[color] || 0) <= 0) return;
 
     this.coinPool[color]--;
+
+    // Оранжевую монету убрали из мешка до использования: в столкновении она не участвует
+    if (color === 'orange') this.orangeParticipated = Math.max(0, this.orangeParticipated - 1);
 
     for (let i = this.history.length - 1; i >= 0; i--) {
       if (this.history[i].color === color && !this.history[i].isBase) {
@@ -324,28 +353,36 @@ export class ClashDialog extends Application {
     // Обработка специальных монет
     let specialEffect = null;
     if (drawnCoin === 'orange') {
-      // Оранжевая ломается после победы
+      // Оранжевая — размен: ломается после победы в раунде, в котором была вытянута
       this.coinPool[drawnCoin]--;
-      specialEffect = "🟠 Оранжевая монета разбита";
+      specialEffect = `${coinImg('orange')} Оранжевая монета разбита (размен)`;
     } else if (drawnCoin === 'blue') {
       // Синяя монета
-      specialEffect = "🔵 Синяя монета активирована: добавляем 2 зелёных";
+      specialEffect = `${coinImg('blue')} Синяя монета активирована: добавляем 2 зелёных`;
       this.coinPool.green += 2;
       this.coinPool.blue--;
     } else if (drawnCoin === 'yellow') {
       // Жёлтая монета
-      specialEffect = "🟡 Жёлтая монета активирована: добавляем 2 красных";
+      specialEffect = `${coinImg('yellow')} Жёлтая монета активирована: добавляем 2 красных`;
       this.coinPool.red += 2;
       this.coinPool.yellow--;
     } else if (drawnCoin === 'white') {
       // Белая монета
-      specialEffect = "⚪ Белая монета активирована: сброс всех монет кроме базовых";
+      specialEffect = `${coinImg('white')} Белая монета активирована: сброс всех монет кроме базовых`;
       this._resetToBase();
     } else if (drawnCoin === 'lightblue') {
       // Голубая монета
-      specialEffect = "🩵 Голубая монета активирована: столкновение завершается, урон делится";
+      specialEffect = `${coinImg('lightblue')} Голубая монета активирована: столкновение завершается, урон делится`;
       this.clashComplete = true;
     }
+
+    // Рвение: оранжевая монета, вытянутая или разбитая в этом раунде, стоит 1 рвения
+    // и снижает лимит рвения на столько же. Такая монета может быть только одна
+    // (вытянутая или разбитая противником), поэтому ничего не считается дважды.
+    const zealToLose = this.actor?.type === 'character'
+      ? (drawnCoin === 'orange' ? 1 : 0) + (removedCoin?.color === 'orange' ? 1 : 0)
+      : 0;
+    this.zealLost += zealToLose;
 
     // Записываем раунд
     const roundData = {
@@ -356,6 +393,7 @@ export class ClashDialog extends Application {
       roundWinner: roundWinner,
       removedCoin: removedCoin,
       specialEffect: specialEffect,
+      zealLost: zealToLose,
       poolAfter: { ...this.coinPool }
     };
 
@@ -371,8 +409,9 @@ export class ClashDialog extends Application {
                              (this.coinPool.yellow || 0) > 0;
 
     if (playerCoinsLeft === 0 && masterCoinsLeft === 0) {
+      // Монет в пуле не осталось — ничья, все участники получают 2 урона (применяется при завершении)
       this.clashComplete = true;
-      roundData.result = "Ничья";
+      roundData.result = "Ничья (все получают 2 урона)";
     } else if (playerCoinsLeft === 0) {
       this.clashComplete = true;
       roundData.result = "Мастер побеждает";
@@ -390,6 +429,11 @@ export class ClashDialog extends Application {
     // Уведомление
     if (this.clashComplete) {
       ui.notifications.info(`Столкновение завершено! Результат: ${roundData.result}`);
+    }
+
+    // Расход рвения применяем в самом конце, после того как состояние раунда уже записано и разослано
+    if (zealToLose > 0) {
+      await this.actor.breakZealCoin(zealToLose);
     }
   }
 
@@ -423,9 +467,16 @@ export class ClashDialog extends Application {
   /**
    * Очистить мешок
    */
-  _onClearPool(event) {
+  async _onClearPool(event) {
     event.preventDefault();
     if (!this.canControl) return;
+
+    // Сброс отменяет столкновение: возвращаем рвение, потерянное на оранжевых монетах
+    if (this.zealLost > 0 && typeof this.actor?.restoreZealCoin === 'function') {
+      await this.actor.restoreZealCoin(this.zealLost);
+    }
+    this.zealLost = 0;
+    this.orangeParticipated = 0;
 
     this.coinPool = {
       green: 1,
@@ -530,13 +581,12 @@ export class ClashDialog extends Application {
     for (let item of this.history) {
       if (item.color === 'mixed') {
         html += `<li><strong>${escapeHtml(item.reason)}</strong>`;
-        if (item.details) html += `: ${escapeHtml(item.details)}`;
+        if (item.details) html += `: ${item.details}`;
         html += `</li>`;
       } else {
         const colorConfig = CONFIG.FIXERSLOSERS.coinColors[item.color];
-        const emoji = colorConfig?.emoji ?? "⚪";
         const label = colorConfig?.label ?? item.color;
-        html += `<li>${emoji} ${label}: <em>${escapeHtml(item.reason)}</em></li>`;
+        html += `<li>${coinImg(item.color)} ${label}: <em>${escapeHtml(item.reason)}</em></li>`;
       }
     }
     html += `</ul>`;
@@ -550,14 +600,18 @@ export class ClashDialog extends Application {
       for (let round of this.rounds) {
         html += `<div class="round">`;
         html += `<h5>⚔️ Раунд ${round.number}</h5>`;
-        html += `<p><strong>Вытянута:</strong> ${round.drawnCoinEmoji} ${round.drawnCoinLabel}</p>`;
+        html += `<p><strong>Вытянута:</strong> ${coinImg(round.drawnCoin)} ${round.drawnCoinLabel}</p>`;
 
         if (round.roundWinner) {
-          html += `<p><strong>Победитель раунда:</strong> ${round.roundWinner === 'player' ? '🟢 Игрок' : '🔴 Мастер'}</p>`;
+          html += `<p><strong>Победитель раунда:</strong> ${round.roundWinner === 'player' ? `${coinImg('green')} Игрок` : `${coinImg('red')} Мастер`}</p>`;
         }
 
         if (round.removedCoin) {
-          html += `<p><strong>Разбито:</strong> ${round.removedCoin.emoji} ${round.removedCoin.label}</p>`;
+          html += `<p><strong>Разбито:</strong> ${coinImg(round.removedCoin.color)} ${round.removedCoin.label}</p>`;
+        }
+
+        if (round.zealLost) {
+          html += `<p><strong>Рвение:</strong> −${round.zealLost} (лимит рвения снижен на ${round.zealLost})</p>`;
         }
 
         if (round.specialEffect) {
@@ -576,6 +630,22 @@ export class ClashDialog extends Application {
       html += `</div>`;
     }
 
+    // Итоги по оранжевым монетам: потерянное рвение и начисленное выгорание
+    if (this.actor?.type === 'character' && this.rounds.length > 0
+        && (this.zealLost > 0 || this.orangeParticipated > 0)) {
+      html += `<div class="orange-summary">`;
+      html += `<h4>${coinImg('orange')} Рвение и выгорание:</h4>`;
+      html += `<ul>`;
+      if (this.zealLost > 0) {
+        html += `<li>Рвение: −${this.zealLost}, лимит рвения снижен на ${this.zealLost}</li>`;
+      }
+      if (this.orangeParticipated > 0) {
+        html += `<li>Выгорание: +${this.orangeParticipated} (по 1 за каждую оранжевую монету, участвовавшую в столкновении)</li>`;
+      }
+      html += `</ul>`;
+      html += `</div>`;
+    }
+
     html += `</div>`;
 
     return html;
@@ -586,7 +656,18 @@ export class ClashDialog extends Application {
    */
   async _applyClashResults() {
     if (this.shared && !game.user.isGM) return;
-    if (!this.clashComplete || this.rounds.length === 0) return;
+    if (this.rounds.length === 0) return;
+
+    // Выгорание: 1 за каждую оранжевую монету, участвовавшую в столкновении,
+    // независимо от того, осталась ли монета в мешке или нет.
+    if (this.orangeParticipated > 0 && this.actor?.type === 'character') {
+      await this.actor.addBurnout(
+        this.orangeParticipated,
+        `Оранжевые монеты в столкновении: ${this.orangeParticipated}`
+      );
+    }
+
+    if (!this.clashComplete) return;
 
     const finalRound = this.rounds[this.rounds.length - 1];
     const playerCoinsLeft = this._getPlayerCoins();
@@ -604,12 +685,6 @@ export class ClashDialog extends Application {
     if (winner === 'player' && this.attack) {
       let damage = this.attack.system.damage;
 
-      // Модификаторы типа атаки
-      if (this.attack.system.damageType === 'slash') {
-        // Рубящая: +2 урона за каждую оставшуюся монету игрока
-        damage += playerCoinsLeft * 2;
-      }
-
       // TODO: Применить урон цели (если есть)
       if (this.target) {
         await this.target.takeDamage(damage, this.attack.name);
@@ -618,12 +693,14 @@ export class ClashDialog extends Application {
       ui.notifications.info(`Игрок побеждает! Урон: ${damage}`);
     } else if (winner === 'master') {
       ui.notifications.warn("Мастер побеждает в столкновении!");
-    }
+    } else if (playerCoinsLeft === 0 && masterCoinsLeft === 0) {
+      // Ничья: монет в пуле не осталось, все участники получают 2 урона
+      const participants = [this.actor, this.target].filter((p) => typeof p?.takeDamage === 'function');
+      for (const participant of participants) {
+        await participant.takeDamage(2, "Ничья в столкновении");
+      }
 
-    // Выгорание от использованного рвения
-    const orangeCoinsUsed = this.rounds.filter(r => r. totalCoins === 'orange' && r.specialEffect).length;
-    if (orangeCoinsUsed > 0) {
-      await this.actor.addBurnout(orangeCoinsUsed, "Использование рвения в столкновении");
+      ui.notifications.info("Ничья! Все участники получают 2 урона.");
     }
 
     // Трата света
@@ -730,8 +807,7 @@ export class ClashDialog extends Application {
     let parts = [];
     for (let color in coins) {
       if (coins[color] > 0) {
-        const cfg = CONFIG.FIXERSLOSERS.coinColors[color];
-        parts.push(`${coins[color]}x${cfg?.emoji ?? "⚪"}`);
+        parts.push(`${Number(coins[color])}x${coinImg(color)}`);
       }
     }
     return parts.join(', ');
@@ -741,8 +817,7 @@ export class ClashDialog extends Application {
     let parts = [];
     for (let color in pool) {
       if (pool[color] > 0) {
-        const cfg = CONFIG.FIXERSLOSERS.coinColors[color];
-        parts.push(`${pool[color]}x${cfg?.emoji ?? "⚪"}`);
+        parts.push(`${Number(pool[color])}x${coinImg(color)}`);
       }
     }
     return parts.join(' ');

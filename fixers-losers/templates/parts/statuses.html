@@ -1,0 +1,42 @@
+{{!-- Блок статус-эффектов (общий для листов персонажа и НПС) --}}
+<div class="statuses-block">
+
+  <div class="statuses-title">Статусы</div>
+
+  <button type="button" class="status-add">
+    <i class="fas fa-plus"></i> Добавить статус-эффект
+  </button>
+
+  <div class="statuses-list">
+    {{#each statuses}}
+    <div class="status-item" data-status-id="{{this.id}}">
+
+      {{!-- Строка статуса: иконка, название, количество, +/- --}}
+      <div class="status-header">
+        <img class="status-icon" src="{{this.icon}}" alt="" title="Сменить иконку" />
+        <input type="text" class="status-name" value="{{this.name}}" placeholder="Название статуса" />
+        <div class="status-count">{{this.count}}</div>
+        <div class="status-count-controls">
+          <button type="button" class="status-count-btn" data-delta="1" title="Добавить">+</button>
+          <button type="button" class="status-count-btn" data-delta="-1" title="Убавить">-</button>
+        </div>
+      </div>
+
+      {{!-- Раскрывающаяся панель: описание и вывод в чат --}}
+      <div class="status-details" {{#unless this.expanded}}style="display: none;"{{/unless}}>
+        <textarea class="status-description" rows="3" placeholder="Описание статус-эффекта">{{this.description}}</textarea>
+        <div class="status-actions">
+          <button type="button" class="status-delete danger" title="Удалить статус">
+            <i class="fas fa-trash"></i> Удалить
+          </button>
+          <button type="button" class="status-chat" title="Вывести всю информацию о статусе в чат">
+            <i class="fas fa-comment-alt"></i> В чат
+          </button>
+        </div>
+      </div>
+
+    </div>
+    {{/each}}
+  </div>
+
+</div>

@@ -1,3 +1,5 @@
+import { prepareStatuses, activateStatusListeners } from "./statuses.js";
+
 /**
  * Лист персонажа для Fixers-Losers
  */
@@ -58,6 +60,9 @@ export class FixersLosersCharacterSheet extends ActorSheet {
       });
     }
 
+    // Статус-эффекты
+    prepareStatuses(this, context);
+
     return context;
   }
 
@@ -67,6 +72,9 @@ export class FixersLosersCharacterSheet extends ActorSheet {
 
     // Всё редактируемо по умолчанию
     if (!this.isEditable) return;
+
+    // Блок статус-эффектов
+    activateStatusListeners(this, html);
 
     // Кнопки изменения ресурсов
     html.find('.resource-control').click(this._onResourceControl.bind(this));
@@ -179,6 +187,8 @@ export class FixersLosersCharacterSheet extends ActorSheet {
       case 'zeal':
         if (action === 'increase') {
           await actor.addZeal(amount);
+        } else if (action === 'remove') {
+          await actor.removeZeal(amount);
         } else if (action === 'decrease') {
           await actor.spendZeal(amount);
         }
@@ -452,8 +462,8 @@ export class FixersLosersCharacterSheet extends ActorSheet {
                 <p><strong>Эффекты:</strong></p>
                 <ul>
                   <li>Восстановить 1 полоску здоровья</li>
-                  <li>Убрать все травмы</li>
-                  <li>Потерять 2 разума</li>
+                  <li>Убрать 1 травму</li>
+                  <li>Потерять 4 разума</li>
                 </ul>
                 <p>Продолжить?</p>`,
       yes: () => true,

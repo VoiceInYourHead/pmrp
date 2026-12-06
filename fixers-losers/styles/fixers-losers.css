@@ -399,8 +399,60 @@
 }
 
 .fixers-losers .coin-icon {
+  display: inline-flex;
+  align-items: center;
   font-size: 18px;
-  filter: drop-shadow(0 0 2px currentColor);
+}
+
+/* === Coin images (иконки монет вместо эмодзи) === */
+img.coin-img {
+  display: inline-block;
+  width: 1.3em;
+  height: 1.3em;
+  max-width: none;
+  object-fit: contain;
+  vertical-align: middle;
+  border: none;
+  margin: 0 1px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+}
+
+.fixers-losers .coin-icon img.coin-img,
+.fixers-losers .coin-label img.coin-img {
+  width: 28px;
+  height: 28px;
+}
+
+.fixers-losers .attack-coins {
+  align-items: center;
+}
+
+.fixers-losers .attack-coins img.coin-img {
+  width: 24px;
+  height: 24px;
+}
+
+.fixers-losers .resource-header img.coin-img {
+  width: 20px;
+  height: 20px;
+}
+
+.fixers-losers .history-item img.coin-img {
+  width: 20px;
+  height: 20px;
+}
+
+.fixers-losers .round img.coin-img,
+.fixers-losers .clash-lobby-participants img.coin-img {
+  width: 20px;
+  height: 20px;
+}
+
+.fixers-losers-chat img.coin-img {
+  width: 20px;
+  height: 20px;
+  border: none;
+  vertical-align: middle;
 }
 
 /* === Coin Pool === */
@@ -1155,4 +1207,146 @@
   margin-bottom: 15px;
   font-size: 12px;
   color: var(--pm-text-primary);
+}
+
+/* === Status effects (блок статусов на листах персонажа и НПС) === */
+
+/* Карточка статусов занимает две колонки сетки ресурсов */
+.fixers-losers .resource.statuses-resource {
+  grid-column: span 2;
+  min-width: 0;
+}
+
+.fixers-losers .statuses-title {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-size: 11px;
+  color: var(--pm-gold);
+  margin-bottom: 8px;
+}
+
+.fixers-losers .status-add {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.fixers-losers .statuses-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fixers-losers .status-item {
+  background: var(--pm-surface-deep);
+  border: 2px solid var(--pm-border-bright);
+}
+
+.fixers-losers .status-header {
+  display: flex;
+  align-items: stretch;
+  min-height: 36px;
+  cursor: pointer;
+}
+
+.fixers-losers .status-header:hover {
+  background: var(--pm-surface-elevated);
+}
+
+.fixers-losers .status-icon {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  align-self: center;
+  margin: 0 6px;
+  object-fit: contain;
+  border: none;
+  cursor: pointer;
+}
+
+.fixers-losers .status-header input.status-name {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  background: transparent;
+  border: none;
+  border-left: 2px solid var(--pm-border-bright);
+  border-radius: 0;
+  font-weight: 700;
+  color: var(--pm-text-primary);
+}
+
+.fixers-losers .status-header input.status-name:focus {
+  box-shadow: none;
+  background: var(--pm-surface-elevated);
+}
+
+.fixers-losers .status-count {
+  flex: 0 0 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-left: 2px solid var(--pm-border-bright);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--pm-gold-bright);
+}
+
+.fixers-losers .status-count-controls {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  border-left: 2px solid var(--pm-border-bright);
+}
+
+.fixers-losers .status-count-controls button {
+  padding: 2px 8px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.fixers-losers .status-details {
+  padding: 8px;
+  border-top: 2px solid var(--pm-border-bright);
+  background: var(--pm-surface-mid);
+}
+
+.fixers-losers .status-description {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.fixers-losers .status-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.fixers-losers .status-actions button {
+  padding: 4px 10px;
+}
+
+/* Сообщение статуса в чате */
+.fixers-losers-chat.status-effect {
+  border-left-color: var(--pm-gold);
+  color: var(--pm-text-primary);
+}
+
+.fixers-losers-chat.status-effect h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fixers-losers-chat img.status-chat-icon {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  border: none;
 }

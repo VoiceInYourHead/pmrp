@@ -131,6 +131,11 @@
           </div>
         </div>
 
+        {{!-- Statuses --}}
+        <div class="resource statuses-resource">
+          {{> "systems/fixers-losers/templates/parts/statuses.html"}}
+        </div>
+
       </div>
 
       {{!-- Description --}}
@@ -163,7 +168,7 @@
           {{#each this.system.coins}}
             {{#if this}}
               {{#times this}}
-                <span class="coin-icon">{{coinEmoji @key}}</span>
+                <span class="coin-icon">{{{coinIcon @key}}}</span>
               {{/times}}
             {{/if}}
           {{/each}}
