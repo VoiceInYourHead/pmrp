@@ -1,3 +1,4 @@
-2026/12/07-16:30:05.871 4eb4 Recovering log #77
-2026/12/07-16:30:05.883 4eb4 Delete type=0 #77
-2026/12/07-16:30:05.883 4eb4 Delete type=3 #76
+2026/12/08-09:48:17.895 39e0 Log #81: 0 ops saved to Table #82 OK
+2026/12/08-09:48:17.896 39e0 Archiving C:\Users\gmica\AppData\Local\FoundryVTT\Data\systems\fixers-losers\packs\species/000081.log: OK
+2026/12/08-09:48:17.902 39e0 Archiving C:\Users\gmica\AppData\Local\FoundryVTT\Data\systems\fixers-losers\packs\species/MANIFEST-000080: OK
+2026/12/08-09:48:17.941 39e0 **** Repaired leveldb C:\Users\gmica\AppData\Local\FoundryVTT\Data\systems\fixers-losers\packs\species; recovered 0 files; 0 bytes. Some data may have been lost. ****
