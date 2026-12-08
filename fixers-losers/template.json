@@ -44,6 +44,9 @@
         "value": 0,
         "max": 6
       },
+      "exhaustion": {
+        "value": 0
+      },
       "equipment": {
         "slots": [
           {"name": "Одежда", "itemId": "", "type": "armor"},
@@ -76,12 +79,11 @@
       "reactions": {
         "value": 0
       },
-      "notes": "",
-      "isElite": false
+      "notes": ""
     }
   },
   "Item": {
-    "types": ["species", "origin", "equipment", "attack", "ego", "quality"],
+    "types": ["species", "origin", "equipment", "attack", "ego", "quality", "status"],
     "templates": {
       "itemDescription": {
         "description": ""
@@ -141,6 +143,10 @@
     "quality": {
       "templates": ["itemDescription"],
       "qualityText": ""
+    },
+    "status": {
+      "templates": ["itemDescription"],
+      "count": 0
     }
   }
 }

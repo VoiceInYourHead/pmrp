@@ -1,4 +1,6 @@
 import { prepareStatuses, activateStatusListeners } from "./statuses.js";
+import { prepareAttacks, activateAttackListeners } from "./attacks.js";
+import { buildCells, prepareHealthView, handleSharedResourceControl, handleSharedCellClick } from "./resources.js";
 
 /**
  * Лист НПС для Fixers-Losers
@@ -28,27 +30,17 @@ export class FixersLosersNPCSheet extends ActorSheet {
     context.equipment = actorData.items.filter(i => i.type === 'equipment');
     context.config = CONFIG.FIXERSLOSERS;
 
-    // Визуализация здоровья
-    context.healthPercentage = (context.system.health.value / context.system.health.max) * 100;
+    // Здоровье: общая полоска, отдельные полоски и травмы (как на листе персонажа)
+    prepareHealthView(context);
 
-    context.healthStrips = [];
-    for (let i = 0; i < context.system.health.strips; i++) {
-      const stripMax = (i + 1) * context.system.health.perStrip;
-      const stripMin = i * context.system.health.perStrip;
-      const stripCurrent = Math.max(0, Math.min(context.system.health.perStrip,
-                                     context.system.health.value - stripMin));
-
-      context.healthStrips.push({
-        index: i,
-        max: context.system.health.perStrip,
-        current: stripCurrent,
-        percentage: (stripCurrent / context.system.health.perStrip) * 100,
-        empty: stripCurrent === 0
-      });
-    }
+    // Свет: горизонтальная полоска ячеек
+    context.lightCells = buildCells(context.system.light.value, context.system.light.max);
 
     // Статус-эффекты
     prepareStatuses(this, context);
+
+    // Карточки атак (по концепту)
+    prepareAttacks(this, context);
 
     return context;
   }
@@ -56,6 +48,9 @@ export class FixersLosersNPCSheet extends ActorSheet {
   /** @override */
   activateListeners(html) {
     super.activateListeners(html);
+
+    // Раскрытие карточек атак (доступно и в режиме просмотра)
+    activateAttackListeners(this, html);
 
     if (!this.isEditable) return;
 
@@ -66,6 +61,8 @@ export class FixersLosersNPCSheet extends ActorSheet {
     html.find('.item-header-row').click(this._onItemToggle.bind(this));
 
     html.find('.resource-control').click(this._onResourceControl.bind(this));
+    html.find('.fl-cell, .fl-trauma-cell').click(this._onCellClick.bind(this));
+    html.find('.item-use').click(this._onItemUse.bind(this));
     html.find('.item-create').click(this._onItemCreate.bind(this));
     html.find('.item-edit').click(this._onItemEdit.bind(this));
     html.find('.item-delete').click(this._onItemDelete.bind(this));
@@ -80,31 +77,29 @@ export class FixersLosersNPCSheet extends ActorSheet {
     const amount = parseInt(button.dataset.amount) || 1;
 
     const actor = this.actor;
-    const system = actor.system;
 
-    switch(resource) {
-      case 'health':
-        if (action === 'increase') {
-          await actor.healDamage(amount);
-        } else if (action === 'decrease') {
-          await actor.takeDamage(amount);
-        }
-        break;
+    // Здоровье и Свет общие с листом персонажа
+    await handleSharedResourceControl(actor, resource, action, amount);
+  }
 
-      case 'light':
-        const newLight = action === 'increase'
-          ? Math.min(system.light.max, system.light.value + amount)
-          : Math.max(0, system.light.value - amount);
-        await actor.update({ "system.light.value": newLight });
-        break;
+  /**
+   * Клик по ячейке Света / секции Травм
+   */
+  async _onCellClick(event) {
+    event.preventDefault();
+    const cell = event.currentTarget;
+    if (cell.classList.contains('locked')) return;
 
-      case 'reactions':
-        const newReactions = action === 'increase'
-          ? system.reactions.value + amount
-          : Math.max(0, system.reactions.value - amount);
-        await actor.update({ "system.reactions.value": newReactions });
-        break;
-    }
+    const index = Number(cell.dataset.index);
+    if (!index) return;
+
+    await handleSharedCellClick(this.actor, cell.dataset.resource, index);
+  }
+
+  _onItemUse(event) {
+    event.preventDefault();
+    const itemId = event.currentTarget.dataset.itemId || $(event.currentTarget).closest("[data-item-id]").data("itemId");
+    this.actor.items.get(itemId)?.use();
   }
 
     async _onItemChat(event) {

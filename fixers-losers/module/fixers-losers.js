@@ -12,6 +12,9 @@ import { FixersLosersItemSheet } from "./sheets/item-sheet.js";
 import { CoinPoolDialog } from "./apps/coin-pool-dialog.js";
 import { ClashDialog } from "./apps/clash-dialog.js";
 import { ClashSession } from "./apps/clash-session.js";
+import { registerFloatingTextHooks, bindFloatingTextSocket, announce, announceUse } from "./floating-text.js";
+import { registerTokenHudHooks } from "./token-hud.js";
+import { migrateLegacyStatuses } from "./migration.js";
 
 /* -------------------------------------------- */
 /*  Coin icons                                  */
@@ -31,6 +34,81 @@ function coinImg(color) {
   if (!cfg) return "⚪";
   if (!cfg.icon) return cfg.emoji ?? "⚪";
   return `<img class="coin-img" src="${cfg.icon}" alt="${cfg.label}" title="${cfg.label}" />`;
+}
+
+/* -------------------------------------------- */
+/*  UI icons (вместо эмодзи)                    */
+/* -------------------------------------------- */
+
+const ASSET_PATH = "systems/fixers-losers/assets";
+
+/** Реестр иконок интерфейса: ключ -> путь относительно assets/ и подпись */
+const UI_ICONS = {
+  health:      { src: "effects/Ailing_Heart.png", label: "Здоровье" },
+  healthHeal:  { src: "effects/HP_Healing.png", label: "Лечение здоровья" },
+  healthDamage:{ src: "effects/Bleed_ID.png", label: "Урон по здоровью" },
+  sanity:      { src: "ui_icons/Sanity.png", label: "Разум" },
+  sanityHeal:  { src: "ui_icons/КЛЛечениеПсихикиИконка.png", label: "Лечение разума" },
+  sanityNeg:   { src: "effects/SP_Loss_Efficiency.png", label: "Негативное значение Разума" },
+  sanityPos:   { src: "effects/SP_Heal_Efficiency.png", label: "Позитивное значение Разума" },
+  light:       { src: "ui_icons/LightIcon.png", label: "Свет" },
+  touchLight:  { src: "effects/Tiansha_Star's_Blade_-_Arayashiki_-天殺星刀阿賴耶識-.png", label: "Прикосновение к свету" },
+  starlight:   { src: "ui_icons/Star_of_the_Beginning_MD5_Buff.png", label: "Готово" },
+  dice:        { src: "ui_icons/Legend_Icon.png", label: "Проверка" },
+  broken:      { src: "ui_icons/DiceBrokenIcon.png", label: "Разбито" },
+  rest:        { src: "ui_icons/Rest_Stop_Encounter_Icon.png", label: "Отдых" },
+  attack:      { src: "ui_icons/SkillAttack.png", label: "Атака" },
+  clash:       { src: "ui_icons/Counter.png", label: "Столкновение" },
+  slash:       { src: "ui_icons/Slash.png", label: "Рубящая" },
+  pierce:      { src: "ui_icons/Pierce.png", label: "Колющая" },
+  blunt:       { src: "ui_icons/Blunt.png", label: "Дробящая" },
+  box:         { src: "ui_icons/Prev_Floor_Icon.png", label: "Предмет" },
+  history:     { src: "ui_icons/Story_Icon.png", label: "История" },
+  reset:       { src: "ui_icons/Door_Icon.png", label: "Сброс" },
+  start:       { src: "ui_icons/Double_Sword_Encounter_Icon.png", label: "Начать" },
+  burnout:     { src: "effects/Smoke.png", label: "Выгорание" },
+  trauma:      { src: "effects/Crippling_Injury.png", label: "Травма" },
+  exhaustion:  { src: "effects/Stressed.png", label: "Истощение" },
+  reactions:   { src: "effects/Lightning.png", label: "Реакции" },
+  zeal:        { src: "effects/Ember.png", label: "Рвение" },
+  warning:     { src: "effects/Fear.png", label: "Внимание" },
+  death:       { src: "effects/Tear-sharpened.png", label: "На краю гибели" }
+};
+
+/** Иконки грехов (по русскому названию) */
+const SIN_ICONS = {
+  "Гнев": "LcbSinWrath",
+  "Похоть": "LcbSinLust",
+  "Лень": "LcbSinSloth",
+  "Чревоугодие": "LcbSinGluttony",
+  "Уныние": "LcbSinGloom",
+  "Высокомерие": "LcbSinPride",
+  "Зависть": "LcbSinEnvy"
+};
+
+/**
+ * HTML-иконка интерфейса по ключу (для чата, JS-строк и шаблонов).
+ * Если ключа нет, возвращается пустая строка.
+ * @param {string} key  Ключ из UI_ICONS
+ * @returns {string}
+ */
+function uiIcon(key) {
+  const cfg = UI_ICONS[key];
+  if (!cfg) return "";
+  const src = encodeURI(`${ASSET_PATH}/${cfg.src}`);
+  return `<img class="ui-icon ui-icon-${key}" src="${src}" alt="${cfg.label}" title="${cfg.label}" />`;
+}
+
+/**
+ * Иконка греха по названию (пустая строка, если грех не выбран).
+ * @param {string} name
+ * @returns {string}
+ */
+function sinIcon(name) {
+  const file = SIN_ICONS[name];
+  if (!file) return "";
+  const src = encodeURI(`${ASSET_PATH}/ui_icons/${file}.png`);
+  return `<img class="ui-icon ui-icon-sin" src="${src}" alt="${name}" title="${name}" />`;
 }
 
 /* -------------------------------------------- */
@@ -80,6 +158,10 @@ Hooks.once('init', async function() {
 
   // Генератор HTML-иконок монет, доступный из любых модулей системы
   CONFIG.FIXERSLOSERS.coinImg = coinImg;
+  CONFIG.FIXERSLOSERS.uiIcon = uiIcon;
+  CONFIG.FIXERSLOSERS.sinIcon = sinIcon;
+  CONFIG.FIXERSLOSERS.announce = announce;
+  CONFIG.FIXERSLOSERS.announceUse = announceUse;
 
   // Определяем namespace для системы
   game.fixerslosers = {
@@ -118,9 +200,27 @@ Hooks.once('init', async function() {
   // Регистрация Handlebars helpers
   _registerHandlebarsHelpers();
 
-  // Предзагрузка partial-шаблонов (блок статус-эффектов общий для листов персонажа и НПС)
+  // Надписи над токенами и HUD при наведении
+  registerFloatingTextHooks();
+  registerTokenHudHooks();
+
+  // Новые токены персонажей и НПС создаются со связью «Link Actor Data»: здоровье и остальные ресурсы
+  // токена отображаются в листе актёра. После создания опцию можно выключить в настройках токена.
+  Hooks.on("preCreateToken", (document) => {
+    if (document.actorLink) return;
+
+    const actor = game.actors.get(document.actorId);
+    if (actor && ["character", "npc"].includes(actor.type)) {
+      document.updateSource({ actorLink: true });
+    }
+  });
+
+  // Предзагрузка partial-шаблонов (блоки статусов и атак общие для листов персонажа и НПС)
   const preloadTemplates = foundry.applications?.handlebars?.loadTemplates ?? globalThis.loadTemplates;
-  await preloadTemplates(["systems/fixers-losers/templates/parts/statuses.html"]);
+  await preloadTemplates([
+    "systems/fixers-losers/templates/parts/statuses.html",
+    "systems/fixers-losers/templates/parts/attacks.html"
+  ]);
 
   console.log('Fixers-Losers | Система инициализирована');
 });
@@ -175,6 +275,10 @@ Hooks.on("getSceneControlButtons", (controls) => {
 
 Hooks.once('ready', async function() {
   ClashSession.initialize();
+  bindFloatingTextSocket();
+
+  // Перенос старых статусов (массива в листе) в предметы
+  await migrateLegacyStatuses();
   console.log('Fixers-Losers | Система готова');
 });
 
@@ -197,6 +301,14 @@ function _registerHandlebarsHelpers() {
 
   Handlebars.registerHelper('coinIcon', function(color) {
     return new Handlebars.SafeString(coinImg(color));
+  });
+
+  Handlebars.registerHelper('uiIcon', function(key) {
+    return new Handlebars.SafeString(uiIcon(key));
+  });
+
+  Handlebars.registerHelper('sinIcon', function(name) {
+    return new Handlebars.SafeString(sinIcon(name));
   });
 
   Handlebars.registerHelper('coinLabel', function(color) {

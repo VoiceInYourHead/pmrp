@@ -1,8 +1,13 @@
 /**
  * Статус-эффекты на листах персонажа и НПС.
  *
- * Данные хранятся в actor.system.statuses как массив объектов:
- *   { id, name, icon, count, description }
+ * Статус-эффект — полноценный предмет типа "status" (как атака или снаряжение):
+ *   item.name            — название
+ *   item.img             — иконка
+ *   item.system.count    — количество
+ *   item.system.description — описание
+ * Его можно создать в разделе «Предметы», сохранить в компендиум «Статус-эффекты»
+ * и добавлять на лист (персонажа или НПС) простым перетаскиванием.
  *
  * Модуль общий для обоих листов: prepareStatuses() вызывается из getData(),
  * activateStatusListeners() — из activateListeners().
@@ -11,7 +16,10 @@
 /** Иконка нового статуса по умолчанию (её можно сменить кликом по иконке) */
 export const DEFAULT_STATUS_ICON = "systems/fixers-losers/assets/ui_icons/CoinNegativeIcon.png";
 
-function escapeHtml(value) {
+/** Картинка по умолчанию, которую Foundry ставит новым предметам */
+const FOUNDRY_DEFAULT_ITEM_IMG = "icons/svg/item-bag.svg";
+
+export function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (character) => ({
     "&": "&amp;",
     "<": "&lt;",
@@ -21,16 +29,21 @@ function escapeHtml(value) {
   }[character]));
 }
 
-function getStatuses(actor) {
-  return foundry.utils.deepClone(actor.system.statuses ?? []);
+/** Иконка статуса (у предмета без своей картинки — иконка по умолчанию) */
+export function statusIcon(item) {
+  return item.img && item.img !== FOUNDRY_DEFAULT_ITEM_IMG ? item.img : DEFAULT_STATUS_ICON;
 }
 
-async function saveStatuses(actor, statuses) {
-  return actor.update({ "system.statuses": statuses });
+/** Все статус-эффекты актёра в порядке сортировки листа */
+export function getStatusItems(actor) {
+  return actor.items
+    .filter((item) => item.type === "status")
+    .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
 }
 
-function getStatusId(element) {
-  return $(element).closest(".status-item").attr("data-status-id");
+function getStatusItem(actor, element) {
+  const id = $(element).closest(".status-item").attr("data-status-id");
+  return actor.items.get(id);
 }
 
 /**
@@ -39,9 +52,13 @@ function getStatusId(element) {
  */
 export function prepareStatuses(sheet, context) {
   const expanded = (sheet._expandedStatuses ??= new Set());
-  context.statuses = (sheet.actor.system.statuses ?? []).map((status) => ({
-    ...status,
-    expanded: expanded.has(status.id)
+  context.statuses = getStatusItems(sheet.actor).map((item) => ({
+    id: item.id,
+    name: item.name,
+    icon: statusIcon(item),
+    count: Number(item.system.count) || 0,
+    description: item.system.description ?? "",
+    expanded: expanded.has(item.id)
   }));
 }
 
@@ -52,23 +69,22 @@ export function activateStatusListeners(sheet, html) {
   const actor = sheet.actor;
   const expanded = (sheet._expandedStatuses ??= new Set());
 
-  // Добавить статус
+  // Добавить новый (пустой) статус. Готовые пресеты добавляются перетаскиванием из компендиума.
   html.find(".status-add").click(async (event) => {
     event.preventDefault();
 
-    const statuses = getStatuses(actor);
     const id = foundry.utils.randomID(16);
-    statuses.push({
-      id,
-      name: "Новый статус",
-      icon: DEFAULT_STATUS_ICON,
-      count: 0,
-      description: ""
-    });
 
     // Сразу раскрываем панель, чтобы можно было вписать описание
     expanded.add(id);
-    await saveStatuses(actor, statuses);
+
+    await actor.createEmbeddedDocuments("Item", [{
+      _id: id,
+      name: "Новый статус",
+      type: "status",
+      img: DEFAULT_STATUS_ICON,
+      system: { count: 0, description: "" }
+    }], { keepId: true });
   });
 
   // Развернуть / свернуть панель описания по клику на строку статуса
@@ -87,72 +103,57 @@ export function activateStatusListeners(sheet, html) {
   html.find(".status-count-btn").click(async (event) => {
     event.preventDefault();
 
-    const id = getStatusId(event.currentTarget);
-    const delta = Number(event.currentTarget.dataset.delta) || 0;
-
-    const statuses = getStatuses(actor);
-    const status = statuses.find((s) => s.id === id);
+    const status = getStatusItem(actor, event.currentTarget);
     if (!status) return;
 
-    status.count = Math.max(0, (Number(status.count) || 0) + delta);
-    await saveStatuses(actor, statuses);
+    const delta = Number(event.currentTarget.dataset.delta) || 0;
+    await status.update({ "system.count": Math.max(0, (Number(status.system.count) || 0) + delta) });
   });
 
   // Переименовать
   html.find(".status-name").change(async (event) => {
-    const id = getStatusId(event.currentTarget);
-
-    const statuses = getStatuses(actor);
-    const status = statuses.find((s) => s.id === id);
+    const status = getStatusItem(actor, event.currentTarget);
     if (!status) return;
 
-    status.name = event.currentTarget.value.trim() || "Без названия";
-    await saveStatuses(actor, statuses);
+    await status.update({ name: event.currentTarget.value.trim() || "Без названия" });
   });
 
   // Изменить описание
   html.find(".status-description").change(async (event) => {
-    const id = getStatusId(event.currentTarget);
-
-    const statuses = getStatuses(actor);
-    const status = statuses.find((s) => s.id === id);
+    const status = getStatusItem(actor, event.currentTarget);
     if (!status) return;
 
-    status.description = event.currentTarget.value;
-    await saveStatuses(actor, statuses);
+    await status.update({ "system.description": event.currentTarget.value });
   });
 
   // Сменить иконку
   html.find(".status-icon").click((event) => {
     event.preventDefault();
 
-    const id = getStatusId(event.currentTarget);
-    const statuses = getStatuses(actor);
-    const status = statuses.find((s) => s.id === id);
+    const status = getStatusItem(actor, event.currentTarget);
     if (!status) return;
 
     const FilePickerClass = foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
     new FilePickerClass({
       type: "image",
-      current: status.icon,
+      current: statusIcon(status),
       callback: async (path) => {
-        const current = getStatuses(actor);
-        const target = current.find((s) => s.id === id);
-        if (!target) return;
-
-        target.icon = path;
-        await saveStatuses(actor, current);
+        await status.update({ img: path });
       }
     }).browse();
+  });
+
+  // Открыть лист статуса как предмета (для правки и сохранения в компендиум)
+  html.find(".status-edit").click((event) => {
+    event.preventDefault();
+    getStatusItem(actor, event.currentTarget)?.sheet.render(true);
   });
 
   // Удалить статус
   html.find(".status-delete").click(async (event) => {
     event.preventDefault();
 
-    const id = getStatusId(event.currentTarget);
-    const statuses = getStatuses(actor);
-    const status = statuses.find((s) => s.id === id);
+    const status = getStatusItem(actor, event.currentTarget);
     if (!status) return;
 
     const confirmed = await Dialog.confirm({
@@ -163,27 +164,15 @@ export function activateStatusListeners(sheet, html) {
     });
     if (!confirmed) return;
 
-    expanded.delete(id);
-    await saveStatuses(actor, statuses.filter((s) => s.id !== id));
+    expanded.delete(status.id);
+    await status.delete();
   });
 
   // Вывести всю информацию о статусе в чат (название, количество, описание)
   html.find(".status-chat").click(async (event) => {
     event.preventDefault();
 
-    const id = getStatusId(event.currentTarget);
-    const status = (actor.system.statuses ?? []).find((s) => s.id === id);
-    if (!status) return;
-
-    const description = escapeHtml(status.description).replace(/\n/g, "<br>");
-
-    await ChatMessage.create({
-      speaker: ChatMessage.getSpeaker({ actor }),
-      content: `<div class="fixers-losers-chat status-effect">
-        <h3><img class="status-chat-icon" src="${escapeHtml(status.icon)}" alt="" /> ${escapeHtml(status.name)}</h3>
-        <p><strong>Количество:</strong> ${Number(status.count) || 0}</p>
-        ${description ? `<p>${description}</p>` : `<p><em>Описание не указано.</em></p>`}
-      </div>`
-    });
+    const status = getStatusItem(actor, event.currentTarget);
+    if (status) await status.outputToChat();
   });
 }

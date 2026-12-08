@@ -2,31 +2,51 @@
 
   <div style="padding: 15px; overflow-y: auto;">
 
-    <h2 style="margin-top: 0;">⚔️ Столкновение</h2>
+    <h2 style="margin-top: 0;">{{{uiIcon "clash"}}} Столкновение</h2>
 
     <div style="background: #0a0a0e; padding: 10px; border-radius: 5px; margin-bottom: 15px;">
       <p style="margin: 0;"><strong>Атакующий:</strong> {{actor.name}}</p>
       {{#if attack}}
-      <p style="margin: 5px 0 0 0;"><strong>Атака{{#if opponentAttack}} игрока{{/if}}:</strong> {{attack.name}} ({{attack.system.damage}} урона, 💡{{attack.system.calculatedCost}})</p>
+      <p style="margin: 5px 0 0 0;"><strong>Атака{{#if opponentAttack}} игрока{{/if}}:</strong> {{attack.name}} ({{attack.system.damage}} урона, {{{uiIcon "light"}}}{{attack.system.calculatedCost}})</p>
       {{/if}}
       {{#if opponentAttack}}
-      <p style="margin: 5px 0 0 0;"><strong>Атака мастера:</strong> {{opponentAttack.name}} ({{opponentAttack.system.damage}} урона, 💡{{opponentAttack.system.calculatedCost}})</p>
+      <p style="margin: 5px 0 0 0;"><strong>Атака мастера:</strong> {{opponentAttack.name}} ({{opponentAttack.system.damage}} урона, {{{uiIcon "light"}}}{{opponentAttack.system.calculatedCost}})</p>
       {{/if}}
       {{#if target}}
       <p style="margin: 5px 0 0 0;"><strong>Цель:</strong> {{target.name}}</p>
       {{/if}}
     </div>
 
+    {{!-- Опциональный выбор оппонента и урон при поражении (только для окна, открытого с листа) --}}
+    {{#if showOpponentPicker}}
+    <div style="background: #0a0a0e; padding: 10px; border-radius: 5px; margin-bottom: 15px; display: flex; gap: 12px; align-items: flex-end;">
+      <div class="form-group" style="flex: 1 1 0; min-width: 0; margin-bottom: 0;">
+        <label>Оппонент (необязательно)</label>
+        <select class="clash-opponent">
+          <option value="" {{#unless target}}selected{{/unless}}>— Без оппонента —</option>
+          {{#each opponentOptions}}
+          <option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>
+          {{/each}}
+        </select>
+      </div>
+
+      <div class="form-group" style="flex: 0 0 170px; margin-bottom: 0;">
+        <label title="Урон, который {{actor.name}} получит, если проиграет столкновение">{{{uiIcon "healthDamage"}}} Урон при поражении</label>
+        <input type="number" class="clash-loss-damage" value="{{lossDamage}}" min="0" step="1" />
+      </div>
+    </div>
+    {{/if}}
+
     {{#unless canControl}}
     <div class="clash-spectator-note">
-      👁 Столкновение ведёт мастер. Вы видите результат каждого раунда в реальном времени.
+      {{{uiIcon "history"}}} Столкновение ведёт мастер. Вы видите результат каждого раунда в реальном времени.
       {{#if canAddCoins}}Можете добавлять и убирать свои монеты.{{/if}}
     </div>
     {{/unless}}
 
     {{!-- Current Pool Status --}}
     <div style="background: #0a0a0e; padding: 15px; border-radius: 5px; margin-bottom: 15px;">
-      <h3 style="margin-top: 0;">📦 Состав мешка</h3>
+      <h3 style="margin-top: 0;">{{{uiIcon "box"}}} Состав мешка</h3>
       <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
         <div><strong>Всего:</strong> {{totalCoins}} / {{limit}}</div>
         <div><strong>Игрок:</strong> {{playerCoins}} {{{coinIcon "green"}}}</div>
@@ -35,13 +55,13 @@
 
       {{#if overLimit}}
       <div style="background: #ffebee; padding: 10px; border-radius: 3px; color: #c62828;">
-        ⚠️ Превышен лимит монет!
+        {{{uiIcon "warning"}}} Превышен лимит монет!
       </div>
       {{/if}}
 
       {{#if clashComplete}}
       <div style="background: #c8e6c9; padding: 10px; border-radius: 3px; color: #2e7d32; margin-top: 10px;">
-        ✅ Столкновение завершено!
+        {{{uiIcon "starlight"}}} Столкновение завершено!
       </div>
       {{/if}}
     </div>
@@ -81,7 +101,7 @@
     {{!-- History --}}
     {{#if history}}
     <div class="coin-history">
-      <h4>📝 История добавлений</h4>
+      <h4>{{{uiIcon "history"}}} История добавлений</h4>
       {{#each history}}
       <div class="history-item">
         {{#if (eq this.color "mixed")}}
@@ -102,11 +122,11 @@
     {{!-- Rounds --}}
     {{#if rounds}}
     <div class="clash-rounds">
-      <h3>🎯 Раунды столкновения</h3>
+      <h3>{{{uiIcon "dice"}}} Раунды столкновения</h3>
 
       {{#each rounds}}
       <div class="round">
-        <h5>⚔️ Раунд {{this.number}}</h5>
+        <h5>{{{uiIcon "attack"}}} Раунд {{this.number}}</h5>
 
         <p><strong>Вытянута:</strong> {{{coinIcon this.drawnCoin}}} {{this.drawnCoinLabel}}</p>
 
@@ -153,23 +173,23 @@
     {{#if canControl}}
     <div style="display: flex; gap: 10px; margin-top: 20px;">
       <button type="button" class="start-round success" {{#if clashComplete}}disabled{{/if}} {{#unless canStartRound}}disabled{{/unless}}>
-        ▶️ Начать раунд {{add currentRound 1}}
+        {{{uiIcon "start"}}} Начать раунд {{add currentRound 1}}
       </button>
 
       {{#if clashComplete}}
       <button type="button" class="finalize-clash">
-        ✅ Завершить и отправить в чат
+        {{{uiIcon "starlight"}}} Завершить и отправить в чат
       </button>
       {{/if}}
 
       <button type="button" class="clear-pool danger">
-        🗑️ Сброс
+        {{{uiIcon "reset"}}} Сброс
       </button>
     </div>
     {{else}}
     <div style="display: flex; gap: 10px; margin-top: 20px;">
       <button type="button" class="close-clash">
-        ✖ Закрыть окно
+        Закрыть окно
       </button>
     </div>
     {{/if}}

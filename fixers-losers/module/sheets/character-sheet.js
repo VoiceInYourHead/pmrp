@@ -1,4 +1,15 @@
 import { prepareStatuses, activateStatusListeners } from "./statuses.js";
+import { prepareAttacks, activateAttackListeners } from "./attacks.js";
+import {
+  buildCells, buildSegments, prepareHealthView, clamp,
+  EXHAUSTION_SLOTS, handleSharedResourceControl, handleSharedCellClick
+} from "./resources.js";
+
+/** Допустимые диапазоны для нижнего и верхнего предела разума */
+const SANITY_MIN_FLOOR = -30;
+const SANITY_MIN_CEIL = -1;
+const SANITY_MAX_FLOOR = 1;
+const SANITY_MAX_CEIL = 30;
 
 /**
  * Лист персонажа для Fixers-Losers
@@ -13,6 +24,8 @@ export class FixersLosersCharacterSheet extends ActorSheet {
       width: 720,
       height: 800,
       tabs: [{ navSelector: ".sheet-tabs", contentSelector: ".sheet-body", initial: "main" }],
+      // Сохранять прокрутку при перерисовке (клики по ячейкам обновляют лист)
+      scrollY: [".window-content", ".sheet-body", ".sheet-body .tab"],
       dragDrop: [{ dragSelector: ".item-list .item", dropSelector: null }]
     });
   }
@@ -39,29 +52,38 @@ export class FixersLosersCharacterSheet extends ActorSheet {
     context.config = CONFIG.FIXERSLOSERS;
 
     // Расчёты для отображения
-    context.healthPercentage = (context.system.health.value / context.system.health.max) * 100;
     context.sanityPercentage = ((context.system.sanity.value - context.system.sanity.min) /
                                 (context.system.sanity.max - context.system.sanity.min)) * 100;
 
-    // Полоски здоровья для визуализации
-    context.healthStrips = [];
-    for (let i = 0; i < context.system.health.strips; i++) {
-      const stripMax = (i + 1) * context.system.health.perStrip;
-      const stripMin = i * context.system.health.perStrip;
-      const stripCurrent = Math.max(0, Math.min(context.system.health.perStrip,
-                                     context.system.health.value - stripMin));
+    // Здоровье: общая полоска, отдельные полоски и травмы
+    prepareHealthView(context);
 
-      context.healthStrips.push({
-        index: i,
-        max: context.system.health.perStrip,
-        current: stripCurrent,
-        percentage: (stripCurrent / context.system.health.perStrip) * 100,
-        empty: stripCurrent === 0
-      });
-    }
+    // === Данные для интерфейса ресурсов (концепт) ===
+    const { light, zeal, burnout, sanity } = context.system;
+
+    // Колонки Света и Рвения
+    context.lightCells = buildCells(light.value, light.max);
+    context.zealCells = buildCells(zeal.value, zeal.max);
+
+    // Истощение (чёрные монеты): сегментированная полоска, как у Травм
+    context.exhaustionCells = buildSegments(context.system.exhaustion?.value, EXHAUSTION_SLOTS);
+
+    // Разум: фиолетовая зона от нижнего предела до нуля, жёлтая — от нуля до верхнего,
+    // серая отметка — текущее значение
+    const sanityRange = sanity.max - sanity.min;
+    context.sanityView = {
+      zeroPct: sanityRange > 0 ? clamp((0 - sanity.min) / sanityRange * 100, 0, 100) : 50,
+      markerPct: sanityRange > 0 ? clamp((sanity.value - sanity.min) / sanityRange * 100, 0, 100) : 50
+    };
+
+    // Выгорание
+    context.burnoutPercentage = burnout.max > 0 ? clamp(burnout.value / burnout.max * 100, 0, 100) : 0;
 
     // Статус-эффекты
     prepareStatuses(this, context);
+
+    // Карточки атак (по концепту)
+    prepareAttacks(this, context);
 
     return context;
   }
@@ -69,6 +91,9 @@ export class FixersLosersCharacterSheet extends ActorSheet {
   /** @override */
   activateListeners(html) {
     super.activateListeners(html);
+
+    // Раскрытие карточек атак (доступно и в режиме просмотра)
+    activateAttackListeners(this, html);
 
     // Всё редактируемо по умолчанию
     if (!this.isEditable) return;
@@ -78,6 +103,12 @@ export class FixersLosersCharacterSheet extends ActorSheet {
 
     // Кнопки изменения ресурсов
     html.find('.resource-control').click(this._onResourceControl.bind(this));
+
+    // Интерактивные ячейки (Свет, Рвение, Травмы, Истощение)
+    html.find('.fl-cell, .fl-trauma-cell').click(this._onCellClick.bind(this));
+
+    // ПКМ по заполненной ячейке рвения — потратить рвение (уменьшает лимит)
+    html.find('.fl-cell[data-resource="zeal"]').on('contextmenu', this._onZealCellSpend.bind(this));
 
     // Раскрытие триггеров снаряжения
     html.find('.item-header-row').click(this._onItemToggle.bind(this));
@@ -128,61 +159,40 @@ export class FixersLosersCharacterSheet extends ActorSheet {
     const actor = this.actor;
     const system = actor.system;
 
+    // Здоровье и Свет общие с листом НПС
+    if (await handleSharedResourceControl(actor, resource, action, amount)) return;
+
     switch(resource) {
-      case 'health':
-        if (action === 'increase') {
-          await actor.healDamage(amount);
-        } else if (action === 'decrease') {
-          await actor.takeDamage(amount);
-        }
-        break;
-
-      case 'health-strips':
-        const currentStrips = system.health.strips || 3;
-        const currentPerStrip = system.health.perStrip || 10;
-        const newStrips = action === 'increase'
-          ? Math.min(10, currentStrips + amount)
-          : Math.max(1, currentStrips - amount);
-        await actor.update({
-          "system.health.strips": newStrips,
-          "system.health.max": newStrips * currentPerStrip
-        });
-        break;
-
-      case 'health-perstrip':
-        const strips = system.health.strips || 3;
-        const perStrip = system.health.perStrip || 10;
-        const newPerStrip = action === 'increase'
-          ? Math.min(50, perStrip + amount)
-          : Math.max(5, perStrip - amount);
-        await actor.update({
-          "system.health.perStrip": newPerStrip,
-          "system.health.max": strips * newPerStrip
-        });
-        break;
-
-      case 'light':
-        const newLight = action === 'increase'
-          ? Math.min(system.light.max, system.light.value + amount)
-          : Math.max(0, system.light.value - amount);
-        await actor.update({ "system.light.value": newLight });
-        break;
-
-      case 'light-max':
-        const currentLightMax = system.light.max || 5;
-        const newLightMax = action === 'increase'
-          ? Math.min(10, currentLightMax + amount)
-          : Math.max(1, currentLightMax - amount);
-        await actor.update({
-          "system.light.max": newLightMax,
-          "system.light.value": Math.min(system.light.value, newLightMax)
-        });
-        break;
-
       case 'sanity':
         const change = action === 'increase' ? amount : -amount;
         await actor.changeSanity(change);
         break;
+
+      case 'sanity-min': {
+        const currentMin = system.sanity.min;
+        const newMin = clamp(
+          action === 'increase' ? currentMin + amount : currentMin - amount,
+          SANITY_MIN_FLOOR, SANITY_MIN_CEIL
+        );
+        await actor.update({
+          "system.sanity.min": newMin,
+          "system.sanity.value": Math.max(system.sanity.value, newMin)
+        });
+        break;
+      }
+
+      case 'sanity-max': {
+        const currentMax = system.sanity.max;
+        const newMax = clamp(
+          action === 'increase' ? currentMax + amount : currentMax - amount,
+          SANITY_MAX_FLOOR, SANITY_MAX_CEIL
+        );
+        await actor.update({
+          "system.sanity.max": newMax,
+          "system.sanity.value": Math.min(system.sanity.value, newMax)
+        });
+        break;
+      }
 
       case 'zeal':
         if (action === 'increase') {
@@ -231,6 +241,47 @@ export class FixersLosersCharacterSheet extends ActorSheet {
         await actor.update({ "system.health.trauma": newTrauma });
         break;
     }
+  }
+
+  /**
+   * Клик по ячейке Света / Рвения / Травм: ячейка, по которой кликнули, меняет цвет.
+   * Заполненные ячейки всегда идут подряд от начала (значение — это число), поэтому:
+   * клик по пустой ячейке заполняет всё до неё, клик по заполненной очищает её и всё после неё.
+   */
+  async _onCellClick(event) {
+    event.preventDefault();
+    const cell = event.currentTarget;
+    if (cell.classList.contains('locked')) return;
+
+    const resource = cell.dataset.resource;
+    const index = Number(cell.dataset.index);
+    if (!index) return;
+
+    const actor = this.actor;
+    const system = actor.system;
+
+    // Свет, Травмы и Истощение общие с листом НПС
+    if (await handleSharedCellClick(actor, resource, index)) return;
+
+    switch (resource) {
+      case 'zeal': {
+        const current = system.zeal.value;
+        const target = clamp(index <= current ? index - 1 : index, 0, system.zeal.max);
+        if (target > current) await actor.addZeal(target - current);
+        else if (target < current) await actor.removeZeal(current - target);
+        break;
+      }
+    }
+  }
+
+  /**
+   * ПКМ по заполненной ячейке рвения: потратить 1 рвение
+   * (уменьшает и значение, и лимит, увеличивает «использовано» — как бывшая кнопка «Использовать»).
+   */
+  async _onZealCellSpend(event) {
+    event.preventDefault();
+    if (!event.currentTarget.classList.contains('filled')) return;
+    await this.actor.spendZeal(1);
   }
 
     async _onItemChat(event) {
@@ -401,17 +452,21 @@ export class FixersLosersCharacterSheet extends ActorSheet {
         <div class="form-group" style="margin-bottom: 15px; padding: 10px; background: #2a2a2a; border-radius: 5px;">
           <label style="display: block; margin-bottom: 5px; color: #e8e8e8;"><strong>Выбор ${i + 1}:</strong></label>
           <select name="choice${i}" style="width: 100%; padding: 5px;">
-            <option value="health">💚 Восстановить 5 HP</option>
-            <option value="burnout">🔥 Убрать 2 выгорания</option>
-            <option value="trauma">💔 Убрать 1 травму (только для протезников)</option>
+            <option value="health">Восстановить 5 HP</option>
+            <option value="burnout">Убрать 2 выгорания</option>
+            <option value="trauma">Убрать 1 травму (только для протезников)</option>
           </select>
         </div>
       `;
     }
 
+    const ico = (k) => CONFIG.FIXERSLOSERS.uiIcon(k);
     const choiceContent = `
       <form>
         <p style="margin-bottom: 15px;">Выберите, что восстановить за каждый положительный ответ:</p>
+        <p style="margin-bottom: 10px; font-size: 12px;">
+          ${ico('healthHeal')} здоровье &nbsp; ${ico('burnout')} выгорание &nbsp; ${ico('trauma')} травма
+        </p>
         ${choicesHTML}
       </form>
     `;

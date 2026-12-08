@@ -3,7 +3,7 @@
   <div class="clash-lobby-inner">
 
     <header class="clash-lobby-header">
-      <h2>⚔️ Столкновение</h2>
+      <h2>{{{uiIcon "clash"}}} Столкновение</h2>
       <span class="clash-lobby-phase">{{phaseLabel}}</span>
     </header>
 
@@ -15,7 +15,7 @@
         <div class="clash-side-actor">{{#if playerActorName}}{{playerActorName}}{{else}}не выбран{{/if}}</div>
         <div class="clash-side-attack">
           {{#if playerAttackName}}{{playerAttackName}}{{else}}атака не выбрана{{/if}}
-          {{#if session.playerAttack}} · {{session.playerAttack.system.damage}} урона · 💡{{session.playerAttack.system.calculatedCost}}{{/if}}
+          {{#if session.playerAttack}} · {{session.playerAttack.system.damage}} урона · {{{uiIcon "light"}}}{{session.playerAttack.system.calculatedCost}}{{/if}}
         </div>
       </div>
 
@@ -26,7 +26,7 @@
         <div class="clash-side-actor">{{#if npcActorName}}{{npcActorName}}{{else}}не выбран{{/if}}</div>
         <div class="clash-side-attack">
           {{#if npcAttackName}}{{npcAttackName}}{{else}}атака не выбрана{{/if}}
-          {{#if session.npcAttack}} · {{session.npcAttack.system.damage}} урона · 💡{{session.npcAttack.system.calculatedCost}}{{/if}}
+          {{#if session.npcAttack}} · {{session.npcAttack.system.damage}} урона · {{{uiIcon "light"}}}{{session.npcAttack.system.calculatedCost}}{{/if}}
         </div>
       </div>
     </div>
@@ -87,7 +87,7 @@
               <option value="">— выберите атаку НПС —</option>
               {{#each npcAttacks}}
                 <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>
-                  {{this.name}} ({{this.damage}} урона, 💡{{this.cost}})
+                  {{this.name}} ({{this.damage}} урона, свет {{this.cost}})
                 </option>
               {{/each}}
             </select>
@@ -99,10 +99,10 @@
 
       <div class="clash-lobby-actions">
         <button type="button" class="clash-start" {{#unless canStart}}disabled{{/unless}}>
-          ⚔️ Начать столкновение
+          {{{uiIcon "start"}}} Начать столкновение
         </button>
         <button type="button" class="clash-cancel danger">
-          ✖ Отменить
+          {{{uiIcon "reset"}}} Отменить
         </button>
       </div>
 
@@ -127,7 +127,7 @@
               <option value="">— выберите атаку —</option>
               {{#each playerAttacks}}
                 <option value="{{this.id}}" {{#if this.selected}}selected{{/if}}>
-                  {{this.name}} ({{this.damage}} урона, 💡{{this.cost}})
+                  {{this.name}} ({{this.damage}} урона, свет {{this.cost}})
                 </option>
               {{/each}}
             </select>
@@ -146,7 +146,7 @@
       {{#if (eq session.phase "active")}}
         <div class="clash-lobby-actions">
           <button type="button" class="clash-open-view">
-            👁 Открыть окно столкновения
+            {{{uiIcon "clash"}}} Открыть окно столкновения
           </button>
         </div>
       {{/if}}

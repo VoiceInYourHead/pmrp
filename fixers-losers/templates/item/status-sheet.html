@@ -1,0 +1,33 @@
+<form class="{{cssClass}} flexcol" autocomplete="off">
+
+  <header class="sheet-header">
+    <img class="profile-img" src="{{item.img}}" data-edit="img" title="Сменить иконку" />
+    <div class="header-fields">
+      <h1 class="charname">
+        <input name="name" type="text" value="{{item.name}}" placeholder="Название статус-эффекта" />
+      </h1>
+    </div>
+  </header>
+
+  <section class="sheet-body">
+
+    <div class="form-group">
+      <label>Количество</label>
+      <input type="number" name="system.count" value="{{system.count}}" min="0" step="1" data-dtype="Number" />
+      <p style="font-size: 11px; font-style: italic;">
+        Количество по умолчанию, с которым статус появится на листе. Токен показывает статус, пока оно больше 0.
+      </p>
+    </div>
+
+    <div class="form-group">
+      <label>Описание статус-эффекта</label>
+      <textarea name="system.description" rows="10">{{system.description}}</textarea>
+    </div>
+
+    <p style="font-size: 11px; font-style: italic;">
+      Сохраните статус в компендиум «Статус-эффекты» и добавляйте его на лист персонажа или НПС, просто перетащив туда.
+    </p>
+
+  </section>
+
+</form>

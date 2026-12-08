@@ -3,6 +3,20 @@
  */
 export class FixersLosersActor extends Actor {
 
+  /**
+   * У новых персонажей и НПС в шаблоне токена (Prototype Token) сразу включёно «Link Actor Data»:
+   * токен и лист актёра делят одни данные, поэтому изменения (здоровье и т.п.) видны в листе.
+   * @override
+   */
+  async _preCreate(data, options, user) {
+    const allowed = await super._preCreate(data, options, user);
+    if (allowed === false) return false;
+
+    if (['character', 'npc'].includes(this.type) && foundry.utils.getProperty(data, "prototypeToken.actorLink") === undefined) {
+      this.updateSource({ "prototypeToken.actorLink": true });
+    }
+  }
+
   /** @override */
   prepareData() {
     super.prepareData();
@@ -72,12 +86,6 @@ export class FixersLosersActor extends Actor {
 
     // Расчёт максимального здоровья
     system.health.max = system.health.strips * system.health.perStrip;
-
-    // Элитные враги начинают с некоторым количеством света
-    if (system.isElite && !system.light.max) {
-      system.light.max = 3;
-      system.light.value = 3;
-    }
   }
 
   /**
@@ -266,7 +274,7 @@ export class FixersLosersActor extends Actor {
       ChatMessage.create({
         speaker: ChatMessage.getSpeaker({ actor: this }),
         content: `<div class="fixers-losers-chat sanity-limit">
-          <h3>⚠️ Предел разума достигнут!</h3>
+          <h3>${CONFIG.FIXERSLOSERS.uiIcon('warning')} Предел разума достигнут!</h3>
           <p><strong>${this.name}</strong> достиг ${newValue === system.sanity.min ? 'нижнего' : 'верхнего'} предела разума!</p>
           <p>Возможна манифестация: <strong>${type}</strong></p>
           ${reason ? `<p><em>${reason}</em></p>` : ''}
@@ -310,7 +318,7 @@ export class FixersLosersActor extends Actor {
       ChatMessage.create({
         speaker: ChatMessage.getSpeaker({ actor: this }),
         content: `<div class="fixers-losers-chat trauma">
-          <h3>💔 Травма!</h3>
+          <h3>${CONFIG.FIXERSLOSERS.uiIcon('trauma')} Травма!</h3>
           <p><strong>${this.name}</strong> потерял полоску здоровья и получает травму!</p>
           <p>Здоровье: ${newValue} / ${system.health.max}</p>
           <p>Травмы: ${system.health.trauma + 1}</p>
@@ -346,7 +354,7 @@ export class FixersLosersActor extends Actor {
     ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this }),
       content: `<div class="fixers-losers-chat death">
-        <h3>☠️ На краю гибели!</h3>
+        <h3>${CONFIG.FIXERSLOSERS.uiIcon('death')} На краю гибели!</h3>
         <p><strong>${this.name}</strong> находится на грани смерти!</p>
         ${this.type === 'character' ? `
           <p>Вы можете:</p>
@@ -376,13 +384,15 @@ export class FixersLosersActor extends Actor {
     ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this }),
       content: `<div class="fixers-losers-chat reject-death">
-        <h3>✨ Прикосновение к свету!</h3>
+        <h3>${CONFIG.FIXERSLOSERS.uiIcon('touchLight')} Прикосновение к свету!</h3>
         <p><strong>${this.name}</strong> отвергает смерть!</p>
         <p>Восстановлено: 1 полоска здоровья</p>
         <p>Убрана травма</p>
         <p>Разум: ${system.sanity.value - 4}</p>
       </div>`
     });
+
+    CONFIG.FIXERSLOSERS.announce?.(this, "Прикосновение к свету");
   }
 
   /**
@@ -438,15 +448,16 @@ export class FixersLosersActor extends Actor {
     await this.update(updateData);
 
     // Формируем сообщение в чат
+    const ico = (k) => CONFIG.FIXERSLOSERS.uiIcon(k);
     let recoveryText = '';
-    if (healAmount > 0) recoveryText += `<p>💚 Восстановлено здоровья: ${healAmount}</p>`;
-    if (burnoutClear > 0) recoveryText += `<p>🔥 Убрано выгорания: ${burnoutClear}</p>`;
-    if (traumaRemoved > 0) recoveryText += `<p>💔 Убрано травм: ${traumaRemoved}</p>`;
+    if (healAmount > 0) recoveryText += `<p>${ico('healthHeal')} Восстановлено здоровья: ${healAmount}</p>`;
+    if (burnoutClear > 0) recoveryText += `<p>${ico('burnout')} Убрано выгорания: ${burnoutClear}</p>`;
+    if (traumaRemoved > 0) recoveryText += `<p>${ico('trauma')} Убрано травм: ${traumaRemoved}</p>`;
 
     ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this }),
       content: `<div class="fixers-losers-chat rest">
-        <h3>🛌 Отдых</h3>
+        <h3>${ico('rest')} Отдых</h3>
         <p><strong>${this.name}</strong> отдыхает.</p>
         <p>Комфортно: ${comfortable ? '✓' : '✗'}</p>
         <p>Безопасно: ${safe ? '✓' : '✗'}</p>
@@ -457,5 +468,7 @@ export class FixersLosersActor extends Actor {
         <p>Текущие травмы: ${system.health.trauma}</p>
       </div>`
     });
+
+    CONFIG.FIXERSLOSERS.announce?.(this, "Отдых");
   }
 }

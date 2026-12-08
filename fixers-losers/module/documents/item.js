@@ -1,7 +1,25 @@
+import { DEFAULT_STATUS_ICON, statusIcon, escapeHtml } from "../sheets/statuses.js";
+
 /**
  * Класс Item для Fixers-Losers
  */
 export class FixersLosersItem extends Item {
+
+  /** @override — у статус-эффекта своя иконка по умолчанию */
+  static getDefaultArtwork(itemData) {
+    if (itemData?.type === 'status') return { img: DEFAULT_STATUS_ICON };
+    return super.getDefaultArtwork(itemData);
+  }
+
+  /** @override */
+  async _preCreate(data, options, user) {
+    const allowed = await super._preCreate(data, options, user);
+    if (allowed === false) return false;
+
+    if (this.type === 'status' && (!data.img || data.img === "icons/svg/item-bag.svg")) {
+      this.updateSource({ img: DEFAULT_STATUS_ICON });
+    }
+  }
 
   /** @override */
   prepareData() {
@@ -40,13 +58,14 @@ export class FixersLosersItem extends Item {
       system.calculatedCost = coinCount + damageCost;
     }
 
-    // Иконка типа урона
+    // Иконка типа урона (HTML-картинка; в шаблонах выводится через {{{ }}})
+    const icon = (key) => CONFIG.FIXERSLOSERS.uiIcon(key);
     const damageIcons = {
-      slash: "🗡️",
-      pierce: "🏹",
-      blunt: "🔨"
+      slash: icon('slash'),
+      pierce: icon('pierce'),
+      blunt: icon('blunt')
     };
-    system.damageIcon = damageIcons[system.damageType] || "⚔️";
+    system.damageIcon = damageIcons[system.damageType] || icon('attack');
   }
 
   /**
@@ -149,7 +168,7 @@ export class FixersLosersItem extends Item {
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: actor }),
       content: `<div class="fixers-losers-chat item-use">
-        <h3>📦 Использование предмета</h3>
+        <h3>${CONFIG.FIXERSLOSERS.uiIcon('box')} Использование предмета</h3>
         <p><strong>${actor.name}</strong> использует <strong>${this.name}</strong></p>
         <p>${this.system.description}</p>
       </div>`
@@ -157,11 +176,13 @@ export class FixersLosersItem extends Item {
 
     // TODO: Применить эффекты предмета
 
+    CONFIG.FIXERSLOSERS.announceUse?.(actor, this.name);
+
     // --- НОВАЯ ЛОГИКА УДАЛЕНИЯ ---
     if (this.system.isSingleUse) {
       ui.notifications.info(`Предмет "${this.name}" был использован и уничтожен.`);
       // Удаляем предмет из инвентаря актора
-      await this.delete(); 
+      await this.delete({ flSilent: true });
     }
   }
 
@@ -169,10 +190,12 @@ export class FixersLosersItem extends Item {
    * Вывести информацию о снаряжении в чат
    */
   async outputToChat() {
+    if (this.type === 'attack') return this._outputAttackToChat();
+    if (this.type === 'status') return this._outputStatusToChat();
     if (this.type !== 'equipment') return;
 
     let chatContent = `<div class="fixers-losers-chat item-use">`;
-    chatContent += `<h3>📦 ${this.name}</h3>`;
+    chatContent += `<h3>${CONFIG.FIXERSLOSERS.uiIcon('box')} ${this.name}</h3>`;
 
     // Картинка справа
     if (this.img) {
@@ -225,6 +248,89 @@ export class FixersLosersItem extends Item {
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
       content: chatContent
     });
+
+    CONFIG.FIXERSLOSERS.announceUse?.(this.actor, this.name);
+  }
+
+  /**
+   * Вывести информацию об атаке в чат
+   */
+  async _outputAttackToChat() {
+    const cfg = CONFIG.FIXERSLOSERS;
+    const system = this.system;
+    const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+    const type = system.damageType;
+    const typeIcon = cfg.uiIcon(["slash", "pierce", "blunt"].includes(type) ? type : "attack");
+    const typeLabel = cfg.damageTypes?.[type] ?? type ?? "";
+    const cost = system.calculatedCost ?? system.light ?? 0;
+
+    // Коины (каждый цвет повторяется по количеству)
+    let coinsHtml = "";
+    for (const color of Object.keys(cfg.coinColors)) {
+      const count = Math.max(0, Math.floor(Number(system.coins?.[color]) || 0));
+      for (let i = 0; i < count; i++) coinsHtml += cfg.coinImg(color);
+    }
+
+    let chatContent = `<div class="fixers-losers-chat item-use">`;
+    chatContent += `<h3>${cfg.uiIcon('attack')} ${esc(this.name)}</h3>`;
+
+    // Картинка справа (если задана своя)
+    if (this.img && this.img !== "icons/svg/item-bag.svg") {
+      chatContent += `<img src="${this.img}" style="max-width: 80px; max-height: 80px; float: right; margin-left: 10px; border-radius: 4px; border: 1px solid #c9a841;" />`;
+    }
+
+    chatContent += `<p><strong>Тип:</strong> ${typeIcon} ${esc(typeLabel)}</p>`;
+    chatContent += `<p><strong>Урон:</strong> ${esc(system.damage)} &nbsp; <strong>Цена:</strong> ${esc(cost)} ${cfg.uiIcon('light')}</p>`;
+    if (coinsHtml) chatContent += `<p><strong>Коины:</strong> ${coinsHtml}</p>`;
+
+    if (system.description) {
+      chatContent += `<p style="font-style: italic; color: #ddd;">${esc(system.description)}</p>`;
+    }
+
+    // Привязанное снаряжение (по ID или названию)
+    const link = String(system.linkedEquipment ?? "").trim();
+    if (link && this.actor) {
+      const lower = link.toLowerCase();
+      const linked = this.actor.items.find(i => i.type === 'equipment' &&
+        (i.id === link || String(i.name ?? "").trim().toLowerCase() === lower));
+      if (linked) {
+        chatContent += `<div style="margin-top: 10px; padding-left: 10px; border-left: 2px solid rgba(201, 168, 65, 0.5);">`;
+        chatContent += `<p style="margin: 0;"><strong>${cfg.uiIcon('box')} ${esc(linked.name)}</strong></p>`;
+        if (linked.system.description) {
+          chatContent += `<p style="margin: 4px 0 0 0; font-style: italic; color: #ddd;">${esc(linked.system.description)}</p>`;
+        }
+        chatContent += `</div>`;
+      }
+    }
+
+    chatContent += `</div>`;
+
+    await ChatMessage.create({
+      speaker: ChatMessage.getSpeaker({ actor: this.actor }),
+      content: chatContent
+    });
+
+    CONFIG.FIXERSLOSERS.announceUse?.(this.actor, this.name);
+  }
+
+  /**
+   * Вывести статус-эффект в чат: название, количество, описание
+   */
+  async _outputStatusToChat() {
+    const description = String(this.system.description ?? "").trim();
+    const count = Number(this.system.count) || 0;
+
+    await ChatMessage.create({
+      speaker: ChatMessage.getSpeaker({ actor: this.actor }),
+      content: `<div class="fixers-losers-chat item-use">
+        <h3><img src="${statusIcon(this)}" style="width: 20px; height: 20px; vertical-align: middle;" /> ${escapeHtml(this.name)}</h3>
+        <p><strong>Количество:</strong> ${count}</p>
+        ${description ? `<p>${escapeHtml(description)}</p>` : `<p><em>Описание не указано.</em></p>`}
+      </div>`
+    });
+
+    CONFIG.FIXERSLOSERS.announceUse?.(this.actor, this.name);
   }
 
   /**

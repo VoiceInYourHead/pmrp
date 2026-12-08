@@ -1,0 +1,84 @@
+{{!-- Карточки атак (общий блок для листов персонажа и НПС). Данные готовит module/sheets/attacks.js --}}
+<div class="fl-attacks">
+  {{#each attackViews}}
+  <div class="fl-attack item{{#if this.expanded}} expanded{{/if}}{{#unless this.linked}} no-linked{{/unless}}" data-item-id="{{this.id}}">
+    <div class="fl-attack-row">
+
+      <div class="fl-attack-card" title="Нажмите, чтобы раскрыть или свернуть">
+
+        <div class="fl-attack-top">
+          {{!-- Опциональная картинка --}}
+          {{#if this.img}}
+          <div class="fl-attack-img"><img src="{{this.img}}" alt="{{this.name}}" /></div>
+          {{/if}}
+
+          <div class="fl-attack-main">
+            {{!-- Наименование + тип атаки --}}
+            <div class="fl-attack-head">
+              <div class="fl-attack-name">{{this.name}}</div>
+              <div class="fl-attack-type">{{{this.typeIcon}}}<span>{{this.typeLabel}}</span></div>
+            </div>
+
+            {{!-- Опциональное описание + добавляемые атакой коины --}}
+            <div class="fl-attack-body">
+              <div class="fl-attack-desc">{{this.description}}</div>
+              <div class="fl-attack-coins">
+                {{#each this.coins}}{{{coinIcon this}}}{{/each}}
+              </div>
+            </div>
+          </div>
+
+          {{!-- Урон и цена в Свете --}}
+          <div class="fl-attack-stats">
+            <div class="fl-attack-stat fl-attack-damage" title="Урон"><span>{{this.damage}}</span>{{{uiIcon "healthDamage"}}}</div>
+            <div class="fl-attack-stat fl-attack-light" title="Цена в Свете"><span>{{this.cost}}</span>{{{uiIcon "light"}}}</div>
+          </div>
+        </div>
+
+        {{!-- Данные привязанного предмета (видны только в раскрытом виде) --}}
+        {{#if this.linked}}
+        <div class="fl-attack-linked">
+          <div class="fl-linked-head">
+            {{{uiIcon "box"}}}
+            <span class="fl-linked-name">{{this.linked.name}}</span>
+            <span class="fl-linked-tag {{#if this.linked.isReactive}}reactive{{else}}instant{{/if}}">[{{this.linked.typeLabel}}]</span>
+          </div>
+
+          {{#if this.linked.description}}
+          <div class="fl-linked-desc">{{this.linked.description}}</div>
+          {{/if}}
+
+          {{#if this.linked.isReactive}}
+          <div class="fl-linked-slot"><strong>Слот:</strong> {{this.linked.slotLabel}}</div>
+          {{/if}}
+
+          <div class="fl-linked-triggers">
+            {{#if this.linked.triggers.length}}
+              <div class="fl-linked-label">Триггеры:</div>
+              {{#each this.linked.triggers}}
+              <div class="fl-linked-trigger">
+                <strong>{{this.name}}</strong> <span class="fl-linked-cost">({{this.cost}} п.)</span>
+                {{#if this.condition}}<div class="fl-linked-condition">Условие: {{this.condition}}</div>{{/if}}
+                {{#if this.effect}}<div class="fl-linked-effect">Эффект: {{this.effect}}</div>{{/if}}
+              </div>
+              {{/each}}
+            {{else}}
+              <div class="fl-linked-none">У предмета нет триггеров</div>
+            {{/if}}
+          </div>
+        </div>
+        {{/if}}
+      </div>
+
+      {{!-- Кнопки действий (появляются при раскрытии) --}}
+      <div class="fl-attack-actions">
+        <button type="button" class="fl-attack-btn attack-roll" title="Начать столкновение">{{{uiIcon "start"}}}</button>
+        <button type="button" class="fl-attack-btn item-edit" title="Редактировать"><i class="fas fa-pen"></i></button>
+        <button type="button" class="fl-attack-btn item-chat" title="Вывести в чат"><i class="fas fa-comment-alt"></i></button>
+        <button type="button" class="fl-attack-btn item-delete danger" title="Удалить"><i class="fas fa-trash"></i></button>
+      </div>
+
+    </div>
+  </div>
+  {{/each}}
+</div>

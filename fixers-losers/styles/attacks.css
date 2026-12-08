@@ -1,0 +1,302 @@
+/* ==========================================
+   ATTACKS — карточки атак по концепту (лист персонажа и лист НПС)
+   Разметка: templates/parts/attacks.html
+   ========================================== */
+
+.fixers-losers .fl-attacks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+/* Обёртка: карточка слева, колонка кнопок справа (видна только в раскрытом виде) */
+.fixers-losers .fl-attack-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+/* --- Карточка --- */
+.fixers-losers .fl-attack-card {
+  flex: 1 1 0;
+  min-width: 0;
+  background: var(--pm-surface-mid);
+  border: 3px solid #000;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fixers-losers .fl-attack-card:hover {
+  border-color: var(--pm-gold-dark);
+}
+
+.fixers-losers .fl-attack.expanded .fl-attack-card {
+  border-color: var(--pm-gold);
+  box-shadow: 0 0 10px rgba(212, 175, 55, 0.25);
+}
+
+/* Верхняя часть: картинка | название+описание | урон+цена */
+.fixers-losers .fl-attack-top {
+  display: flex;
+  align-items: stretch;
+  min-height: 72px;
+}
+
+/* --- Опциональная картинка --- */
+.fixers-losers .fl-attack-img {
+  flex: 0 0 72px;
+  width: 72px;
+  border-right: 3px solid #000;
+  background: #000;
+}
+
+.fixers-losers .fl-attack-img img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: none;
+}
+
+/* --- Центральная часть --- */
+.fixers-losers .fl-attack-main {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.fixers-losers .fl-attack-head {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 3px solid #000;
+}
+
+.fixers-losers .fl-attack-name {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 6px 10px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: var(--pm-gold-bright);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  align-self: center;
+}
+
+.fixers-losers .fl-attack-type {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-left: 3px solid #000;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--pm-text-primary);
+  white-space: nowrap;
+}
+
+.fixers-losers .fl-attack-type img.ui-icon {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+}
+
+.fixers-losers .fl-attack-body {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+}
+
+.fixers-losers .fl-attack-desc {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--pm-text-primary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Коины — в правом нижнем углу области описания */
+.fixers-losers .fl-attack-coins {
+  flex: 0 1 auto;
+  max-width: 50%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px;
+}
+
+.fixers-losers .fl-attack-coins img.coin-img {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+}
+
+/* --- Урон и цена в Свете --- */
+.fixers-losers .fl-attack-stats {
+  flex: 0 0 76px;
+  display: flex;
+  flex-direction: column;
+  border-left: 3px solid #000;
+}
+
+.fixers-losers .fl-attack-stat {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--pm-text-primary);
+}
+
+.fixers-losers .fl-attack-stat + .fl-attack-stat {
+  border-top: 3px solid #000;
+}
+
+.fixers-losers .fl-attack-stat img.ui-icon {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+
+/* --- Привязанный предмет (только в раскрытом виде) --- */
+.fixers-losers .fl-attack-linked {
+  display: none;
+  padding: 10px 12px;
+  border-top: 3px solid #000;
+  background: rgba(0, 0, 0, 0.25);
+  font-size: 12px;
+  cursor: default;
+}
+
+.fixers-losers .fl-attack.expanded .fl-attack-linked {
+  display: block;
+}
+
+.fixers-losers .fl-linked-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.fixers-losers .fl-linked-head img.ui-icon {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+
+.fixers-losers .fl-linked-tag.reactive { color: #2196f3; }
+.fixers-losers .fl-linked-tag.instant { color: #4caf50; }
+
+.fixers-losers .fl-linked-desc {
+  margin-bottom: 8px;
+  line-height: 1.4;
+  font-style: italic;
+  color: #ddd;
+  white-space: pre-wrap;
+}
+
+.fixers-losers .fl-linked-slot {
+  margin-bottom: 8px;
+  color: #2196f3;
+}
+
+.fixers-losers .fl-linked-triggers {
+  padding-left: 10px;
+  border-left: 2px solid rgba(201, 168, 65, 0.5);
+}
+
+.fixers-losers .fl-linked-label {
+  margin-bottom: 5px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--pm-text-tertiary);
+}
+
+.fixers-losers .fl-linked-trigger + .fl-linked-trigger {
+  margin-top: 8px;
+}
+
+.fixers-losers .fl-linked-cost { color: var(--pm-text-tertiary); }
+.fixers-losers .fl-linked-condition { margin-top: 2px; font-style: italic; color: #aaa; }
+.fixers-losers .fl-linked-effect { margin-top: 2px; color: #ddd; }
+.fixers-losers .fl-linked-none { font-style: italic; color: var(--pm-text-tertiary); }
+
+/* --- Колонка кнопок: Начать столкновение / Редактировать / Удалить --- */
+.fixers-losers .fl-attack-actions {
+  display: none;
+  flex: 0 0 40px;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fixers-losers .fl-attack.expanded .fl-attack-actions {
+  display: flex;
+}
+
+/* --- Без привязанного предмета: кнопки сеткой 2×2 по высоте карточки, без лишнего промежутка --- */
+.fixers-losers .fl-attack.no-linked .fl-attack-row {
+  align-items: stretch;
+}
+
+.fixers-losers .fl-attack.no-linked.expanded .fl-attack-actions {
+  display: grid;
+  flex: 0 0 auto;
+  grid-template-columns: repeat(2, 40px);
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.fixers-losers .fl-attack.no-linked button.fl-attack-btn {
+  height: auto;
+  min-height: 34px;
+}
+
+.fixers-losers button.fl-attack-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  background: var(--pm-surface-deep);
+  border: 3px solid #000;
+  color: var(--pm-text-primary);
+}
+
+.fixers-losers button.fl-attack-btn:hover {
+  background: var(--pm-surface-highest);
+  border-color: var(--pm-gold);
+  color: var(--pm-gold-bright);
+}
+
+.fixers-losers button.fl-attack-btn.danger:hover {
+  background: var(--pm-danger);
+  border-color: #f44336;
+  color: #fff;
+}
+
+.fixers-losers button.fl-attack-btn img.ui-icon {
+  width: 26px;
+  height: 26px;
+  margin: 0;
+}

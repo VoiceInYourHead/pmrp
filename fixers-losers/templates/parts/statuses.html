@@ -26,6 +26,9 @@
       <div class="status-details" {{#unless this.expanded}}style="display: none;"{{/unless}}>
         <textarea class="status-description" rows="3" placeholder="Описание статус-эффекта">{{this.description}}</textarea>
         <div class="status-actions">
+          <button type="button" class="status-edit" title="Открыть как предмет (правка, сохранение в компендиум)">
+            <i class="fas fa-edit"></i> Лист
+          </button>
           <button type="button" class="status-delete danger" title="Удалить статус">
             <i class="fas fa-trash"></i> Удалить
           </button>

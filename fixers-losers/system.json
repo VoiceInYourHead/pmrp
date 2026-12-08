@@ -16,7 +16,8 @@
     "module/fixers-losers.js"
   ],
   "styles": [
-    "styles/fixers-losers.css"
+    "styles/fixers-losers.css",
+    "styles/attacks.css"
   ],
   "languages": [
     {
@@ -58,6 +59,13 @@
       "path": "packs/attacks",
       "type": "Item",
       "system": "fixers-losers"
+    },
+    {
+      "name": "statuses",
+      "label": "Статус-эффекты",
+      "path": "packs/statuses",
+      "type": "Item",
+      "system": "fixers-losers"
     }
   ],
   "documentTypes": {
@@ -84,6 +92,9 @@
       },
       "ego": {
         "htmlFields": ["description", "manifestation"]
+      },
+      "status": {
+        "htmlFields": ["description"]
       }
     }
   },

@@ -1,4 +1,9 @@
 {
+  "TYPES": {
+    "Item": {
+      "status": "Status Effect"
+    }
+  },
   "FIXERSLOSERS": {
     "ActorType": {
       "character": "Character",
@@ -11,7 +16,8 @@
       "equipment": "Equipment",
       "attack": "Attack",
       "ego": "E.G.O/Distortion",
-      "quality": "Quality"
+      "quality": "Quality",
+      "status": "Status Effect"
     },
 
     "Resources": {

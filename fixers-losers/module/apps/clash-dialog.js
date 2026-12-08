@@ -41,6 +41,11 @@ export class ClashDialog extends Application {
     this.canAddCoins = !this.shared || game.user.isGM || game.user.id === this.playerUserId;
     this._suppressCloseBroadcast = false;
 
+    // Выбор оппонента и урон при поражении — только в локальном окне с листа (не в сетевом столкновении)
+    this.lossDamage = 0;
+    this.opponentKey = null;
+    if (!this.shared) this._initOpponent();
+
     // Состояние столкновения
     this.coinPool = {
       green: 1,
@@ -134,8 +139,80 @@ export class ClashDialog extends Application {
       canControl: this.canControl,
       canAddCoins: this.canAddCoins,
       isShared: this.shared,
+      showOpponentPicker: !this.shared && this.canControl,
+      opponentOptions: this._getOpponentOptions(),
+      lossDamage: this.lossDamage,
       config: CONFIG.FIXERSLOSERS
     };
+  }
+
+  /* -------------------------------------------- */
+  /*  Оппонент и урон при поражении                  */
+  /* -------------------------------------------- */
+
+  /**
+   * Персонажи и НПС, присутствующие в текущей сцене (без самого атакующего).
+   * Если цель передана извне и сцены в списке нет, она добавляется отдельной строкой.
+   * @returns {{key:string,label:string,actor:Actor}[]}
+   */
+  _collectOpponents() {
+    const list = [];
+    const typeLabels = { character: "Персонаж", npc: "НПС" };
+
+    for (const token of canvas?.scene?.tokens ?? []) {
+      const actor = token.actor;
+      if (!actor || !typeLabels[actor.type]) continue;
+      if (actor.uuid === this.actor?.uuid) continue;
+
+      list.push({ key: `token:${token.id}`, label: `${token.name} (${typeLabels[actor.type]})`, actor });
+    }
+
+    if (this.target && !list.some((option) => option.actor.uuid === this.target.uuid)) {
+      list.push({
+        key: `actor:${this.target.uuid}`,
+        label: `${this.target.name} (${typeLabels[this.target.type] ?? this.target.type})`,
+        actor: this.target
+      });
+    }
+
+    return list;
+  }
+
+  /** Начальный выбор: переданная цель, иначе токен, на который указал игрок (цель по таргету) */
+  _initOpponent() {
+    const options = this._collectOpponents();
+    const wanted = this.target ?? game.user?.targets?.first?.()?.actor ?? null;
+    const chosen = wanted ? options.find((option) => option.actor.uuid === wanted.uuid) : null;
+
+    this.opponentKey = chosen?.key ?? null;
+    if (chosen) this.target = chosen.actor;
+  }
+
+  _getOpponentOptions() {
+    return this._collectOpponents().map((option) => ({
+      value: option.key,
+      label: option.label,
+      selected: option.key === this.opponentKey
+    }));
+  }
+
+  /** Урон, который атакующий получит при поражении (целое, не меньше 0) */
+  _getLossDamage() {
+    return Math.max(0, Math.floor(Number(this.lossDamage) || 0));
+  }
+
+  _onOpponentChange(event) {
+    const key = event.currentTarget.value;
+    const option = this._collectOpponents().find((entry) => entry.key === key);
+
+    this.opponentKey = option?.key ?? null;
+    this.target = option?.actor ?? null;
+    this.render(false);
+  }
+
+  _onLossDamageChange(event) {
+    this.lossDamage = Math.max(0, Math.floor(Number(event.currentTarget.value) || 0));
+    this.render(false);
   }
 
   /** @override */
@@ -151,6 +228,11 @@ export class ClashDialog extends Application {
       html.find('.start-round').click(this._onStartRound.bind(this));
       html.find('.finalize-clash').click(this._onFinalizeClash.bind(this));
       html.find('.clear-pool').click(this._onClearPool.bind(this));
+
+      if (!this.shared) {
+        html.find('.clash-opponent').change(this._onOpponentChange.bind(this));
+        html.find('.clash-loss-damage').change(this._onLossDamageChange.bind(this));
+      }
     } else {
       html.find('.close-clash').click((event) => {
         event.preventDefault();
@@ -452,6 +534,10 @@ export class ClashDialog extends Application {
       type: CONST.CHAT_MESSAGE_TYPES.OTHER
     });
 
+    // Надписи над токенами участников: какие атаки были использованы
+    if (this.attack?.name) CONFIG.FIXERSLOSERS.announceUse?.(this.actor, this.attack.name);
+    if (this.opponentAttack?.name) CONFIG.FIXERSLOSERS.announceUse?.(this.target, this.opponentAttack.name);
+
     // Применяем последствия
     await this._applyClashResults();
 
@@ -554,8 +640,9 @@ export class ClashDialog extends Application {
    * Генерация сообщения для чата
    */
   async _generateChatMessage() {
+    const ico = (key) => CONFIG.FIXERSLOSERS.uiIcon(key);
     let html = `<div class="fixers-losers-chat clash-result">`;
-    html += `<h3>⚔️ Столкновение</h3>`;
+    html += `<h3>${ico('clash')} Столкновение</h3>`;
 
     // Участники
     html += `<p><strong>Атакующий:</strong> ${escapeHtml(this.actor.name)}</p>`;
@@ -573,10 +660,13 @@ export class ClashDialog extends Application {
     if (this.target) {
       html += `<p><strong>Цель:</strong> ${escapeHtml(this.target.name)}</p>`;
     }
+    if (!this.shared && this._getLossDamage() > 0) {
+      html += `<p><strong>Урон при поражении (${escapeHtml(this.actor.name)}):</strong> ${this._getLossDamage()}</p>`;
+    }
 
     // Начальный состав
     html += `<div class="initial-pool">`;
-    html += `<h4>📦 Начальный состав мешка:</h4>`;
+    html += `<h4>${ico('box')} Начальный состав мешка:</h4>`;
     html += `<ul>`;
     for (let item of this.history) {
       if (item.color === 'mixed') {
@@ -595,11 +685,11 @@ export class ClashDialog extends Application {
     // Раунды
     if (this.rounds.length > 0) {
       html += `<div class="clash-rounds">`;
-      html += `<h4>🎯 Раунды столкновения:</h4>`;
+      html += `<h4>${ico('dice')} Раунды столкновения:</h4>`;
 
       for (let round of this.rounds) {
         html += `<div class="round">`;
-        html += `<h5>⚔️ Раунд ${round.number}</h5>`;
+        html += `<h5>${ico('attack')} Раунд ${round.number}</h5>`;
         html += `<p><strong>Вытянута:</strong> ${coinImg(round.drawnCoin)} ${round.drawnCoinLabel}</p>`;
 
         if (round.roundWinner) {
@@ -692,7 +782,14 @@ export class ClashDialog extends Application {
 
       ui.notifications.info(`Игрок побеждает! Урон: ${damage}`);
     } else if (winner === 'master') {
-      ui.notifications.warn("Мастер побеждает в столкновении!");
+      // Поражение атакующего: он получает урон, указанный в окне столкновения
+      const lossDamage = this._getLossDamage();
+      if (lossDamage > 0 && typeof this.actor?.takeDamage === 'function') {
+        await this.actor.takeDamage(lossDamage, this.opponentAttack?.name ?? "Поражение в столкновении");
+        ui.notifications.warn(`Побеждает оппонент! ${this.actor.name} получает урона: ${lossDamage}`);
+      } else {
+        ui.notifications.warn("Мастер побеждает в столкновении!");
+      }
     } else if (playerCoinsLeft === 0 && masterCoinsLeft === 0) {
       // Ничья: монет в пуле не осталось, все участники получают 2 урона
       const participants = [this.actor, this.target].filter((p) => typeof p?.takeDamage === 'function');

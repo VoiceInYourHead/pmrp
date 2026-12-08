@@ -1,4 +1,9 @@
 {
+  "TYPES": {
+    "Item": {
+      "status": "Статус-эффект"
+    }
+  },
   "FIXERSLOSERS": {
     "ActorType": {
       "character": "Персонаж",
@@ -11,7 +16,8 @@
       "equipment": "Снаряжение",
       "attack": "Атака",
       "ego": "ЭГО/Искажение",
-      "quality": "Качество"
+      "quality": "Качество",
+      "status": "Статус-эффект"
     },
 
     "Resources": {

@@ -226,6 +226,8 @@ export class CoinPoolDialog extends Application {
       type: CONST.CHAT_MESSAGE_TYPES.OTHER
     });
 
+    CONFIG.FIXERSLOSERS.announce?.(this.actor, this.type === 'check' ? "Проверка" : "Столкновение");
+
     this.close();
   }
 
@@ -248,8 +250,9 @@ export class CoinPoolDialog extends Application {
    * Генерация сообщения для чата
    */
   async _generateChatMessage() {
+    const ico = (k) => CONFIG.FIXERSLOSERS.uiIcon(k);
     let html = `<div class="fixers-losers-chat coin-pool-result">`;
-    html += `<h3>🎲 ${this.type === 'check' ? 'Проверка' : 'Столкновение'}</h3>`;
+    html += `<h3>${ico(this.type === 'check' ? 'dice' : 'clash')} ${this.type === 'check' ? 'Проверка' : 'Столкновение'}</h3>`;
 
     // Персонаж
     html += `<div class="fixers-losers-coin-draw-results">`;
@@ -257,7 +260,7 @@ export class CoinPoolDialog extends Application {
 
     // Состав мешка
     html += `<div class="fixers-losers-coin-draw-results">`;
-    html += `<h4>📦 Состав мешка:</h4>`;
+    html += `<h4>${ico('box')} Состав мешка:</h4>`;
     html += `<ul class="coin-list">`;
 
     for (let color in this.coinPool) {
@@ -274,7 +277,7 @@ export class CoinPoolDialog extends Application {
 
     // История добавлений
     html += `<div class="fixers-losers-coin-draw-results">`;
-    html += `<h4>📝 История добавлений:</h4>`;
+    html += `<h4>${ico('history')} История добавлений:</h4>`;
     html += `<ul>`;
 
     for (let item of this.history) {
@@ -288,7 +291,7 @@ export class CoinPoolDialog extends Application {
     // Результаты вытягивания
     if (this.drawResults.length > 0) {
       html += `<div class="fixers-losers-coin-draw-results">`;
-      html += `<h4>🎯 Результаты вытягивания:</h4>`;
+      html += `<h4>${ico('dice')} Результаты вытягивания:</h4>`;
       html += `<ul>`;
 
       for (let i = 0; i < this.drawResults.length; i++) {

@@ -43,183 +43,150 @@
     {{!-- Main Tab --}}
     <div class="tab" data-group="primary" data-tab="main">
 
-      {{!-- Resources --}}
-      <div class="resources">
+      {{!-- Resources (по концепту): Рвение | Здоровье + Разум | Свет; ниже Выгорание, Статусы и кнопки действий --}}
+      <div class="fl-main">
 
-        {{!-- Health --}}
-        <div class="resource">
-          <div class="resource-header">
-            <span>❤️ Здоровье</span>
-            <span>{{system.health.value}} / {{system.health.max}}</span>
-          </div>
-
-          <div class="resource-bar">
-            <div class="bar-fill health" style="width: {{healthPercentage}}%"></div>
-            <div class="bar-text">{{system.health.value}} / {{system.health.max}}</div>
-          </div>
-
-          <div class="health-strips">
-            {{#each healthStrips}}
-            <div class="health-strip {{#if empty}}empty{{/if}}">
-              <div class="strip-fill" style="width: {{percentage}}%"></div>
-            </div>
+        {{!-- Zeal: колонка ячеек, перевёрнутая: + сверху, - снизу, ячейки заполняются снизу вверх. +/- меняют лимит, клик по ячейке меняет текущее значение --}}
+        <div class="resource fl-card fl-cells-card fl-zeal">
+          <div class="fl-title">{{{uiIcon "zeal"}}} Рвение</div>
+          <button type="button" class="resource-control fl-step" data-resource="zeal-max" data-action="increase" data-amount="1" title="Увеличить лимит рвения">+</button>
+          <div class="fl-cells" title="Рвение: {{system.zeal.value}} / {{system.zeal.max}} (использовано: {{system.zeal.spent}}). ЛКМ по ячейке — изменить, ПКМ по заполненной — потратить рвение (лимит тоже уменьшится)">
+            {{#each zealCells}}
+            <div class="fl-cell {{this.state}}" data-resource="zeal" data-index="{{this.index}}"></div>
             {{/each}}
           </div>
+          <button type="button" class="resource-control fl-step" data-resource="zeal-max" data-action="decrease" data-amount="1" title="Уменьшить лимит рвения">-</button>
+        </div>
 
-          <div class="resource-controls">
-            <div style="margin-bottom: 5px;">
-              <span style="font-size: 11px; margin-right: 5px;">Делений: {{system.health.strips}}</span>
-              <button type="button" class="resource-control" data-resource="health-strips" data-action="decrease" data-amount="1" style="font-size: 10px; padding: 2px 5px;">-</button>
-              <button type="button" class="resource-control" data-resource="health-strips" data-action="increase" data-amount="1" style="font-size: 10px; padding: 2px 5px;">+</button>
+        {{!-- Health --}}
+        <div class="resource fl-card fl-health">
+          <div class="fl-title">{{{uiIcon "health"}}} Здоровье: {{system.health.value}}/{{system.health.max}}</div>
+
+          {{!-- Общая полоска здоровья: -/+ меняют HP на полоску --}}
+          <div class="fl-row">
+            <button type="button" class="resource-control fl-step" data-resource="health-perstrip" data-action="decrease" data-amount="1" title="Меньше HP на полоску (сейчас {{system.health.perStrip}})">-</button>
+            <div class="fl-bar" title="Здоровье: {{system.health.value}} / {{system.health.max}}">
+              <div class="fl-bar-fill fl-fill-red" style="width: {{healthPercentage}}%"></div>
             </div>
-            <div style="margin-bottom: 5px;">
-              <span style="font-size: 11px; margin-right: 5px;">HP на деление: {{system.health.perStrip}}</span>
-              <button type="button" class="resource-control" data-resource="health-perstrip" data-action="decrease" data-amount="1" style="font-size: 10px; padding: 2px 5px;">-</button>
-              <button type="button" class="resource-control" data-resource="health-perstrip" data-action="increase" data-amount="1" style="font-size: 10px; padding: 2px 5px;">+</button>
-            </div>
-            <button type="button" class="resource-control" data-resource="health" data-action="increase" data-amount="5" style="padding: 2px 10px; display: flex; justify-content: center;">+5</button>
-            <button type="button" class="resource-control" data-resource="health" data-action="decrease" data-amount="5" style="padding: 2px 10px; display: flex; justify-content: center;">-5</button>
-            <button type="button" class="resource-control" data-resource="health" data-action="increase" data-amount="5" style="padding: 2px 10px; display: flex; justify-content: center;">+1</button>
-            <button type="button" class="resource-control" data-resource="health" data-action="decrease" data-amount="1" style="padding: 2px 10px; display: flex; justify-content: center;">-1</button>
+            <button type="button" class="resource-control fl-step" data-resource="health-perstrip" data-action="increase" data-amount="1" title="Больше HP на полоску (сейчас {{system.health.perStrip}})">+</button>
           </div>
 
-          <div style="margin-top: 5px; font-size: 11px;">
-            <strong>Травмы:</strong> {{system.health.trauma}}
-            <button type="button" class="resource-control" data-resource="trauma" data-action="increase" data-amount="1" style="font-size: 10px; padding: 2px 5px;">+</button>
-            <button type="button" class="resource-control" data-resource="trauma" data-action="decrease" data-amount="1" style="font-size: 10px; padding: 2px 5px;">-</button>
+          {{!-- Отдельные полоски: -/+ меняют их количество --}}
+          <div class="fl-row">
+            <button type="button" class="resource-control fl-step" data-resource="health-strips" data-action="decrease" data-amount="1" title="Меньше полосок (сейчас {{system.health.strips}})">-</button>
+            <div class="fl-strips">
+              {{#each healthStrips}}
+              <div class="fl-bar" title="{{this.current}} / {{this.max}}">
+                <div class="fl-bar-fill fl-fill-red" style="width: {{this.percentage}}%"></div>
+              </div>
+              {{/each}}
+            </div>
+            <button type="button" class="resource-control fl-step" data-resource="health-strips" data-action="increase" data-amount="1" title="Больше полосок (сейчас {{system.health.strips}})">+</button>
+          </div>
+
+          {{!-- Быстрое изменение здоровья --}}
+          <div class="fl-inset fl-hp-buttons">
+            <button type="button" class="resource-control" data-resource="health" data-action="increase" data-amount="5">+5</button>
+            <button type="button" class="resource-control" data-resource="health" data-action="increase" data-amount="1">+1</button>
+            <span class="fl-hp-gap"></span>
+            <button type="button" class="resource-control" data-resource="health" data-action="decrease" data-amount="1">-1</button>
+            <button type="button" class="resource-control" data-resource="health" data-action="decrease" data-amount="5">-5</button>
+          </div>
+
+          {{!-- Травмы: полоска из секций, клик по секции заполняет/очищает её --}}
+          <div class="fl-inset fl-label">{{{uiIcon "trauma"}}} Травмы:</div>
+          <div class="fl-inset fl-trauma" title="Травмы: {{system.health.trauma}}">
+            {{#each traumaCells}}
+            <div class="fl-trauma-cell{{#if this.filled}} filled{{/if}}" data-resource="trauma" data-index="{{this.index}}"></div>
+            {{/each}}
           </div>
         </div>
 
-        {{!-- Sanity --}}
-        <div class="resource">
-          <div class="resource-header">
-            <span>🧠 Разум</span>
-            <span>{{system.sanity.value}}</span>
+        {{!-- Sanity: отметка текущего рассудка. -/+ по бокам двигают отметку, кнопки ниже меняют пределы --}}
+        <div class="resource fl-card fl-sanity">
+          <div class="fl-title">{{{uiIcon "sanity"}}} Разум</div>
+
+          <div class="fl-row">
+            <button type="button" class="resource-control fl-step" data-resource="sanity" data-action="decrease" data-amount="1" title="Разум -1">-</button>
+            <div class="fl-sanity-bar" title="Разум: {{system.sanity.value}} (пределы: {{system.sanity.min}} … {{system.sanity.max}})">
+              <div class="fl-sanity-neg" style="width: {{sanityView.zeroPct}}%"><span>{{system.sanity.min}} {{{uiIcon "sanityNeg"}}}</span></div>
+              <div class="fl-sanity-pos"><span>{{{uiIcon "sanityPos"}}} {{system.sanity.max}}</span></div>
+              <div class="fl-sanity-marker" style="left: {{sanityView.markerPct}}%"></div>
+            </div>
+            <button type="button" class="resource-control fl-step" data-resource="sanity" data-action="increase" data-amount="1" title="Разум +1">+</button>
           </div>
 
-          <div class="resource-controls">
-            <button type="button" class="resource-control" data-resource="sanity" data-action="increase" data-amount="1">
-              +1
-            </button>
-            <button type="button" class="resource-control" data-resource="sanity" data-action="decrease" data-amount="1">
-              -1
-            </button>
-          </div>
-
-          <div style="margin-top: 5px;">
-            <div><strong>Грех:</strong> {{system.biography.sin}}</div>
-            <div><strong>Благодетель:</strong> {{system.biography.virtue}}</div>
+          {{!-- Левая колонка — нижний предел, правая — верхний --}}
+          <div class="fl-inset fl-limits">
+            <button type="button" class="resource-control" data-resource="sanity-min" data-action="decrease" data-amount="1" title="Нижний предел -1">-1</button>
+            <button type="button" class="resource-control" data-resource="sanity-max" data-action="decrease" data-amount="1" title="Верхний предел -1">-1</button>
+            <button type="button" class="resource-control" data-resource="sanity-min" data-action="increase" data-amount="1" title="Нижний предел +1">+1</button>
+            <button type="button" class="resource-control" data-resource="sanity-max" data-action="increase" data-amount="1" title="Верхний предел +1">+1</button>
           </div>
         </div>
 
-        {{!-- Light --}}
-        <div class="resource">
-          <div class="resource-header">
-            <span>💡 Свет</span>
-            <span>{{system.light.value}} / {{system.light.max}}</span>
+        {{!-- Light: идентично Рвению (перевёрнутая колонка), но жёлтый --}}
+        <div class="resource fl-card fl-cells-card fl-light">
+          <div class="fl-title">{{{uiIcon "light"}}} Свет</div>
+          <button type="button" class="resource-control fl-step" data-resource="light-max" data-action="increase" data-amount="1" title="Увеличить максимум света">+</button>
+          <div class="fl-cells" title="Свет: {{system.light.value}} / {{system.light.max}}">
+            {{#each lightCells}}
+            <div class="fl-cell {{this.state}}" data-resource="light" data-index="{{this.index}}"></div>
+            {{/each}}
           </div>
-
-          <div class="resource-bar">
-            <div class="bar-fill" style="width: {{divide (mult system.light.value 100) system.light.max}}%; background: #ffc107;"></div>
-            <div class="bar-text">{{system.light.value}} / {{system.light.max}}</div>
-          </div>
-
-          <div class="resource-controls">
-            <div style="margin-bottom: 5px;">
-              <span style="font-size: 11px; margin-right: 5px;">Максимум:</span>
-              <button type="button" class="resource-control" data-resource="light-max" data-action="decrease" data-amount="1" style="font-size: 10px; padding: 2px 5px;">-</button>
-              <button type="button" class="resource-control" data-resource="light-max" data-action="increase" data-amount="1" style="font-size: 10px; padding: 2px 5px;">+</button>
-            </div>
-            <button type="button" class="resource-control" data-resource="light" data-action="increase" data-amount="1">
-              +1
-            </button>
-            <button type="button" class="resource-control" data-resource="light" data-action="decrease" data-amount="1">
-              -1
-            </button>
-          </div>
+          <button type="button" class="resource-control fl-step" data-resource="light-max" data-action="decrease" data-amount="1" title="Уменьшить максимум света">-</button>
         </div>
 
-        {{!-- Zeal --}}
-        <div class="resource">
-          <div class="resource-header">
-            <span>{{{coinIcon "orange"}}} Рвение</span>
-            <span>{{system.zeal.value}} / {{system.zeal.max}}</span>
-          </div>
+        {{!-- Burnout: -/+ по бокам меняют лимит, кнопки ниже — само выгорание --}}
+        <div class="resource fl-card fl-burnout">
+          <div class="fl-title">{{{uiIcon "burnout"}}} Выгорание: {{system.burnout.value}}/{{system.burnout.max}}</div>
 
-          <div class="resource-controls">
-            <div style="margin-bottom: 5px;">
-              <span style="font-size: 11px; margin-right: 5px;">Лимит:</span>
-              <button type="button" class="resource-control" data-resource="zeal-max" data-action="decrease" data-amount="1" style="font-size: 10px; padding: 2px 5px;">-</button>
-              <button type="button" class="resource-control" data-resource="zeal-max" data-action="increase" data-amount="1" style="font-size: 10px; padding: 2px 5px;">+</button>
+          <div class="fl-row">
+            <button type="button" class="resource-control fl-step" data-resource="burnout-max" data-action="decrease" data-amount="1" title="Уменьшить лимит выгорания">-</button>
+            <div class="fl-bar" title="Выгорание: {{system.burnout.value}} / {{system.burnout.max}}. Чёрных монет: {{system.burnout.blackCoins}}">
+              <div class="fl-bar-fill fl-fill-gray" style="width: {{burnoutPercentage}}%"></div>
             </div>
-            <button type="button" class="resource-control" data-resource="zeal" data-action="increase" data-amount="1">
-              +1
-            </button>
-            <button type="button" class="resource-control" data-resource="zeal" data-action="remove" data-amount="1" title="Убрать 1 рвение без траты (лимит и «Использовано» не меняются)">
-              -1
-            </button>
-            <button type="button" class="resource-control" data-resource="zeal" data-action="decrease" data-amount="1" title="Потратить 1 рвение: уменьшает лимит">
-              Использовать
-            </button>
+            <button type="button" class="resource-control fl-step" data-resource="burnout-max" data-action="increase" data-amount="1" title="Увеличить лимит выгорания">+</button>
           </div>
 
-          <div style="margin-top: 5px; font-size: 11px;">
-            <em>Использовано: {{system.zeal.spent}}</em>
-          </div>
-        </div>
-
-        {{!-- Burnout --}}
-        <div class="resource">
-          <div class="resource-header">
-            <span>{{{coinIcon "black"}}} Выгорание</span>
-            <span>{{system.burnout.value}} / {{system.burnout.max}}</span>
+          <div class="fl-inset fl-pair">
+            <button type="button" class="resource-control" data-resource="burnout" data-action="decrease" data-amount="1" title="Убрать 1 выгорание">-1</button>
+            <button type="button" class="resource-control" data-resource="burnout" data-action="increase" data-amount="1" title="Добавить 1 выгорание">+1</button>
           </div>
 
-          <div class="resource-bar">
-            <div class="bar-fill" style="width: {{divide (mult system.burnout.value 100) system.burnout.max}}%; background: #9e9e9e;"></div>
-            <div class="bar-text">{{system.burnout.value}} / {{system.burnout.max}}</div>
-          </div>
-
-          <div class="resource-controls">
-            <div style="margin-bottom: 5px;">
-              <span style="font-size: 11px; margin-right: 5px;">Лимит:</span>
-              <button type="button" class="resource-control" data-resource="burnout-max" data-action="decrease" data-amount="1" style="font-size: 10px; padding: 2px 5px;">-</button>
-              <button type="button" class="resource-control" data-resource="burnout-max" data-action="increase" data-amount="1" style="font-size: 10px; padding: 2px 5px;">+</button>
-            </div>
-            <button type="button" class="resource-control" data-resource="burnout" data-action="increase" data-amount="1">
-              +1
-            </button>
-            <button type="button" class="resource-control" data-resource="burnout" data-action="decrease" data-amount="1">
-              -1
-            </button>
-          </div>
-
-          <div style="margin-top: 5px; font-size: 11px;">
-            <strong>Чёрные монеты:</strong> {{system.burnout.blackCoins}}
+          {{!-- Истощение (чёрные монеты): полоска из секций, клик по секции заполняет/очищает её --}}
+          <div class="fl-inset fl-label">{{{uiIcon "exhaustion"}}} Истощение:</div>
+          <div class="fl-inset fl-trauma fl-exhaustion" title="Истощение (чёрные монеты): {{system.exhaustion.value}}">
+            {{#each exhaustionCells}}
+            <div class="fl-trauma-cell{{#if this.filled}} filled{{/if}}" data-resource="exhaustion" data-index="{{this.index}}"></div>
+            {{/each}}
           </div>
         </div>
 
         {{!-- Statuses --}}
-        <div class="resource statuses-resource">
-          {{> "systems/fixers-losers/templates/parts/statuses.html"}}
+        <div class="fl-statuses">
+          <div class="resource statuses-resource">
+            {{> "systems/fixers-losers/templates/parts/statuses.html"}}
+          </div>
+        </div>
+
+        {{!-- Action Buttons --}}
+        <div class="fl-actions">
+          <button type="button" class="make-check success">
+            {{{uiIcon "dice"}}} Выполнить проверку
+          </button>
+          <button type="button" class="take-rest success">
+            {{{uiIcon "rest"}}} Отдых
+          </button>
         </div>
 
       </div>
 
-      {{!-- Action Buttons --}}
-      <div class="flex-row" style="margin-top: 15px;">
-        <button type="button" class="make-check success">
-          🎲 Выполнить проверку
-        </button>
-        <button type="button" class="take-rest success">
-          🛌 Отдых
-        </button>
-      </div>
 
       {{#if (eq system.health.value 0)}}
       <div style="margin-top: 10px;">
         <button type="button" class="reject-death danger">
-          ✨ Прикоснуться к свету (-4 разума)
+          {{{uiIcon "touchLight"}}} Прикоснуться к свету (-4 разума)
         </button>
       </div>
       {{/if}}
@@ -248,7 +215,7 @@
 
       <div class="fixers-losers .flex-row">
         <div class="form-group">
-          <label>Грех</label>
+          <label>Грех {{{sinIcon system.biography.sin}}}</label>
           <select name="system.biography.sin">
             <option value="">Выбрать...</option>
             {{#each config.sins}}
@@ -386,48 +353,7 @@
 
       <h3>Атаки ({{attacks.length}} / {{system.attacks.maxAttacks}})</h3>
 
-      {{#each attacks}}
-      <div class="attack-item item" data-item-id="{{this._id}}">
-        <div class="attack-header">
-          <div class="attack-name">{{this.name}}</div>
-          <div class="attack-cost">💡 {{this.system.calculatedCost}}</div>
-        </div>
-
-        <div class="attack-details">
-          <div><strong>Урон:</strong> {{this.system.damage}} {{this.system.damageIcon}}</div>
-          <div><strong>Тип:</strong> {{lookup ../config.damageTypes this.system.damageType}}</div>
-        </div>
-
-        <div class="attack-coins">
-          <strong>Монеты:</strong>
-          {{#each this.system.coins}}
-            {{#if this}}
-              {{#times this}}
-                <span class="coin-icon">{{{coinIcon @key}}}</span>
-              {{/times}}
-            {{/if}}
-          {{/each}}
-        </div>
-
-        {{#if this.system.description}}
-        <div style="margin-top: 5px; font-size: 11px; font-style: italic;">
-          {{this.system.description}}
-        </div>
-        {{/if}}
-
-        <div class="item-controls" style="margin-top: 10px;">
-          <button type="button" class="attack-roll">
-            ⚔️ Атаковать
-          </button>
-          <button type="button" class="item-edit">
-            <i class="fas fa-edit"></i> Редактировать
-          </button>
-          <button type="button" class="item-delete danger">
-            <i class="fas fa-trash"></i> Удалить
-          </button>
-        </div>
-      </div>
-      {{/each}}
+      {{> "systems/fixers-losers/templates/parts/attacks.html"}}
 
       {{#if (lt attacks.length system.attacks.maxAttacks)}}
       <button type="button" class="add-attack">
