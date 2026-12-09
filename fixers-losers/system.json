@@ -17,7 +17,8 @@
   ],
   "styles": [
     "styles/fixers-losers.css",
-    "styles/attacks.css"
+    "styles/attacks.css",
+    "styles/moon-theme.css"
   ],
   "languages": [
     {

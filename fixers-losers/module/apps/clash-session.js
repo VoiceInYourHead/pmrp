@@ -17,7 +17,7 @@ const DialogV1 = foundry.appv1?.api?.Dialog ?? globalThis.Dialog;
  * Снимок атаки, пригодный для передачи через сокет.
  * Не зависит от прав клиента на документ предмета.
  */
-function snapshotAttack(item) {
+export function snapshotAttack(item) {
   if (!item) return null;
 
   const system = item.system ?? {};
@@ -82,6 +82,9 @@ export class ClashSession {
    * Нажатие на кнопку столкновения в панели управления сценой.
    */
   static handleToolClick() {
+    // Идёт глобальное столкновение с листа: кнопка просто возвращает его окно
+    if (game.fixerslosers?.ClashBroadcast?.reopenIfActive()) return;
+
     if (game.user.isGM) {
       if (this.state?.phase === "active" && this.clash) {
         this.clash.render(true);

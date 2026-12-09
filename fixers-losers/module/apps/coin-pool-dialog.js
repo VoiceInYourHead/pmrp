@@ -97,12 +97,12 @@ export class CoinPoolDialog extends Application {
     const totalCoins = this._getTotalCoins();
     const colorConfig = CONFIG.FIXERSLOSERS.coinColors[color];
 
-    // Белая монета и некоторые другие игнорируют лимит
+    // Лимит не запрещает добавление, а только предупреждает о переполнении мешка
+    // Белая монета игнорирует лимит
     const ignoresLimit = ['white'].includes(color);
 
     if (totalCoins >= this.limit && !ignoresLimit) {
-      ui.notifications.warn(`Достигнут лимит монет (${this.limit})! Некоторые монеты могут игнорировать лимит.`);
-      return;
+      ui.notifications.warn(`Мешок переполнен! Лимит монет: ${this.limit}. Монета всё равно добавляется.`);
     }
 
     this.coinPool[color] = (this.coinPool[color] || 0) + 1;

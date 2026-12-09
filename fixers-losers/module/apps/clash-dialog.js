@@ -37,14 +37,33 @@ export class ClashDialog extends Application {
     this.shared = !!this.sessionId;
     this.opponentAttack = options.opponentAttack ?? null;
     this.playerUserId = options.playerUserId ?? null;
-    this.canControl = !this.shared || game.user.isGM;
-    this.canAddCoins = !this.shared || game.user.isGM || game.user.id === this.playerUserId;
-    this._suppressCloseBroadcast = false;
 
-    // Выбор оппонента и урон при поражении — только в локальном окне с листа (не в сетевом столкновении)
+    // Режим «глобально»: столкновение запущено с листа и показано всем участникам сессии.
+    // Его ведёт тот, кто нажал кнопку (controllerUserId), остальные видят окно в режиме просмотра.
+    this.broadcastId = options.broadcastId ?? null;
+    this.broadcast = !!this.broadcastId;
+    this.controllerUserId = options.controllerUserId ?? null;
+    this.controllerName = options.controllerName ?? "";
+
+    if (this.broadcast) {
+      this.canControl = game.user.id === this.controllerUserId;
+      this.canAddCoins = this.canControl;
+    } else {
+      this.canControl = !this.shared || game.user.isGM;
+      this.canAddCoins = !this.shared || game.user.isGM || game.user.id === this.playerUserId;
+    }
+    this._suppressCloseBroadcast = false;
+    this._closeNotified = false;
+
+    // Выбор оппонента и урон при поражении — только в окне с листа у того, кто его ведёт
+    // (не в сетевом столкновении мастера и не у наблюдателей)
     this.lossDamage = 0;
     this.opponentKey = null;
-    if (!this.shared) this._initOpponent();
+    if (!this.shared && this.canControl) this._initOpponent();
+
+    // Чья сторона атакующий: «player» (зелёные/оранжевые монеты) или «master» (красные/чёрные/жёлтые).
+    // Определяет, кто наносит урон при победе и кто получает урон при поражении.
+    this.attackerSide = options.attackerSide ?? this._detectAttackerSide();
 
     // Состояние столкновения
     this.coinPool = {
@@ -139,6 +158,9 @@ export class ClashDialog extends Application {
       canControl: this.canControl,
       canAddCoins: this.canAddCoins,
       isShared: this.shared,
+      isBroadcast: this.broadcast,
+      attackerSide: this.attackerSide,
+      controllerName: this.controllerName,
       showOpponentPicker: !this.shared && this.canControl,
       opponentOptions: this._getOpponentOptions(),
       lossDamage: this.lossDamage,
@@ -208,6 +230,37 @@ export class ClashDialog extends Application {
     this.opponentKey = option?.key ?? null;
     this.target = option?.actor ?? null;
     this.render(false);
+    this._broadcastState();
+  }
+
+  /**
+   * Сторона атакующего по умолчанию: НПС или атака только из красных/чёрных/жёлтых монет — это сторона мастера.
+   * В сетевом столкновении мастера атакует игрок, поэтому там всегда «player».
+   * @returns {"player"|"master"}
+   */
+  _detectAttackerSide() {
+    if (this.shared) return 'player';
+    if (this.actor?.type === 'npc') return 'master';
+
+    const coins = this.attack?.system?.coins ?? {};
+    const has = (colors) => colors.some((color) => (Number(coins[color]) || 0) > 0);
+    if (has(['red', 'black', 'yellow']) && !has(['green', 'orange'])) return 'master';
+
+    return 'player';
+  }
+
+  /**
+   * Участник на стороне «игрока» (зелёные/оранжевые монеты): его рвение и выгорание
+   * затрагивают оранжевые монеты. Если атакует мастер, это оппонент (цель).
+   */
+  _getPlayerSideActor() {
+    const actor = this.attackerSide === 'master' ? this.target : this.actor;
+    return typeof actor?.update === 'function' ? actor : null;
+  }
+
+  _onAttackerSideChange(event) {
+    this.attackerSide = event.currentTarget.value === 'master' ? 'master' : 'player';
+    this.render(false);
   }
 
   _onLossDamageChange(event) {
@@ -231,6 +284,7 @@ export class ClashDialog extends Application {
 
       if (!this.shared) {
         html.find('.clash-opponent').change(this._onOpponentChange.bind(this));
+        html.find('.clash-attacker-side').change(this._onAttackerSideChange.bind(this));
         html.find('.clash-loss-damage').change(this._onLossDamageChange.bind(this));
       }
     } else {
@@ -256,6 +310,12 @@ export class ClashDialog extends Application {
     const reason = await this._promptForReason(`Добавление ${coinConfig.label} монеты`);
     if (!reason) return;
 
+    // Лимит мешка не запрещает добавление, а только предупреждает о переполнении
+    const ignoresLimit = ['white', 'blue', 'lightblue'].includes(color);
+    if (!ignoresLimit && this._getTotalCoins() >= this.limit) {
+      ui.notifications.warn(`Мешок переполнен! Лимит монет: ${this.limit}. Монета всё равно добавляется.`);
+    }
+
     // В общем режиме игрок только просит мастера добавить монету.
     if (this.shared && !game.user.isGM) {
       const sent = emitSocketMessage("clash:action", {
@@ -277,20 +337,13 @@ export class ClashDialog extends Application {
   async _applyAddCoin(color, reason) {
     if (!color || !CONFIG.FIXERSLOSERS.coinColors[color]) return;
 
-    const totalCoins = this._getTotalCoins();
-    const ignoresLimit = ['white', 'blue', 'lightblue'].includes(color);
-
-    if (totalCoins >= this.limit && !ignoresLimit) {
-      ui.notifications.warn(`Достигнут лимит монет (${this.limit})!`);
-      return;
-    }
-
     // Оранжевая монета подкреплена рвением: нельзя держать в мешке больше оранжевых монет,
     // чем у персонажа рвения. Само рвение тратится не здесь, а когда монета вытянута
     // или разбита, а выгорание начисляется по итогам столкновения.
     if (color === 'orange') {
-      if (this.actor?.type === 'character') {
-        const zealAvailable = Number(this.actor.system.zeal?.value) || 0;
+      const zealActor = this._getPlayerSideActor();
+      if (zealActor?.type === 'character') {
+        const zealAvailable = Number(zealActor.system.zeal?.value) || 0;
         if ((this.coinPool.orange || 0) >= zealAvailable) {
           ui.notifications.warn("Недостаточно рвения для ещё одной оранжевой монеты!");
           return;
@@ -461,10 +514,12 @@ export class ClashDialog extends Application {
     // Рвение: оранжевая монета, вытянутая или разбитая в этом раунде, стоит 1 рвения
     // и снижает лимит рвения на столько же. Такая монета может быть только одна
     // (вытянутая или разбитая противником), поэтому ничего не считается дважды.
-    const zealToLose = this.actor?.type === 'character'
+    const zealActor = this._getPlayerSideActor();
+    const zealToLose = zealActor?.type === 'character'
       ? (drawnCoin === 'orange' ? 1 : 0) + (removedCoin?.color === 'orange' ? 1 : 0)
       : 0;
     this.zealLost += zealToLose;
+    if (zealToLose > 0) this._zealActor = zealActor;
 
     // Записываем раунд
     const roundData = {
@@ -515,7 +570,7 @@ export class ClashDialog extends Application {
 
     // Расход рвения применяем в самом конце, после того как состояние раунда уже записано и разослано
     if (zealToLose > 0) {
-      await this.actor.breakZealCoin(zealToLose);
+      await zealActor.breakZealCoin(zealToLose);
     }
   }
 
@@ -558,9 +613,11 @@ export class ClashDialog extends Application {
     if (!this.canControl) return;
 
     // Сброс отменяет столкновение: возвращаем рвение, потерянное на оранжевых монетах
-    if (this.zealLost > 0 && typeof this.actor?.restoreZealCoin === 'function') {
-      await this.actor.restoreZealCoin(this.zealLost);
+    const zealActor = this._zealActor ?? this._getPlayerSideActor();
+    if (this.zealLost > 0 && typeof zealActor?.restoreZealCoin === 'function') {
+      await zealActor.restoreZealCoin(this.zealLost);
     }
+    this._zealActor = null;
     this.zealLost = 0;
     this.orangeParticipated = 0;
 
@@ -721,7 +778,7 @@ export class ClashDialog extends Application {
     }
 
     // Итоги по оранжевым монетам: потерянное рвение и начисленное выгорание
-    if (this.actor?.type === 'character' && this.rounds.length > 0
+    if (this._getPlayerSideActor()?.type === 'character' && this.rounds.length > 0
         && (this.zealLost > 0 || this.orangeParticipated > 0)) {
       html += `<div class="orange-summary">`;
       html += `<h4>${coinImg('orange')} Рвение и выгорание:</h4>`;
@@ -750,8 +807,9 @@ export class ClashDialog extends Application {
 
     // Выгорание: 1 за каждую оранжевую монету, участвовавшую в столкновении,
     // независимо от того, осталась ли монета в мешке или нет.
-    if (this.orangeParticipated > 0 && this.actor?.type === 'character') {
-      await this.actor.addBurnout(
+    const burnoutActor = this._getPlayerSideActor();
+    if (this.orangeParticipated > 0 && burnoutActor?.type === 'character') {
+      await burnoutActor.addBurnout(
         this.orangeParticipated,
         `Оранжевые монеты в столкновении: ${this.orangeParticipated}`
       );
@@ -771,17 +829,16 @@ export class ClashDialog extends Application {
       winner = 'master';
     }
 
-    // Расчёт урона
-    if (winner === 'player' && this.attack) {
+    // Расчёт урона: победа стороны атакующего бьёт цель, победа противника — атакующего
+    if (winner && winner === this.attackerSide && this.attack) {
       let damage = this.attack.system.damage;
 
-      // TODO: Применить урон цели (если есть)
       if (this.target) {
-        await this.target.takeDamage(damage, this.attack.name);
+        await this._dealDamage(this.target, damage, this.attack.name);
       }
 
-      ui.notifications.info(`Игрок побеждает! Урон: ${damage}`);
-    } else if (winner === 'master') {
+      ui.notifications.info(`Атакующий побеждает! Урон: ${damage}`);
+    } else if (winner && winner !== this.attackerSide) {
       // Поражение атакующего: он получает урон, указанный в окне столкновения
       const lossDamage = this._getLossDamage();
       if (lossDamage > 0 && typeof this.actor?.takeDamage === 'function') {
@@ -792,9 +849,8 @@ export class ClashDialog extends Application {
       }
     } else if (playerCoinsLeft === 0 && masterCoinsLeft === 0) {
       // Ничья: монет в пуле не осталось, все участники получают 2 урона
-      const participants = [this.actor, this.target].filter((p) => typeof p?.takeDamage === 'function');
-      for (const participant of participants) {
-        await participant.takeDamage(2, "Ничья в столкновении");
+      for (const participant of [this.actor, this.target]) {
+        await this._dealDamage(participant, 2, "Ничья в столкновении");
       }
 
       ui.notifications.info("Ничья! Все участники получают 2 урона.");
@@ -812,6 +868,17 @@ export class ClashDialog extends Application {
    * Синхронизация состояния между клиентами.
    */
   _broadcastState() {
+    // Глобальное столкновение с листа: состояние рассылает тот, кто его ведёт
+    if (this.broadcast) {
+      if (!this.canControl) return;
+      game.fixerslosers?.ClashBroadcast?.noteLocalState(this);
+      emitSocketMessage("bcast:state", {
+        id: this.broadcastId,
+        state: this._serializeState()
+      });
+      return;
+    }
+
     if (!this.shared || !game.user.isGM) return;
 
     emitSocketMessage("clash:state", {
@@ -826,7 +893,9 @@ export class ClashDialog extends Application {
       history: foundry.utils.deepClone(this.history),
       rounds: foundry.utils.deepClone(this.rounds),
       currentRound: this.currentRound,
-      clashComplete: this.clashComplete
+      clashComplete: this.clashComplete,
+      targetUuid: this.target?.uuid ?? null,
+      targetName: this.target?.name ?? ""
     };
   }
 
@@ -839,6 +908,11 @@ export class ClashDialog extends Application {
     this.currentRound = Number(state.currentRound) || 0;
     this.clashComplete = !!state.clashComplete;
 
+    // Наблюдатель глобального столкновения видит оппонента только по имени
+    if (this.broadcast && !this.canControl && "targetName" in state) {
+      this.target = state.targetName ? { name: state.targetName } : null;
+    }
+
     if (this.rendered) this.render(false);
   }
 
@@ -848,7 +922,30 @@ export class ClashDialog extends Application {
       game.fixerslosers?.ClashSession?.cancelClash?.(this.sessionId);
     }
 
+    // Глобальное столкновение: если закрыл ведущий, окна остальных закрываются тоже
+    if (this.broadcast && !this._closeNotified) {
+      this._closeNotified = true;
+      game.fixerslosers?.ClashBroadcast?.onDialogClosed(this);
+    }
+
     return super.close(options);
+  }
+
+  /**
+   * Нанести урон участнику столкновения. Если у текущего пользователя нет прав изменить его здоровье
+   * (например, игрок против НПС в глобальном столкновении), урон применяет активный мастер.
+   */
+  async _dealDamage(actor, amount, reason) {
+    if (!actor || !(amount > 0)) return;
+
+    if (typeof actor.takeDamage === 'function' && (actor.isOwner || !this.broadcast)) {
+      await actor.takeDamage(amount, reason);
+      return;
+    }
+
+    if (this.broadcast && actor.uuid) {
+      game.fixerslosers?.ClashBroadcast?.requestDamage(this, actor, amount, reason);
+    }
   }
 
   /**

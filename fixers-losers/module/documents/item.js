@@ -367,8 +367,18 @@ export class FixersLosersItem extends Item {
       return;
     }
 
-    const ClashDialog = game.fixerslosers.ClashDialog;
-    console.log("Opening ClashDialog...");
-    new ClashDialog(actor, this, targetActor).render(true);
+    const { ClashDialog, ClashBroadcast } = game.fixerslosers;
+
+    // Спрашиваем, открыть окно глобально (для всех участников сессии) или локально (только для себя)
+    const mode = ClashBroadcast ? await ClashBroadcast.chooseMode() : "local";
+    if (!mode) return;
+
+    if (mode === "global") {
+      console.log("Opening ClashDialog globally...");
+      ClashBroadcast.start(actor, this, targetActor);
+    } else {
+      console.log("Opening ClashDialog locally...");
+      new ClashDialog(actor, this, targetActor).render(true);
+    }
   }
 }

@@ -13,7 +13,7 @@
     <p><strong>Персонаж:</strong> {{actor.name}}</p>
 
     {{!-- Current Pool Status --}}
-    <div style="background: #0a0a0e; padding: 15px; border-radius: 5px; margin-bottom: 15px;">
+    <div class="fl-panel">
       <h3 style="margin-top: 0;">{{{uiIcon "box"}}} Текущий состав мешка</h3>
       <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
         <div><strong>Всего:</strong> {{totalCoins}} / {{limit}}</div>
@@ -22,7 +22,7 @@
       </div>
 
       {{#if overLimit}}
-      <div style="background: #ffebee; padding: 10px; border-radius: 3px; color: #c62828;">
+      <div class="fl-alert fl-alert-danger">
         {{{uiIcon "warning"}}} Превышен лимит монет!
       </div>
       {{/if}}
@@ -79,7 +79,7 @@
 
     {{!-- Draw Results --}}
     {{#if drawResults}}
-    <div style="background: #0a0a0e; padding: 15px; border-radius: 5px; margin-top: 15px;">
+    <div class="fl-panel" style="margin-top: 15px;">
       <h4 style="margin-top: 0;">{{{uiIcon "dice"}}} Результаты вытягивания</h4>
       {{#each drawResults}}
       <div style="padding: 5px 0; border-bottom: 1px solid #ddd;">
@@ -114,7 +114,7 @@
       </button>
     </div>
 
-    <div style="margin-top: 15px; font-size: 11px; color: #666;">
+    <div class="fl-hint">
       <p><strong>Подсказка:</strong> При добавлении монеты обязательно укажите причину - это поможет вам и мастеру понять, откуда взялся каждый бонус.</p>
     </div>
 

@@ -4,7 +4,7 @@
 
     <h2 style="margin-top: 0;">{{{uiIcon "clash"}}} Столкновение</h2>
 
-    <div style="background: #0a0a0e; padding: 10px; border-radius: 5px; margin-bottom: 15px;">
+    <div class="fl-panel">
       <p style="margin: 0;"><strong>Атакующий:</strong> {{actor.name}}</p>
       {{#if attack}}
       <p style="margin: 5px 0 0 0;"><strong>Атака{{#if opponentAttack}} игрока{{/if}}:</strong> {{attack.name}} ({{attack.system.damage}} урона, {{{uiIcon "light"}}}{{attack.system.calculatedCost}})</p>
@@ -19,7 +19,7 @@
 
     {{!-- Опциональный выбор оппонента и урон при поражении (только для окна, открытого с листа) --}}
     {{#if showOpponentPicker}}
-    <div style="background: #0a0a0e; padding: 10px; border-radius: 5px; margin-bottom: 15px; display: flex; gap: 12px; align-items: flex-end;">
+    <div class="fl-panel" style="display: flex; gap: 12px; align-items: flex-end;">
       <div class="form-group" style="flex: 1 1 0; min-width: 0; margin-bottom: 0;">
         <label>Оппонент (необязательно)</label>
         <select class="clash-opponent">
@@ -27,6 +27,14 @@
           {{#each opponentOptions}}
           <option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>
           {{/each}}
+        </select>
+      </div>
+
+      <div class="form-group" style="flex: 0 0 150px; margin-bottom: 0;">
+        <label title="Чьи монеты у атакующего: от этого зависит, кто получит урон, если выиграет зелёная или красная сторона">Сторона атакующего</label>
+        <select class="clash-attacker-side">
+          <option value="player" {{#if (eq attackerSide "player")}}selected{{/if}}>Игрок (зелёные)</option>
+          <option value="master" {{#if (eq attackerSide "master")}}selected{{/if}}>Мастер (красные)</option>
         </select>
       </div>
 
@@ -39,13 +47,19 @@
 
     {{#unless canControl}}
     <div class="clash-spectator-note">
-      {{{uiIcon "history"}}} Столкновение ведёт мастер. Вы видите результат каждого раунда в реальном времени.
+      {{{uiIcon "history"}}} {{#if controllerName}}Столкновение ведёт {{controllerName}}.{{else}}Столкновение ведёт мастер.{{/if}} Вы видите результат каждого раунда в реальном времени.
       {{#if canAddCoins}}Можете добавлять и убирать свои монеты.{{/if}}
     </div>
     {{/unless}}
 
+    {{#if isBroadcast}}{{#if canControl}}
+    <div class="clash-spectator-note">
+      {{{uiIcon "history"}}} Окно открыто для всех участников сессии: они видят столкновение в реальном времени. Закрытие окна закроет его у всех.
+    </div>
+    {{/if}}{{/if}}
+
     {{!-- Current Pool Status --}}
-    <div style="background: #0a0a0e; padding: 15px; border-radius: 5px; margin-bottom: 15px;">
+    <div class="fl-panel">
       <h3 style="margin-top: 0;">{{{uiIcon "box"}}} Состав мешка</h3>
       <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
         <div><strong>Всего:</strong> {{totalCoins}} / {{limit}}</div>
@@ -54,13 +68,13 @@
       </div>
 
       {{#if overLimit}}
-      <div style="background: #ffebee; padding: 10px; border-radius: 3px; color: #c62828;">
+      <div class="fl-alert fl-alert-danger">
         {{{uiIcon "warning"}}} Превышен лимит монет!
       </div>
       {{/if}}
 
       {{#if clashComplete}}
-      <div style="background: #c8e6c9; padding: 10px; border-radius: 3px; color: #2e7d32; margin-top: 10px;">
+      <div class="fl-alert fl-alert-success">
         {{{uiIcon "starlight"}}} Столкновение завершено!
       </div>
       {{/if}}
@@ -194,7 +208,7 @@
     </div>
     {{/if}}
 
-    <div style="margin-top: 15px; font-size: 11px; color: #666;">
+    <div class="fl-hint">
       <p><strong>Механика столкновения:</strong></p>
       <ul style="margin: 5px 0; padding-left: 20px;">
         <li>Каждый раунд вытягивается одна монета</li>

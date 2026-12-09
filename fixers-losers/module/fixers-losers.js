@@ -12,6 +12,7 @@ import { FixersLosersItemSheet } from "./sheets/item-sheet.js";
 import { CoinPoolDialog } from "./apps/coin-pool-dialog.js";
 import { ClashDialog } from "./apps/clash-dialog.js";
 import { ClashSession } from "./apps/clash-session.js";
+import { ClashBroadcast } from "./apps/clash-broadcast.js";
 import { registerFloatingTextHooks, bindFloatingTextSocket, announce, announceUse } from "./floating-text.js";
 import { registerTokenHudHooks } from "./token-hud.js";
 import { migrateLegacyStatuses } from "./migration.js";
@@ -170,6 +171,7 @@ Hooks.once('init', async function() {
     CoinPoolDialog,
     ClashDialog,
     ClashSession,
+    ClashBroadcast,
     config: CONFIG.FIXERSLOSERS
   };
 
@@ -275,6 +277,7 @@ Hooks.on("getSceneControlButtons", (controls) => {
 
 Hooks.once('ready', async function() {
   ClashSession.initialize();
+  ClashBroadcast.initialize();
   bindFloatingTextSocket();
 
   // Перенос старых статусов (массива в листе) в предметы

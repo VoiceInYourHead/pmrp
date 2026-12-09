@@ -1,0 +1,783 @@
+/* ==========================================
+   MOON THEME — оформление в духе вики Project Moon / Limbus Company
+   Подключается ПОСЛЕДНИМ и только переопределяет внешний вид
+   (цвета, рамки, фоны, заголовки). Разметку листов не меняет.
+
+   Основные элементы стиля:
+   - тёплый чёрно-коричневый фон окон с двойной рамкой (чёрная + тонкая янтарная);
+   - заголовки-плашки: янтарный градиент, косой правый край с диагональной штриховкой,
+     жирный белый текст с чёрной обводкой;
+   - коричневый вариант плашки для подзаголовков и неактивных вкладок;
+   - красные уведомления с затемнёнными краями и жёлто-оранжевым текстом.
+   ========================================== */
+
+/* === Палитра (переопределяет переменные из fixers-losers.css) === */
+:root {
+  --pm-surface-deepest: #0b0907;
+  --pm-surface-deep: #14110d;
+  --pm-surface-mid: #1d1812;
+  --pm-surface-elevated: #28211a;
+  --pm-surface-highest: #342b21;
+
+  --pm-gold: #e0a030;
+  --pm-gold-bright: #ffc94d;
+  --pm-gold-dark: #a8701a;
+
+  --pm-text-primary: #ece6dc;
+  --pm-text-secondary: #bfb5a4;
+  --pm-text-tertiary: #8c8272;
+  --pm-border: #3b3226;
+  --pm-border-bright: #6b5a3f;
+
+  /* Плашки */
+  --moon-amber-1: #f6b13a;
+  --moon-amber-2: #d8861a;
+  --moon-amber-3: #a85f0c;
+  --moon-amber-stripe: #6b3d06;
+
+  --moon-brown-1: #a8744a;
+  --moon-brown-2: #7b4f2d;
+  --moon-brown-3: #5e3a20;
+  --moon-brown-stripe: #3d2412;
+
+  --moon-red-1: #d33a2c;
+  --moon-red-2: #a31717;
+  --moon-red-3: #6d0f10;
+
+  --moon-outline:
+    -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000,
+    -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000,
+    0 2px 0 #000, 0 0 6px rgba(0, 0, 0, 0.85);
+  --moon-outline-thin:
+    -1px -1px 0 #000, 1px -1px 0 #000,
+    -1px 1px 0 #000, 1px 1px 0 #000,
+    0 0 4px rgba(0, 0, 0, 0.8);
+}
+
+/* === Окна: рамка, заголовок === */
+.fixers-losers.window-app,
+.fixers-losers.application {
+  background: var(--pm-surface-deepest);
+  border: 2px solid #000;
+  border-radius: 0;
+  box-shadow: 0 0 0 1px rgba(224, 160, 48, 0.45), 0 10px 36px rgba(0, 0, 0, 0.8);
+}
+
+.fixers-losers .window-header {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #2c2218 0%, #17120d 100%);
+  border-bottom: 2px solid #000;
+  box-shadow: inset 0 -3px 0 var(--moon-amber-3), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+/* Штриховка на правом краю заголовка окна */
+.fixers-losers .window-header::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 110px;
+  background: repeating-linear-gradient(115deg, rgba(224, 160, 48, 0.28) 0 6px, transparent 6px 12px);
+  clip-path: polygon(18px 0, 100% 0, 100% 100%, 0 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.fixers-losers .window-header > * {
+  position: relative;
+  z-index: 1;
+}
+
+.fixers-losers .window-header .window-title,
+.fixers-losers .window-header h4 {
+  color: #fff;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  text-shadow: var(--moon-outline-thin);
+}
+
+.fixers-losers .window-header a,
+.fixers-losers .window-header button {
+  color: var(--pm-gold-bright);
+  text-shadow: var(--moon-outline-thin);
+}
+
+.fixers-losers .window-header a:hover {
+  color: #fff;
+}
+
+/* === Заголовки-плашки (янтарные) ===
+   Левый край прямой, правый — косой, справа блок диагональной штриховки */
+.fixers-losers h2,
+.fixers-losers h3,
+.fixers-losers .fl-title,
+.fixers-losers .statuses-title,
+.fixers-losers-chat h3,
+.clash-lobby .clash-lobby-header h2,
+.clash-lobby .clash-lobby-section h3 {
+  --b1: var(--moon-amber-1);
+  --b2: var(--moon-amber-2);
+  --b3: var(--moon-amber-3);
+  --bs: var(--moon-amber-stripe);
+
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  margin: 0 0 10px 0;
+  padding: 5px 70px 5px 12px;
+  border: 0;
+  border-bottom: 2px solid #000;
+  background: linear-gradient(180deg, var(--b1) 0%, var(--b2) 55%, var(--b3) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 -2px 0 rgba(0, 0, 0, 0.35);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  color: #fff;
+  font-family: "Signika", "Roboto Condensed", sans-serif;
+  font-weight: 800;
+  text-transform: none;
+  letter-spacing: 0.3px;
+  text-align: left;
+  text-shadow: var(--moon-outline);
+}
+
+.fixers-losers h2,
+.clash-lobby .clash-lobby-header h2 {
+  font-size: 18px;
+}
+
+.fixers-losers h3,
+.fixers-losers .fl-title,
+.fixers-losers .statuses-title,
+.fixers-losers-chat h3,
+.clash-lobby .clash-lobby-section h3 {
+  font-size: 14px;
+}
+
+.fixers-losers .fl-title,
+.fixers-losers .statuses-title {
+  font-size: 13px;
+}
+
+.fixers-losers h2::after,
+.fixers-losers h3::after,
+.fixers-losers .fl-title::after,
+.fixers-losers .statuses-title::after,
+.fixers-losers-chat h3::after,
+.clash-lobby .clash-lobby-header h2::after,
+.clash-lobby .clash-lobby-section h3::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 56px;
+  background: repeating-linear-gradient(115deg, var(--bs) 0 5px, transparent 5px 11px);
+  opacity: 0.55;
+  clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%);
+  pointer-events: none;
+}
+
+.clash-lobby .clash-lobby-header h2 {
+  flex: 1 1 auto;
+}
+
+/* Узкие колонки Рвения/Света: компактная плашка без штриховки */
+.fixers-losers .fl-cells-card .fl-title {
+  padding: 4px 4px;
+  text-align: center;
+  clip-path: none;
+  font-size: 12px;
+}
+
+.fixers-losers .fl-cells-card .fl-title::after {
+  display: none;
+}
+
+/* Иконки внутри плашек читаются на янтарном фоне */
+.fixers-losers h2 img.ui-icon,
+.fixers-losers h3 img.ui-icon,
+.fixers-losers .fl-title img.ui-icon,
+.fixers-losers-chat h3 img.ui-icon {
+  filter: drop-shadow(0 0 2px #000) drop-shadow(0 1px 1px #000);
+}
+
+/* === Подзаголовки-плашки (коричневые) === */
+.fixers-losers h4,
+.fixers-losers h5,
+.fixers-losers .fl-label,
+.fixers-losers .resource-header,
+.fixers-losers-chat h4,
+.fixers-losers-chat .round h5 {
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  margin: 0 0 8px 0;
+  padding: 3px 40px 3px 10px;
+  border: 0;
+  border-bottom: 2px solid #000;
+  background: linear-gradient(180deg, var(--moon-brown-1) 0%, var(--moon-brown-2) 55%, var(--moon-brown-3) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), inset 0 -2px 0 rgba(0, 0, 0, 0.3);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: none;
+  letter-spacing: 0.3px;
+  text-shadow: var(--moon-outline-thin);
+}
+
+.fixers-losers h4::after,
+.fixers-losers h5::after,
+.fixers-losers .fl-label::after,
+.fixers-losers .resource-header::after,
+.fixers-losers-chat h4::after,
+.fixers-losers-chat .round h5::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 30px;
+  background: repeating-linear-gradient(115deg, var(--moon-brown-stripe) 0 4px, transparent 4px 9px);
+  opacity: 0.6;
+  clip-path: polygon(9px 0, 100% 0, 100% 100%, 0 100%);
+  pointer-events: none;
+}
+
+.fixers-losers .resource-header {
+  justify-content: flex-start;
+  gap: 6px;
+}
+
+/* Метки «Травмы:» / «Истощение:» — в ширину полоски */
+.fixers-losers .fl-label {
+  display: block;
+  margin-top: 12px;
+}
+
+/* === Подписи полей === */
+.fixers-losers .form-group label,
+.fixers-losers label {
+  color: var(--pm-gold-bright);
+  font-weight: 800;
+  text-shadow: var(--moon-outline-thin);
+}
+
+/* === Рамки панелей: чёрный контур + тонкая янтарная линия внутри === */
+.fixers-losers .resource,
+.fixers-losers .coin-pool,
+.fixers-losers .coin-history,
+.fixers-losers .coin-bag,
+.fixers-losers .round,
+.fixers-losers .attack-item,
+.fixers-losers .status-item,
+.fixers-losers .fl-panel,
+.fixers-losers .items-list .item,
+.fixers-losers .clash-rounds .round,
+.clash-lobby .clash-side,
+.clash-lobby .clash-lobby-section {
+  background: var(--pm-surface-mid);
+  border: 2px solid #000;
+  outline: 1px solid rgba(224, 160, 48, 0.32);
+  outline-offset: -5px;
+  border-radius: 0;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+
+.fixers-losers .resource {
+  border-left: 5px solid var(--moon-amber-2);
+}
+
+.fixers-losers .resource::before {
+  width: 18px;
+  height: 18px;
+  background: var(--moon-amber-2);
+  opacity: 0.85;
+}
+
+.fixers-losers .coin-pool::before {
+  height: 4px;
+  background: repeating-linear-gradient(115deg, var(--moon-amber-2) 0 6px, #000 6px 12px);
+}
+
+.fixers-losers .fl-panel {
+  margin-bottom: 15px;
+  padding: 12px;
+}
+
+.fixers-losers .round {
+  border-left: 5px solid #2e7bd0;
+}
+
+.fixers-losers .attack-item {
+  border-left: 5px solid var(--moon-red-2);
+}
+
+.fixers-losers .coin-row {
+  background: var(--pm-surface-elevated);
+  border: 2px solid #000;
+  border-left: 4px solid var(--pm-border-bright);
+  outline: none;
+}
+
+.fixers-losers .coin-row:hover {
+  border-left-color: var(--moon-amber-1);
+  background: var(--pm-surface-highest);
+}
+
+.fixers-losers .coin-label {
+  color: #fff;
+  text-shadow: var(--moon-outline-thin);
+}
+
+.fixers-losers .coin-count {
+  text-shadow: var(--moon-outline-thin);
+}
+
+/* Блоки с жёстко заданным в шаблонах тёмным фоном (инлайн-стили) */
+.fixers-losers div[style*="background: #0a0a0e"],
+.fixers-losers div[style*="background: #1a1a28"] {
+  background: var(--pm-surface-deep) !important;
+  border: 2px solid #000 !important;
+  outline: 1px solid rgba(224, 160, 48, 0.28);
+  outline-offset: -5px;
+  border-radius: 0 !important;
+}
+
+.fixers-losers .items-list .equipment-item {
+  background: var(--pm-surface-mid) !important;
+  border: 2px solid #000 !important;
+  border-radius: 0 !important;
+}
+
+.fixers-losers [style*="color: #666"],
+.fixers-losers .fl-hint {
+  color: var(--pm-text-tertiary) !important;
+}
+
+.fixers-losers .fl-hint {
+  margin-top: 15px;
+  font-size: 11px;
+}
+
+.fixers-losers [style*="border-bottom: 1px solid #ddd"] {
+  border-bottom-color: var(--pm-border) !important;
+}
+
+/* === Уведомления (красная плашка с затемнёнными краями) === */
+.fixers-losers .fl-alert,
+.fixers-losers .clash-spectator-note,
+.clash-lobby .clash-lobby-warning {
+  position: relative;
+  box-sizing: border-box;
+  margin: 10px 0;
+  padding: 8px 24px;
+  border: 0;
+  border-top: 1px solid rgba(255, 120, 90, 0.35);
+  border-bottom: 2px solid #000;
+  border-radius: 0;
+  background: linear-gradient(90deg,
+    #000 0%, var(--moon-red-3) 10%, var(--moon-red-2) 50%, var(--moon-red-3) 90%, #000 100%);
+  box-shadow: 0 0 14px rgba(163, 23, 23, 0.45);
+  color: #ffb61e;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+  text-shadow: var(--moon-outline-thin);
+}
+
+.fixers-losers .fl-alert img.ui-icon,
+.fixers-losers .clash-spectator-note img.ui-icon {
+  vertical-align: -3px;
+}
+
+/* Зелёный вариант («Столкновение завершено!») */
+.fixers-losers .fl-alert.fl-alert-success {
+  background: linear-gradient(90deg, #000 0%, #123d1a 10%, #1d6b2b 50%, #123d1a 90%, #000 100%);
+  border-top-color: rgba(120, 255, 140, 0.3);
+  box-shadow: 0 0 14px rgba(46, 125, 50, 0.45);
+  color: #c9f7c6;
+}
+
+.clash-lobby .clash-lobby-success {
+  color: #c9f7c6;
+  font-weight: 800;
+  text-shadow: var(--moon-outline-thin);
+}
+
+/* === Вкладки: активная — янтарная плашка, остальные — коричневые === */
+.fixers-losers .sheet-tabs {
+  gap: 4px;
+  padding: 6px 8px 0;
+  background: var(--pm-surface-deep);
+  border-top: 2px solid #000;
+  border-bottom: 3px solid var(--moon-amber-2);
+}
+
+.fixers-losers .sheet-tabs .item {
+  padding: 0 26px 0 16px;
+  line-height: 34px;
+  border: 0;
+  border-bottom: 0;
+  background: linear-gradient(180deg, var(--moon-brown-1) 0%, var(--moon-brown-2) 55%, var(--moon-brown-3) 100%);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-shadow: var(--moon-outline-thin);
+}
+
+.fixers-losers .sheet-tabs .item:hover {
+  background: linear-gradient(180deg, #c08a58 0%, #96653b 55%, #744a29 100%);
+  color: #fff;
+}
+
+.fixers-losers .sheet-tabs .item.active {
+  background: linear-gradient(180deg, var(--moon-amber-1) 0%, var(--moon-amber-2) 55%, var(--moon-amber-3) 100%);
+  border-bottom: 0;
+  color: #fff;
+  text-shadow: var(--moon-outline);
+}
+
+/* === Шапка листа === */
+.fixers-losers.sheet header.sheet-header {
+  border-bottom: 0;
+  padding-bottom: 20px;
+  background: linear-gradient(135deg, #17120d 0%, #261d14 100%);
+}
+
+/* Полоса «hazard»-штриховки вдоль нижнего края шапки */
+.fixers-losers.sheet header.sheet-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 7px;
+  background: repeating-linear-gradient(115deg, var(--moon-amber-2) 0 9px, #000 9px 18px);
+  border-top: 2px solid #000;
+}
+
+.fixers-losers.sheet header.sheet-header img.profile-img {
+  border: 3px solid var(--moon-amber-2);
+  box-shadow: 0 0 0 2px #000, 0 0 12px rgba(224, 160, 48, 0.35);
+}
+
+.fixers-losers.sheet header.sheet-header h1.charname input {
+  color: #fff;
+  border-bottom: 3px solid var(--moon-amber-2);
+  text-shadow: var(--moon-outline);
+}
+
+/* === Кнопки: коричневые (обычные), янтарные (основные), красные (опасные) === */
+.fixers-losers button {
+  background: linear-gradient(180deg, var(--moon-brown-1) 0%, var(--moon-brown-2) 55%, var(--moon-brown-3) 100%);
+  border: 2px solid #000;
+  border-radius: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -2px 0 rgba(0, 0, 0, 0.3);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%);
+  color: #fff;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-shadow: var(--moon-outline-thin);
+}
+
+.fixers-losers button:hover {
+  background: linear-gradient(180deg, #c08a58 0%, #96653b 55%, #744a29 100%);
+  border-color: #000;
+  box-shadow: inset 0 0 0 2px var(--moon-amber-1), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  transform: none;
+}
+
+.fixers-losers button.success,
+.clash-lobby .clash-start {
+  background: linear-gradient(180deg, var(--moon-amber-1) 0%, var(--moon-amber-2) 55%, var(--moon-amber-3) 100%);
+  border: 2px solid #000;
+  color: #fff;
+}
+
+.fixers-losers button.success:hover,
+.clash-lobby .clash-start:hover {
+  background: linear-gradient(180deg, #ffc65c 0%, #eb9b2b 55%, #b96d10 100%);
+  border-color: #000;
+  box-shadow: inset 0 0 0 2px #fff3c4, inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.fixers-losers button.danger {
+  background: linear-gradient(180deg, var(--moon-red-1) 0%, var(--moon-red-2) 55%, var(--moon-red-3) 100%);
+  border: 2px solid #000;
+  color: #fff;
+}
+
+.fixers-losers button.danger:hover {
+  background: linear-gradient(180deg, #ea4a3b 0%, #bd1d1d 55%, #7e1214 100%);
+  border-color: #000;
+  box-shadow: inset 0 0 0 2px #ff9a8a, inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.fixers-losers button:disabled,
+.clash-lobby .clash-start:disabled {
+  background: linear-gradient(180deg, #3a322a 0%, #2a241d 100%);
+  border-color: #000;
+  box-shadow: none;
+  color: var(--pm-text-tertiary);
+  text-shadow: none;
+}
+
+/* Маленькие и иконочные кнопки без среза угла */
+.fixers-losers button.fl-step,
+.fixers-losers button.fl-attack-btn,
+.fixers-losers .status-count-controls button,
+.fixers-losers button.history-item-remove {
+  clip-path: none;
+}
+
+/* === Поля ввода === */
+.fixers-losers input[type="text"],
+.fixers-losers input[type="number"],
+.fixers-losers input[type="email"],
+.fixers-losers textarea,
+.fixers-losers select,
+.fixers-losers .form-group input,
+.fixers-losers .form-group select,
+.fixers-losers .form-group textarea {
+  background: var(--pm-surface-deep);
+  border: 2px solid #000;
+  border-radius: 0;
+  box-shadow: inset 0 0 0 1px rgba(224, 160, 48, 0.22), inset 0 2px 4px rgba(0, 0, 0, 0.6);
+  color: var(--pm-text-primary);
+}
+
+.fixers-losers input:focus,
+.fixers-losers textarea:focus,
+.fixers-losers select:focus,
+.fixers-losers .form-group input:focus,
+.fixers-losers .form-group select:focus,
+.fixers-losers .form-group textarea:focus {
+  border-color: #000;
+  box-shadow: inset 0 0 0 2px var(--moon-amber-1), 0 0 8px rgba(224, 160, 48, 0.35);
+}
+
+/* Название статуса и заголовок листа остаются «безрамочными» */
+.fixers-losers.sheet header.sheet-header h1.charname input,
+.fixers-losers .status-header input.status-name {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* === Полосы, ячейки, шкалы: чёрная рамка вместо серой === */
+.fixers-losers .resource-bar,
+.fixers-losers .fl-bar,
+.fixers-losers .fl-sanity-bar,
+.fixers-losers .fl-cells,
+.fixers-losers .fl-trauma {
+  border-color: #000;
+  outline: 1px solid rgba(224, 160, 48, 0.4);
+  outline-offset: 0;
+}
+
+.fixers-losers .fl-strips .fl-bar {
+  outline: none;
+  border-color: #000;
+}
+
+.fixers-losers .health-strip {
+  border-color: #000;
+}
+
+/* === Текст в списках и атаках === */
+.fixers-losers .items-list .item-name {
+  color: #fff;
+  text-shadow: var(--moon-outline-thin);
+}
+
+.fixers-losers .items-list .item-controls a,
+.fixers-losers .items-list .item-controls a:hover {
+  color: var(--pm-gold-bright);
+}
+
+.fixers-losers .attack-name {
+  color: #fff;
+  text-shadow: var(--moon-outline);
+}
+
+/* === Карточки атак (attacks.css) === */
+.fixers-losers .fl-attack-card {
+  outline: 1px solid rgba(224, 160, 48, 0.3);
+  outline-offset: -6px;
+}
+
+.fixers-losers .fl-attack-card:hover {
+  border-color: #000;
+  box-shadow: 0 0 0 2px var(--moon-amber-2), 0 3px 10px rgba(0, 0, 0, 0.5);
+}
+
+.fixers-losers .fl-attack.expanded .fl-attack-card {
+  border-color: #000;
+  box-shadow: 0 0 0 2px var(--moon-amber-1), 0 0 14px rgba(224, 160, 48, 0.3);
+}
+
+/* Строка названия — коричневая плашка, у раскрытой атаки — янтарная */
+.fixers-losers .fl-attack-head {
+  background: linear-gradient(180deg, var(--moon-brown-1) 0%, var(--moon-brown-2) 55%, var(--moon-brown-3) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.fixers-losers .fl-attack.expanded .fl-attack-head {
+  background: linear-gradient(180deg, var(--moon-amber-1) 0%, var(--moon-amber-2) 55%, var(--moon-amber-3) 100%);
+}
+
+.fixers-losers .fl-attack-name {
+  color: #fff;
+  font-weight: 800;
+  text-shadow: var(--moon-outline);
+}
+
+.fixers-losers .fl-attack-type {
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  text-shadow: var(--moon-outline-thin);
+}
+
+.fixers-losers .fl-attack-stat {
+  text-shadow: var(--moon-outline-thin);
+}
+
+.fixers-losers button.fl-attack-btn {
+  background: linear-gradient(180deg, #2f261c 0%, #1a150f 100%);
+  border: 3px solid #000;
+  box-shadow: inset 0 0 0 1px rgba(224, 160, 48, 0.3);
+}
+
+.fixers-losers button.fl-attack-btn:hover {
+  background: linear-gradient(180deg, var(--moon-amber-1) 0%, var(--moon-amber-3) 100%);
+  border-color: #000;
+  box-shadow: inset 0 0 0 1px #fff3c4;
+  color: #fff;
+}
+
+.fixers-losers button.fl-attack-btn.danger:hover {
+  background: linear-gradient(180deg, var(--moon-red-1) 0%, var(--moon-red-3) 100%);
+  color: #fff;
+}
+
+/* === Лобби сетевого столкновения === */
+.clash-lobby .clash-lobby-header {
+  border-bottom: 0;
+  padding-bottom: 0;
+  gap: 8px;
+}
+
+.clash-lobby .clash-lobby-phase {
+  background: linear-gradient(180deg, var(--moon-brown-1), var(--moon-brown-3));
+  border: 2px solid #000;
+  color: #fff;
+  font-weight: 800;
+  text-shadow: var(--moon-outline-thin);
+}
+
+.clash-lobby .clash-side-player {
+  border-left: 5px solid #2e9a3e;
+}
+
+.clash-lobby .clash-side-master {
+  border-left: 5px solid var(--moon-red-2);
+}
+
+.clash-lobby .clash-side-title {
+  color: var(--pm-gold-bright);
+  font-weight: 800;
+  text-shadow: var(--moon-outline-thin);
+}
+
+.clash-lobby .clash-vs {
+  color: #fff;
+  font-weight: 900;
+  text-shadow: var(--moon-outline);
+}
+
+.clash-lobby .clash-lobby-footer {
+  border-top: 2px solid #000;
+}
+
+/* === Диалоги (Dialog) === */
+.fixers-losers .dialog-buttons {
+  border-top: 3px solid var(--moon-amber-2);
+  background: var(--pm-surface-deep);
+}
+
+/* === Сообщения в чате === */
+.fixers-losers-chat {
+  --b1: var(--moon-amber-1);
+  --b2: var(--moon-amber-2);
+  --b3: var(--moon-amber-3);
+  --bs: var(--moon-amber-stripe);
+
+  background: var(--pm-surface-mid);
+  border: 2px solid #000;
+  border-left: 5px solid var(--moon-amber-2);
+  outline: 1px solid rgba(224, 160, 48, 0.3);
+  outline-offset: -6px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+  color: var(--pm-text-primary);
+}
+
+/* Плашка заголовка — на всю ширину карточки */
+.fixers-losers-chat h3 {
+  margin: -12px -12px 12px -12px;
+  padding-left: 16px;
+}
+
+/* Цветовые варианты сообщений */
+.fixers-losers-chat.trauma {
+  --b1: #e0533a; --b2: #b02a1a; --b3: #7a1510; --bs: #4a0b08;
+  border-left-color: #b02a1a;
+}
+
+.fixers-losers-chat.burnout {
+  --b1: #3d8fd8; --b2: #1f5fa8; --b3: #124078; --bs: #0a2549;
+  border-left-color: #1f5fa8;
+}
+
+.fixers-losers-chat.rest {
+  --b1: #4fb85a; --b2: #2e8a3b; --b3: #1b5a26; --bs: #0f3516;
+  border-left-color: #2e8a3b;
+}
+
+.fixers-losers-chat.sanity-limit {
+  --b1: #8a4fd0; --b2: #5e2fa0; --b3: #3d1b72; --bs: #240f46;
+  border-left-color: #5e2fa0;
+}
+
+.fixers-losers-chat[class] h3 {
+  color: #fff;
+}
+
+.fixers-losers-chat .success {
+  color: #6fe07c;
+  text-shadow: var(--moon-outline-thin);
+}
+
+.fixers-losers-chat .failure {
+  color: #ff6a5a;
+  text-shadow: var(--moon-outline-thin);
+}
+
+/* === Прокрутка === */
+.fixers-losers ::-webkit-scrollbar-track {
+  background: var(--pm-surface-deepest);
+  border-left: 2px solid #000;
+}
+
+.fixers-losers ::-webkit-scrollbar-thumb {
+  background: linear-gradient(90deg, var(--moon-amber-2), var(--moon-amber-3));
+  border: 2px solid #000;
+}
+
+.fixers-losers ::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(90deg, var(--moon-amber-1), var(--moon-amber-2));
+}

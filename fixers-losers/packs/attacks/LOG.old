@@ -1,4 +1,1 @@
-2026/12/08-09:48:18.027 39e0 Log #81: 0 ops saved to Table #82 OK
-2026/12/08-09:48:18.028 39e0 Archiving C:\Users\gmica\AppData\Local\FoundryVTT\Data\systems\fixers-losers\packs\attacks/000081.log: OK
-2026/12/08-09:48:18.034 39e0 Archiving C:\Users\gmica\AppData\Local\FoundryVTT\Data\systems\fixers-losers\packs\attacks/MANIFEST-000080: OK
-2026/12/08-09:48:18.040 39e0 **** Repaired leveldb C:\Users\gmica\AppData\Local\FoundryVTT\Data\systems\fixers-losers\packs\attacks; recovered 0 files; 0 bytes. Some data may have been lost. ****
+2026/12/08-22:13:19.655 25a0 Delete type=3 #1
