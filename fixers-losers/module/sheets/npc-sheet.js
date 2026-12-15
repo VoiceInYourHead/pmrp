@@ -1,5 +1,7 @@
 import { prepareStatuses, activateStatusListeners } from "./statuses.js";
 import { prepareAttacks, activateAttackListeners } from "./attacks.js";
+import { buildTriggerViews, activateTriggerListeners, handleTriggerDrop, getDragData } from "./triggers.js";
+import { buildModifierViews, acceptsModifiers, activateModifierListeners, handleModifierDrop } from "./modifiers.js";
 import { buildCells, prepareHealthView, handleSharedResourceControl, handleSharedCellClick } from "./resources.js";
 
 /**
@@ -28,6 +30,12 @@ export class FixersLosersNPCSheet extends ActorSheet {
     context.items = actorData.items;
     context.attacks = actorData.items.filter(i => i.type === 'attack');
     context.equipment = actorData.items.filter(i => i.type === 'equipment');
+
+    // Карточки модификаторов ключевого снаряжения
+    for (const item of context.equipment) {
+      item.modifierViews = buildModifierViews(item, this._expandedModifiers ?? new Set());
+      item.modifierAllowAdd = acceptsModifiers({ type: 'equipment', system: item.system });
+    }
     context.config = CONFIG.FIXERSLOSERS;
 
     // Здоровье: общая полоска, отдельные полоски и травмы (как на листе персонажа)
@@ -45,12 +53,29 @@ export class FixersLosersNPCSheet extends ActorSheet {
     return context;
   }
 
+  /**
+   * Триггеры (в атаки) и модификаторы (в ключевое снаряжение) не создаются как отдельные предметы
+   * актёра, а копируются внутрь предмета, на который их бросили. Остальные предметы — как обычно.
+   * @override
+   */
+  async _onDropItem(event, data) {
+    const resolve = (id) => this.actor.items.get(id) ?? null;
+    if (await handleTriggerDrop(this, event, data, resolve)) return null;
+    if (await handleModifierDrop(this, event, data, resolve)) return null;
+    return super._onDropItem(event, data);
+  }
+
   /** @override */
   activateListeners(html) {
     super.activateListeners(html);
 
     // Раскрытие карточек атак (доступно и в режиме просмотра)
     activateAttackListeners(this, html);
+
+    // Триггеры атак и модификаторы ключевого снаряжения (правка прямо в карточках)
+    const resolveItem = (id) => this.actor.items.get(id) ?? null;
+    activateTriggerListeners(this, html, resolveItem);
+    activateModifierListeners(this, html, resolveItem);
 
     if (!this.isEditable) return;
 

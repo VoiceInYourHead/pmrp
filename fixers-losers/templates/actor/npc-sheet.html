@@ -120,7 +120,7 @@
               <i class="fas fa-chevron-right toggle-icon" style="width: 15px; margin-right: 8px; font-size: 10px; transition: transform 0.2s;"></i>
               {{this.name}}
               {{#if (eq this.system.equipmentType "reactive")}}
-                <span style="color: #2196f3; margin-left: 5px;">[Реактивное]</span>
+                <span style="color: #2196f3; margin-left: 5px;">[Ключевое]</span>
               {{else}}
                 <span style="color: #4caf50; margin-left: 5px;">[Мгновенное]</span>
               {{/if}}
@@ -154,33 +154,18 @@
                 {{#if (eq this.system.slotType "armor")}}Одежда
                 {{else if (eq this.system.slotType "weapon")}}Оружие
                 {{else if (eq this.system.slotType "special")}}Спец-предмет
-                {{else if (eq this.system.slotType "species")}}Видовое
+                
                 {{else if (eq this.system.slotType "custom")}}Пользовательский
                 {{else}}{{#if this.system.slotType}}{{this.system.slotType}}{{else}}Не указан{{/if}}{{/if}}
               </div>
             {{/if}}
 
-            {{!-- 3. Триггеры --}}
-            <div style="padding-left: 10px; border-left: 2px solid rgba(201, 168, 65, 0.5); margin-bottom: 15px;">
-              {{#if this.system.triggers.length}}
-                <div style="font-size: 10px; color: #888; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 1px;">Триггеры:</div>
-                <div style="display: flex; flex-direction: column; gap: 8px;">
-                  {{#each this.system.triggers as |trigger|}}
-                    <div>
-                      <strong>{{trigger.name}}</strong> <span style="color: #888;">({{trigger.cost}} п.)</span>
-                      {{#if trigger.condition}}
-                        <div style="color: #aaa; font-style: italic; margin-top: 2px;">Условие: {{trigger.condition}}</div>
-                      {{/if}}
-                      {{#if trigger.effect}}
-                        <div style="color: #ddd; margin-top: 2px;">Эффект: {{trigger.effect}}</div>
-                      {{/if}}
-                    </div>
-                  {{/each}}
-                </div>
-              {{else}}
-                <div style="color: #888; font-style: italic;">У предмета нет триггеров</div>
-              {{/if}}
+            {{!-- 3. Модификаторы (только у ключевого снаряжения) --}}
+            {{#if (eq this.system.equipmentType "reactive")}}
+            <div style="margin-bottom: 15px;">
+              {{> "systems/fixers-losers/templates/parts/modifier-list.html" ownerId=this._id modifiers=this.modifierViews allowAdd=this.modifierAllowAdd}}
             </div>
+            {{/if}}
 
             {{!-- 4. Изображение --}}
             {{#if this.img}}

@@ -1,6 +1,11 @@
 /**
  * Диалог для работы с пуллом монет (проверки и столкновения)
  */
+import {
+  BONUS_LIMIT, baseEntries, reconcileEntries, removeOneEntry, bonusCount,
+  buildCoinView, promptAddCoin, createEntry
+} from "./coin-boxes.js";
+
 export class CoinPoolDialog extends Application {
 
   constructor(actor, options = {}) {
@@ -22,13 +27,19 @@ export class CoinPoolDialog extends Application {
       lightblue: 0
     };
 
-    // История добавлений
-    this.history = [
-      { color: 'green', reason: 'Базовая монета игрока' },
-      { color: 'red', reason: 'Базовая монета мастера' }
-    ];
+    // Записи по каждой монете (для боксов с иконками) и история добавлений
+    this.coinEntries = baseEntries();
+    this.history = this.coinEntries.map((entry) => ({
+      color: entry.color,
+      reason: entry.reason,
+      isBase: true,
+      entryId: entry.id
+    }));
 
-    // Лимит монет
+    // Максимум бонусных монет от одной стороны: 6 в столкновении, 4 в обычной проверке
+    this.bonusLimit = this.type === 'clash' ? BONUS_LIMIT.clash : BONUS_LIMIT.check;
+
+    // Прежний общий лимит мешка (используется только в тексте сообщения)
     this.limit = this.type === 'clash' ? 12 : 9;
 
     // Результаты вытягивания
@@ -62,7 +73,8 @@ export class CoinPoolDialog extends Application {
       totalCoins: totalCoins,
       playerCoins: playerCoins,
       masterCoins: masterCoins,
-      overLimit: totalCoins > this.limit,
+      overLimit: false,
+      coinBoxes: buildCoinView(this.coinEntries, { isClash: this.type === 'clash', bonusLimit: this.bonusLimit }),
       canDraw: totalCoins > 0,
       drawResults: this.drawResults,
       config: CONFIG.FIXERSLOSERS
@@ -89,26 +101,31 @@ export class CoinPoolDialog extends Application {
     const button = event.currentTarget;
     const color = button.dataset.color;
 
-    // Запрашиваем причину
-    const reason = await this._promptForReason(`Добавление ${CONFIG.FIXERSLOSERS.coinColors[color].label} монеты`);
-    if (!reason) return;
+    // Спрашиваем причину (в столкновении ещё и «бонус или монета атаки», для нейтральных цветов — сторону)
+    const answer = await promptAddCoin({
+      title: `Добавление ${CONFIG.FIXERSLOSERS.coinColors[color].label} монеты`,
+      color,
+      isClash: this.type === 'clash'
+    });
+    if (!answer) return;
+    const { kind, side, reason } = answer;
 
-    // Проверка лимита
-    const totalCoins = this._getTotalCoins();
-    const colorConfig = CONFIG.FIXERSLOSERS.coinColors[color];
-
-    // Лимит не запрещает добавление, а только предупреждает о переполнении мешка
-    // Белая монета игнорирует лимит
-    const ignoresLimit = ['white'].includes(color);
-
-    if (totalCoins >= this.limit && !ignoresLimit) {
-      ui.notifications.warn(`Мешок переполнен! Лимит монет: ${this.limit}. Монета всё равно добавляется.`);
+    // Лимит бонусных монет не запрещает добавление, а только предупреждает о переполнении мешка
+    if (kind === 'bonus' && bonusCount(this.coinEntries, side) >= this.bonusLimit) {
+      const title = side === 'master' ? 'Мастер' : 'Игрок';
+      ui.notifications.warn(`Мешок переполнен! У стороны «${title}» бонусных монет: ${bonusCount(this.coinEntries, side) + 1} (лимит ${this.bonusLimit}). Монета всё равно добавляется.`);
     }
+
+    const entry = createEntry(color, kind === 'attack' ? 'attack' : 'bonus', side, reason);
+    this.coinEntries.push(entry);
 
     this.coinPool[color] = (this.coinPool[color] || 0) + 1;
     this.history.push({
       color: color,
       reason: reason,
+      kind: entry.kind,
+      side: entry.side,
+      entryId: entry.id,
       timestamp: Date.now()
     });
 
@@ -126,13 +143,13 @@ export class CoinPoolDialog extends Application {
     if ((this.coinPool[color] || 0) > 0) {
       this.coinPool[color]--;
 
-      // Удаляем последнюю запись этого цвета из истории
-      for (let i = this.history.length - 1; i >= 0; i--) {
-        if (this.history[i].color === color && !this.history[i].isBase) {
-          this.history.splice(i, 1);
-          break;
-        }
+      // Убираем запись о монете (бонусные — первыми) и связанную строку истории
+      const removed = removeOneEntry(this.coinEntries, color);
+      let historyIndex = removed ? this.history.findLastIndex((item) => item.entryId === removed.id) : -1;
+      if (historyIndex < 0) {
+        historyIndex = this.history.findLastIndex((item) => item.color === color && !item.isBase);
       }
+      if (historyIndex >= 0) this.history.splice(historyIndex, 1);
 
       this.render(false);
     }
@@ -172,6 +189,7 @@ export class CoinPoolDialog extends Application {
 
     // Удаляем вытянутую монету
     this.coinPool[drawnCoin]--;
+    reconcileEntries(this.coinEntries, this.coinPool);
 
     // Оранжевая монета: персонаж преуспел, но не без жертв — −1 рвение и −1 к лимиту рвения.
     // (Выгорание за оранжевые монеты начисляется только по итогам столкновения.)
@@ -202,10 +220,13 @@ export class CoinPoolDialog extends Application {
       lightblue: 0
     };
 
-    this.history = [
-      { color: 'green', reason: 'Базовая монета игрока', isBase: true },
-      { color: 'red', reason: 'Базовая монета мастера', isBase: true }
-    ];
+    this.coinEntries = baseEntries();
+    this.history = this.coinEntries.map((entry) => ({
+      color: entry.color,
+      reason: entry.reason,
+      isBase: true,
+      entryId: entry.id
+    }));
 
     this.drawResults = [];
 
@@ -242,6 +263,12 @@ export class CoinPoolDialog extends Application {
     if (item && !item.isBase) {
       this.coinPool[item.color]--;
       this.history.splice(index, 1);
+
+      // Убираем именно ту монету, которой соответствует строка истории
+      const entryIndex = this.coinEntries.findIndex((entry) => entry.id === item.entryId);
+      if (entryIndex >= 0) this.coinEntries.splice(entryIndex, 1);
+      else removeOneEntry(this.coinEntries, item.color);
+
       this.render(false);
     }
   }
@@ -272,7 +299,7 @@ export class CoinPoolDialog extends Application {
     }
 
     html += `</ul>`;
-    html += `<p><strong>Всего монет:</strong> ${this._getTotalCoins()} / ${this.limit}</p>`;
+    html += `<p><strong>Всего монет:</strong> ${this._getTotalCoins()}</p>`;
     html += `</div>`;
 
     // История добавлений

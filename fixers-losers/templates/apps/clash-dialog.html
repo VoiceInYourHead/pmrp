@@ -12,6 +12,9 @@
       {{#if opponentAttack}}
       <p style="margin: 5px 0 0 0;"><strong>Атака мастера:</strong> {{opponentAttack.name}} ({{opponentAttack.system.damage}} урона, {{{uiIcon "light"}}}{{opponentAttack.system.calculatedCost}})</p>
       {{/if}}
+      {{#unless opponentAttack}}{{#if opponentAttackName}}
+      <p style="margin: 5px 0 0 0;"><strong>Атака оппонента:</strong> {{opponentAttackName}}</p>
+      {{/if}}{{/unless}}
       {{#if target}}
       <p style="margin: 5px 0 0 0;"><strong>Цель:</strong> {{target.name}}</p>
       {{/if}}
@@ -39,11 +42,64 @@
       </div>
 
       <div class="form-group" style="flex: 0 0 170px; margin-bottom: 0;">
-        <label title="Урон, который {{actor.name}} получит, если проиграет столкновение">{{{uiIcon "healthDamage"}}} Урон при поражении</label>
+        <label title="Урон стороны за выигранный раунд, если для неё не выбрана атака">{{{uiIcon "healthDamage"}}} Урон без атаки</label>
         <input type="number" class="clash-loss-damage" value="{{lossDamage}}" min="0" step="1" />
       </div>
     </div>
     {{/if}}
+
+    {{!-- Выбор атаки оппонента из имеющихся у него --}}
+    {{#if showOpponentAttackPicker}}
+    <div class="fl-panel">
+      <div class="form-group" style="margin-bottom: 0;">
+        <label>Атака оппонента</label>
+        {{#if opponentAttackOptions.length}}
+        <select class="clash-opponent-attack" {{#if opponentAttackLocked}}disabled{{/if}}>
+          <option value="" {{#unless opponentAttack}}selected{{/unless}}>— Не выбрана —</option>
+          {{#each opponentAttackOptions}}
+          <option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>
+          {{/each}}
+        </select>
+        {{#if opponentAttackLocked}}
+        <p class="fl-hint" style="margin: 6px 0 0;">Атаку нельзя менять после начала раундов.</p>
+        {{/if}}
+        {{else}}
+        <p style="margin: 4px 0 0;">У выбранного оппонента нет атак.</p>
+        {{/if}}
+      </div>
+    </div>
+    {{/if}}
+
+    {{!-- Поддержка (необязательно): урон её атаки наносится при голубой монете --}}
+    {{#if supportPickers.length}}
+    <div class="fl-panel">
+      <h3 style="margin-top: 0;">Поддержка (необязательно)</h3>
+      <p class="fl-hint" style="margin: 0 0 8px;">Монеты атаки поддержки в мешок не попадают. Когда вытянута голубая монета, атака поддержки её стороны наносит урон противнику, монета убирается и сразу начинается новый раунд.</p>
+      <div style="display: flex; gap: 12px;">
+        {{#each supportPickers}}
+        <div class="form-group" style="flex: 1 1 0; margin-bottom: 0;">
+          <label>{{this.title}}</label>
+          <select class="clash-support" data-support="{{this.which}}">
+            <option value="">— Без поддержки —</option>
+            {{#each this.options}}<option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>{{/each}}
+          </select>
+          {{#if this.hasActor}}
+          <select class="clash-support-attack" data-support="{{this.which}}" style="margin-top: 4px;">
+            <option value="">— Атака не выбрана —</option>
+            {{#each this.attackOptions}}<option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>{{/each}}
+          </select>
+          {{/if}}
+        </div>
+        {{/each}}
+      </div>
+    </div>
+    {{/if}}
+
+    {{#unless canControl}}
+    {{#each supportSummary}}
+    <p style="margin: 4px 0;"><strong>{{this.title}}:</strong> {{this.text}}</p>
+    {{/each}}
+    {{/unless}}
 
     {{#unless canControl}}
     <div class="clash-spectator-note">
@@ -61,17 +117,7 @@
     {{!-- Current Pool Status --}}
     <div class="fl-panel">
       <h3 style="margin-top: 0;">{{{uiIcon "box"}}} Состав мешка</h3>
-      <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
-        <div><strong>Всего:</strong> {{totalCoins}} / {{limit}}</div>
-        <div><strong>Игрок:</strong> {{playerCoins}} {{{coinIcon "green"}}}</div>
-        <div><strong>Мастер:</strong> {{masterCoins}} {{{coinIcon "red"}}}</div>
-      </div>
-
-      {{#if overLimit}}
-      <div class="fl-alert fl-alert-danger">
-        {{{uiIcon "warning"}}} Превышен лимит монет!
-      </div>
-      {{/if}}
+      {{> "systems/fixers-losers/templates/parts/coin-boxes.html"}}
 
       {{#if clashComplete}}
       <div class="fl-alert fl-alert-success">
@@ -83,7 +129,7 @@
     {{!-- Coin Controls --}}
     {{#if canAddCoins}}
     <div class="coin-pool">
-      <h3>Добавить бонусные монеты</h3>
+      <h3>Добавить монеты</h3>
 
       {{#each config.coinColors}}
       <div class="coin-row">
@@ -158,6 +204,10 @@
         <p><strong>Разбито:</strong> {{{coinIcon this.removedCoin.color}}} {{this.removedCoin.label}}</p>
         {{/if}}
 
+        {{#if this.damageText}}
+        <p><strong>Урон:</strong> {{this.damageText}}</p>
+        {{/if}}
+
         {{#if this.zealLost}}
         <p><strong>Рвение:</strong> −{{this.zealLost}} (лимит рвения снижен на {{this.zealLost}})</p>
         {{/if}}
@@ -191,7 +241,11 @@
       </button>
 
       {{#if clashComplete}}
-      <button type="button" class="finalize-clash">
+      <div class="form-group fl-final-damage" style="flex: 0 0 210px; margin: 0;">
+        <label title="Обязательно. Получает проигравшая сторона, при ничьей — обе">Финальный урон *</label>
+        <input type="number" class="clash-final-damage" value="{{finalDamage}}" min="0" step="1" placeholder="Введите число" />
+      </div>
+      <button type="button" class="finalize-clash" {{#unless finalDamageSet}}disabled{{/unless}} title="{{#unless finalDamageSet}}Сначала укажите финальный урон{{/unless}}">
         {{{uiIcon "starlight"}}} Завершить и отправить в чат
       </button>
       {{/if}}
@@ -214,7 +268,13 @@
         <li>Каждый раунд вытягивается одна монета</li>
         <li>Владелец цвета побеждает и убирает монету противника</li>
         <li>Столкновение продолжается пока у одной из сторон не закончатся монеты</li>
-        <li>Если монет в пуле не осталось — ничья, все участники получают 2 урона</li>
+        <li>Если монет в пуле не осталось — ничья</li>
+        <li>Урон наносится за каждый выигранный раунд: побеждает владелец вытянутой зелёной, оранжевой, красной или чёрной монеты, и его атака бьёт противника</li>
+        <li>Пока в мешке есть жёлтая монета, игрок получает +2 урона; пока есть синяя — на 50% меньше урона</li>
+        <li>Если вытянута жёлтая, синяя, голубая или белая монета — в этом раунде никто не получает урона</li>
+        <li>Оранжевая монета: игрок наносит урон своей атаки и сам получает 50% урона атаки оппонента</li>
+        <li>Голубая монета: атака поддержки наносит урон противнику, монета убирается, начинается новый раунд</li>
+        <li>После окончания столкновения введите финальный урон — его получит проигравшая сторона (при ничьей — обе)</li>
         <li>{{{coinIcon "orange"}}} Оранжевая (рвение) — монета игрока, служит разменом: ломается после победы в раунде, где была вытянута. Когда оранжевая вытянута или разбита — −1 рвение и −1 к лимиту рвения. После столкновения — +1 выгорание за каждую оранжевую монету, участвовавшую в нём, даже если она осталась в мешке</li>
         <li>Остальные специальные монеты (белая, синяя и т.д.) имеют особые эффекты</li>
       </ul>

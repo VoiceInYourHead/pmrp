@@ -5,62 +5,14 @@
  *   [Картинка?] | Название          | Тип атаки | Урон
  *               | Описание? + коины |           | Цена в Свете
  * При нажатии на карточку она раскрывается: справа появляются кнопки
- * «Начать столкновение» / «Редактировать» / «Удалить», а если к атаке привязан
- * предмет — под карточкой показываются его данные (без кнопок правки/удаления).
- *
- * Привязка берётся из system.linkedEquipment (название или ID снаряжения актёра).
- * Данные предмета читаются при каждой отрисовке, поэтому блок исчезает сам,
- * когда поле очищено или предмет удалён.
+ * «Начать столкновение» / «Редактировать» / «Удалить», а под карточкой
+ * показываются триггеры атаки (их можно править прямо там).
  */
+
+import { buildTriggerViews, acceptsTriggers } from "./triggers.js";
 
 /** Картинка по умолчанию у новых предметов в Foundry — считаем, что картинки нет */
 const DEFAULT_ITEM_IMG = "icons/svg/item-bag.svg";
-
-const SLOT_LABELS = {
-  armor: "Одежда",
-  weapon: "Оружие",
-  special: "Спец-предмет",
-  species: "Видовое",
-  custom: "Пользовательский"
-};
-
-/**
- * Найти привязанное снаряжение по ID или по названию (без учёта регистра и пробелов по краям).
- * @param {string} link
- * @param {object[]} equipment  Снаряжение актёра (plain-объекты)
- * @returns {object|null}
- */
-function findLinkedEquipment(link, equipment) {
-  const key = String(link ?? "").trim();
-  if (!key) return null;
-  const lower = key.toLowerCase();
-  return equipment.find(e => e._id === key)
-    ?? equipment.find(e => String(e.name ?? "").trim().toLowerCase() === lower)
-    ?? null;
-}
-
-/** Данные привязанного снаряжения для шаблона */
-function buildLinked(item) {
-  if (!item) return null;
-  const system = item.system ?? {};
-  const reactive = system.equipmentType === "reactive";
-  const slotKey = system.slotType;
-
-  return {
-    id: item._id,
-    name: item.name,
-    isReactive: reactive,
-    typeLabel: reactive ? "Реактивное" : "Мгновенное",
-    description: system.description || "",
-    slotLabel: reactive ? (SLOT_LABELS[slotKey] ?? slotKey ?? "Не указан") : "",
-    triggers: (system.triggers ?? []).map(t => ({
-      name: t.name,
-      cost: t.cost,
-      condition: t.condition,
-      effect: t.effect
-    }))
-  };
-}
 
 /** Список цветов коинов атаки (каждый цвет повторяется столько раз, сколько коинов) */
 function buildCoins(coins) {
@@ -75,12 +27,11 @@ function buildCoins(coins) {
 
 /**
  * Подготовить context.attackViews для шаблона parts/attacks.html.
- * Требует, чтобы в context уже были attacks и equipment.
+ * Требует, чтобы в context уже были attacks.
  */
 export function prepareAttacks(sheet, context) {
   const cfg = CONFIG.FIXERSLOSERS;
   const attacks = context.attacks ?? [];
-  const equipment = context.equipment ?? [];
 
   // Какие карточки раскрыты — хранится в листе, чтобы перерисовка их не сворачивала
   const expanded = (sheet._expandedAttacks ??= new Set());
@@ -102,7 +53,9 @@ export function prepareAttacks(sheet, context) {
       cost: system.calculatedCost ?? system.light ?? 0,
       description: system.description || "",
       coins: buildCoins(system.coins),
-      linked: buildLinked(findLinkedEquipment(system.linkedEquipment, equipment)),
+      triggerViews: buildTriggerViews(attack, sheet._expandedTriggerFields ?? new Set()),
+      triggerOwnerId: attack._id,
+      triggerAllowAdd: acceptsTriggers({ type: "attack" }),
       expanded: expanded.has(attack._id)
     };
   });
@@ -115,6 +68,8 @@ export function prepareAttacks(sheet, context) {
  */
 export function activateAttackListeners(sheet, html) {
   html.find(".fl-attack-card").on("click", event => {
+    // Клики внутри блока триггеров (правка, кнопки) не должны сворачивать карточку
+    if (event.target.closest?.(".fl-triggers")) return;
     const wrapper = event.currentTarget.closest(".fl-attack");
     if (!wrapper) return;
 

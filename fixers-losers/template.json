@@ -21,7 +21,6 @@
       "templates": ["commonResources"],
       "biography": {
         "name": "",
-        "species": "",
         "origin": "",
         "sin": "",
         "virtue": "",
@@ -55,8 +54,7 @@
           {"name": "Спец-предмет 1", "itemId": "", "type": "special"},
           {"name": "Спец-предмет 2", "itemId": "", "type": "special"},
           {"name": "Спец-предмет 3", "itemId": "", "type": "special"},
-          {"name": "Спец-предмет 4", "itemId": "", "type": "special"},
-          {"name": "Видовое отличие", "itemId": "", "type": "species"}
+          {"name": "Спец-предмет 4", "itemId": "", "type": "special"}
         ],
         "customSlots": []
       },
@@ -83,26 +81,15 @@
     }
   },
   "Item": {
-    "types": ["species", "origin", "equipment", "attack", "ego", "quality", "status"],
+    "types": ["race", "origin", "equipment", "attack", "ego", "quality", "status", "trigger", "modifier"],
     "templates": {
       "itemDescription": {
         "description": ""
       }
     },
-    "species": {
+    "race": {
       "templates": ["itemDescription"],
-      "bonuses": {
-        "healthStrips": 0,
-        "healthPerStrip": 0,
-        "burnoutMax": 0,
-        "zealMax": 0,
-        "sanityMin": 0,
-        "lightMax": 0
-      },
-      "traits": {
-        "uniqueItem": "",
-        "specialRules": ""
-      }
+      "traits": []
     },
     "origin": {
       "templates": ["itemDescription"],
@@ -115,7 +102,7 @@
       "isSingleUse": false,
       "slotType": "special",
       "cost": 0,
-      "triggers": []
+      "modifiers": []
     },
     "attack": {
       "templates": ["itemDescription"],
@@ -132,7 +119,7 @@
       },
       "damage": 5,
       "damageType": "slash",
-      "linkedEquipment": ""
+      "triggers": []
     },
     "ego": {
       "templates": ["itemDescription"],
@@ -147,6 +134,16 @@
     "status": {
       "templates": ["itemDescription"],
       "count": 0
+    },
+    "trigger": {
+      "templates": ["itemDescription"],
+      "cost": 1,
+      "condition": "",
+      "effect": ""
+    },
+    "modifier": {
+      "templates": ["itemDescription"],
+      "cost": 1
     }
   }
 }

@@ -18,7 +18,8 @@
   "styles": [
     "styles/fixers-losers.css",
     "styles/attacks.css",
-    "styles/moon-theme.css"
+    "styles/moon-theme.css",
+    "styles/limbus-ui.css"
   ],
   "languages": [
     {
@@ -34,9 +35,9 @@
   ],
   "packs": [
     {
-      "name": "species",
+      "name": "races",
       "label": "Виды",
-      "path": "packs/species",
+      "path": "packs/races",
       "type": "Item",
       "system": "fixers-losers"
     },
@@ -62,6 +63,20 @@
       "system": "fixers-losers"
     },
     {
+      "name": "modifiers",
+      "label": "Модификаторы предметов",
+      "path": "packs/modifiers",
+      "type": "Item",
+      "system": "fixers-losers"
+    },
+    {
+      "name": "triggers",
+      "label": "Триггеры",
+      "path": "packs/triggers",
+      "type": "Item",
+      "system": "fixers-losers"
+    },
+    {
       "name": "statuses",
       "label": "Статус-эффекты",
       "path": "packs/statuses",
@@ -79,17 +94,23 @@
       }
     },
     "Item": {
-      "species": {
+      "race": {
+        "htmlFields": ["description"]
+      },
+      "trigger": {
+        "htmlFields": ["description"]
+      },
+      "modifier": {
         "htmlFields": ["description"]
       },
       "origin": {
         "htmlFields": ["description"]
       },
       "equipment": {
-        "htmlFields": ["description", "triggers"]
+        "htmlFields": ["description"]
       },
       "attack": {
-        "htmlFields": ["description", "linkedEquipment"]
+        "htmlFields": ["description"]
       },
       "ego": {
         "htmlFields": ["description", "manifestation"]

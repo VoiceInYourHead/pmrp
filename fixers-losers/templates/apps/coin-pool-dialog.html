@@ -15,17 +15,7 @@
     {{!-- Current Pool Status --}}
     <div class="fl-panel">
       <h3 style="margin-top: 0;">{{{uiIcon "box"}}} Текущий состав мешка</h3>
-      <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
-        <div><strong>Всего:</strong> {{totalCoins}} / {{limit}}</div>
-        <div><strong>Игрок:</strong> {{playerCoins}} {{{coinIcon "green"}}}</div>
-        <div><strong>Мастер:</strong> {{masterCoins}} {{{coinIcon "red"}}}</div>
-      </div>
-
-      {{#if overLimit}}
-      <div class="fl-alert fl-alert-danger">
-        {{{uiIcon "warning"}}} Превышен лимит монет!
-      </div>
-      {{/if}}
+      {{> "systems/fixers-losers/templates/parts/coin-boxes.html"}}
     </div>
 
     {{!-- Coin Controls --}}
@@ -115,7 +105,7 @@
     </div>
 
     <div class="fl-hint">
-      <p><strong>Подсказка:</strong> При добавлении монеты обязательно укажите причину - это поможет вам и мастеру понять, откуда взялся каждый бонус.</p>
+      <p><strong>Подсказка:</strong> При добавлении монеты укажите причину: она показывается во всплывающей подсказке над иконкой монеты. Если бонусных монет у стороны больше лимита из счётчика «Бонусные», счётчик краснеет и появляется предупреждение, но монету всё равно можно добавить.</p>
     </div>
 
   </div>

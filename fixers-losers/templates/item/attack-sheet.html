@@ -12,6 +12,7 @@
   <nav class="sheet-tabs tabs" data-group="primary">
     <a class="item" data-tab="description">Описание</a>
     <a class="item" data-tab="mechanics">Механика</a>
+    <a class="item" data-tab="triggers">Триггеры</a>
   </nav>
 
   <section class="sheet-body">
@@ -21,14 +22,6 @@
       <div class="form-group">
         <label>Описание</label>
         <textarea name="system.description" rows="8">{{system.description}}</textarea>
-      </div>
-
-      <div class="form-group">
-        <label>Связанное снаряжение</label>
-        <textarea name="system.linkedEquipment" rows="3" placeholder="Например: Крутой клинок">{{system.linkedEquipment}}</textarea>
-        <p style="font-size: 11px; font-style: italic;">
-          Если атака привязана к конкретному снаряжению, укажите его здесь
-        </p>
       </div>
     </div>
 
@@ -115,6 +108,18 @@
         </p>
       </div>
 
+    </div>
+
+    {{!-- Triggers Tab --}}
+    <div class="tab" data-group="primary" data-tab="triggers">
+      <h3>Триггеры атаки</h3>
+
+      <p style="font-size: 12px; font-style: italic; margin-bottom: 15px;">
+        Создайте триггер вручную или перетащите готовый из компендиума «Триггеры» (или из мира).
+        В атаку попадёт копия.
+      </p>
+
+      {{> "systems/fixers-losers/templates/parts/trigger-list.html" ownerId=triggerOwnerId triggers=triggerViews allowAdd=triggerAllowAdd}}
     </div>
 
   </section>

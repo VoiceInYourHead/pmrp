@@ -1838,3 +1838,115 @@ img.ui-icon {
   width: 22px;
   height: 22px;
 }
+
+/* ==========================================================================
+   Боксы с монетами мешка (окна проверки и столкновения)
+   Раскладка: «Игрок» слева, «Всего» посередине, «Мастер» справа.
+   ========================================================================== */
+.fl-coin-boxes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(130px, 0.8fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: stretch;
+  margin: 6px 0 10px;
+}
+
+.fl-coin-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.fl-coin-col-title { text-align: center; font-weight: 700; }
+
+.fl-coin-box { display: flex; flex-direction: column; gap: 4px; padding: 6px; border: 1px solid #888; border-radius: 3px; min-width: 0; }
+.fl-coin-col-all .fl-coin-box { flex: 1 1 auto; }
+
+.fl-coin-box-label { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 11px; font-weight: 700; }
+.fl-coin-counter { font-weight: 700; white-space: nowrap; }
+.fl-coin-box.is-full .fl-coin-counter { color: #d33a2c; }
+
+.fl-coin-slots { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; min-height: 38px; }
+.fl-coin-slot { display: inline-flex; cursor: help; }
+.fl-coin-slot img.coin-img { width: 32px; height: 32px; max-width: none; border: 0; display: block; }
+.fl-coin-empty { align-self: center; padding: 0 4px; font-size: 11px; opacity: 0.55; }
+
+.is-check .fl-coin-box-all { min-height: 80px; }
+
+/* ==========================================================================
+   Триггеры атак и модификаторы ключевого снаряжения (карточки)
+   ========================================================================== */
+.fl-triggers, .fl-modifiers { display: flex; flex-direction: column; gap: 8px; margin: 6px 0; cursor: default; }
+.fl-triggers.drag-over, .fl-modifiers.drag-over { outline: 2px dashed #f5b800; outline-offset: 2px; }
+
+.fl-trigger, .fl-modifier { padding: 6px 8px; border: 1px solid rgba(255, 255, 255, 0.35); background: #000; border-radius: 2px; }
+
+.fl-trigger-head, .fl-modifier-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-bottom: 6px; padding-bottom: 4px; border-bottom: 2px solid #ddd;
+}
+.fl-trigger-name, .fl-modifier-name { flex: 1; min-width: 0; font-weight: 700; }
+.fl-trigger-cost, .fl-modifier-cost { font-weight: 400; opacity: 0.65; }
+
+.fl-trigger-actions, .fl-modifier-actions { display: flex; gap: 6px; flex: none; }
+.fl-trigger-actions a, .fl-modifier-actions a { padding: 2px 6px; color: #f5b800; background: rgba(255, 255, 255, 0.06); border-radius: 2px; cursor: pointer; }
+.fl-trigger-actions a:hover, .fl-modifier-actions a:hover { background: rgba(245, 184, 0, 0.25); }
+
+.fl-trigger-field { display: flex; align-items: flex-start; gap: 6px; margin-top: 4px; }
+.fl-trigger-field label { flex: 0 0 64px; padding-top: 3px; }
+
+.fl-trigger-text, .fl-modifier-text {
+  flex: 1; width: 100%; min-height: 0; padding: 2px 6px; resize: none; overflow: hidden;
+  font: inherit; font-size: 12px; line-height: 1.4; color: inherit; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 2px;
+}
+.fl-trigger-text { height: 1.9em; }
+.fl-trigger-field.open .fl-trigger-text, .fl-modifier.open .fl-modifier-text { overflow: auto; }
+
+/* свёрнутый длинный текст плавно «гаснет» справа/снизу */
+.fl-trigger-field.long:not(.open) .fl-trigger-text { -webkit-mask-image: linear-gradient(to right, #000 78%, transparent); mask-image: linear-gradient(to right, #000 78%, transparent); }
+.fl-modifier.long:not(.open) .fl-modifier-text { -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent); }
+
+.fl-modifier-body { display: flex; align-items: flex-start; gap: 6px; }
+
+.fl-trigger-toggle, .fl-modifier-toggle {
+  flex: 0 0 26px; width: 26px; height: 26px; margin: 0; padding: 0; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.fl-trigger-toggle i, .fl-modifier-toggle i { transition: transform 0.15s; }
+.fl-trigger-field.open .fl-trigger-toggle i, .fl-modifier.open .fl-modifier-toggle i { transform: rotate(180deg); }
+
+.fl-trigger-add, .fl-modifier-add { width: 100%; }
+.fl-trigger-none, .fl-modifier-none { font-style: italic; opacity: 0.6; }
+.fl-trigger-drop-hint, .fl-modifier-drop-hint { margin: 0; font-size: 11px; text-align: center; opacity: 0.6; }
+
+/* ==========================================================================
+   Вид (раса): карточка и особенности
+   ========================================================================== */
+.fl-race { border: 1px solid rgba(255, 255, 255, 0.35); background: #000; border-radius: 2px; }
+.fl-race-zone.drag-over { outline: 2px dashed #f5b800; outline-offset: 2px; }
+
+.fl-race-top { display: flex; align-items: stretch; border-bottom: 1px solid rgba(255, 255, 255, 0.35); }
+.fl-race-img { flex: 0 0 110px; display: flex; align-items: center; justify-content: center; padding: 6px; border-right: 1px solid rgba(255, 255, 255, 0.35); }
+.fl-race-img img { width: 96px; height: 96px; object-fit: cover; border: 0; }
+.fl-race-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+.fl-race-head, .fl-trait-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fl-race-head { padding: 6px 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.35); }
+.fl-race-name { flex: 1; min-width: 0; font-weight: 700; font-size: 15px; }
+
+.fl-race-actions, .fl-trait-actions { display: flex; gap: 6px; flex: none; }
+.fl-race-actions a, .fl-trait-actions a { padding: 2px 6px; color: #f5b800; background: rgba(255, 255, 255, 0.06); border-radius: 2px; cursor: pointer; }
+.fl-race-actions a:hover, .fl-trait-actions a:hover { background: rgba(245, 184, 0, 0.25); }
+
+.fl-race-desc { position: relative; flex: 1; display: flex; align-items: flex-start; gap: 6px; padding: 6px 8px; }
+.fl-race-desc-text { flex: 1; min-width: 0; font-size: 12px; line-height: 1.4; white-space: pre-wrap; }
+.fl-race-desc.long:not(.open) .fl-race-desc-text { max-height: 4.2em; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent); mask-image: linear-gradient(to bottom, #000 60%, transparent); }
+.fl-race-desc-toggle { flex: 0 0 26px; width: 26px; height: 26px; margin: 0; padding: 0; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.fl-race-desc-toggle i { transition: transform 0.15s; }
+.fl-race-desc.open .fl-race-desc-toggle i { transform: rotate(180deg); }
+
+.fl-traits { display: flex; flex-direction: column; gap: 6px; padding: 8px; }
+.fl-trait { padding: 4px 8px; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 2px; background: rgba(255, 255, 255, 0.04); }
+.fl-trait-name { flex: 1; min-width: 0; font-weight: 600; cursor: pointer; }
+.fl-trait-desc { display: none; margin-top: 4px; padding-top: 4px; border-top: 1px solid rgba(255, 255, 255, 0.2); font-size: 12px; line-height: 1.4; white-space: pre-wrap; }
+.fl-trait.open .fl-trait-desc { display: block; }
+.fl-trait-none { font-style: italic; opacity: 0.6; }
+.fl-trait-add { width: 100%; }
+
+.fl-race-remove-btn { width: 100%; margin-top: 8px; }
+.fl-race-section .fl-race + .fl-race-remove-btn { margin-top: 10px; }

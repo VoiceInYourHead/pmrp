@@ -1,5 +1,8 @@
 import { prepareStatuses, activateStatusListeners } from "./statuses.js";
 import { prepareAttacks, activateAttackListeners } from "./attacks.js";
+import { buildTriggerViews, activateTriggerListeners, handleTriggerDrop, getDragData } from "./triggers.js";
+import { buildModifierViews, acceptsModifiers, activateModifierListeners, handleModifierDrop } from "./modifiers.js";
+import { findRace, buildRaceView, activateRaceListeners, handleRaceDrop } from "./races.js";
 import {
   buildCells, buildSegments, prepareHealthView, clamp,
   EXHAUSTION_SLOTS, handleSharedResourceControl, handleSharedCellClick
@@ -43,7 +46,15 @@ export class FixersLosersCharacterSheet extends ActorSheet {
     context.items = actorData.items;
     context.attacks = actorData.items.filter(i => i.type === 'attack');
     context.equipment = actorData.items.filter(i => i.type === 'equipment');
-    context.species = actorData.items.filter(i => i.type === 'species');
+
+    // Видовое отличие: вид персонажа (встроенный предмет) и его особенности
+    context.raceView = buildRaceView(findRace(this.actor), this._expandedRace ?? new Set());
+
+    // Карточки модификаторов ключевого снаряжения
+    for (const item of context.equipment) {
+      item.modifierViews = buildModifierViews(item, this._expandedModifiers ?? new Set());
+      item.modifierAllowAdd = acceptsModifiers({ type: 'equipment', system: item.system });
+    }
     context.origins = actorData.items.filter(i => i.type === 'origin');
     context.egos = actorData.items.filter(i => i.type === 'ego');
     context.qualities = actorData.items.filter(i => i.type === 'quality');
@@ -88,12 +99,31 @@ export class FixersLosersCharacterSheet extends ActorSheet {
     return context;
   }
 
+  /**
+   * Триггеры (в атаки) и модификаторы (в ключевое снаряжение) не создаются как отдельные предметы
+   * актёра, а копируются внутрь предмета, на который их бросили. Остальные предметы — как обычно.
+   * @override
+   */
+  async _onDropItem(event, data) {
+    const resolve = (id) => this.actor.items.get(id) ?? null;
+    if (await handleTriggerDrop(this, event, data, resolve)) return null;
+    if (await handleModifierDrop(this, event, data, resolve)) return null;
+    if (await handleRaceDrop(this, event, data)) return null;
+    return super._onDropItem(event, data);
+  }
+
   /** @override */
   activateListeners(html) {
     super.activateListeners(html);
 
     // Раскрытие карточек атак (доступно и в режиме просмотра)
     activateAttackListeners(this, html);
+
+    // Триггеры атак и модификаторы ключевого снаряжения (правка прямо в карточках)
+    const resolveItem = (id) => this.actor.items.get(id) ?? null;
+    activateTriggerListeners(this, html, resolveItem);
+    activateModifierListeners(this, html, resolveItem);
+    activateRaceListeners(this, html, resolveItem);
 
     // Всё редактируемо по умолчанию
     if (!this.isEditable) return;
@@ -651,7 +681,9 @@ export class FixersLosersCharacterSheet extends ActorSheet {
    */
   _getTypeName(type) {
     const names = {
-      'species': 'Вид',
+      'race': 'Вид',
+      'trigger': 'Триггер',
+      'modifier': 'Модификатор',
       'origin': 'Происхождение',
       'equipment': 'Снаряжение',
       'attack': 'Атака',

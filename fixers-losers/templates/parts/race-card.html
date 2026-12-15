@@ -1,0 +1,30 @@
+{{!--
+  Карточка вида персонажа. Параметры: race (из buildRaceView), allowRemove.
+  Слева картинка, справа название с кнопками (в чат всё о виде / редактировать / удалить)
+  и раскрываемое описание; ниже особенности и кнопка добавления.
+--}}
+<div class="fl-race" data-owner-item="{{race.id}}">
+  <div class="fl-race-top">
+    <div class="fl-race-img"><img src="{{race.img}}" alt="{{race.name}}" /></div>
+    <div class="fl-race-info">
+      <div class="fl-race-head">
+        <span class="fl-race-name">{{race.name}}</span>
+        <span class="fl-race-actions">
+          <a class="fl-race-chat" title="Вывести в чат всю информацию о виде"><i class="fas fa-comment"></i></a>
+          <a class="fl-race-edit" title="Редактировать вид"><i class="fas fa-edit"></i></a>
+          <a class="fl-race-remove" title="Удалить вид"><i class="fas fa-trash"></i></a>
+        </span>
+      </div>
+      <div class="fl-race-desc{{#if race.descriptionLong}} long{{/if}}{{#if race.descriptionOpen}} open{{/if}}">
+        <div class="fl-race-desc-text">{{#if race.hasDescription}}{{race.description}}{{else}}<em>Описание не заполнено</em>{{/if}}</div>
+        {{#if race.descriptionLong}}<button type="button" class="fl-race-desc-toggle" title="Развернуть или свернуть"><i class="fas fa-chevron-down"></i></button>{{/if}}
+      </div>
+    </div>
+  </div>
+
+  {{> "systems/fixers-losers/templates/parts/race-traits.html" ownerId=race.id traits=race.traits}}
+</div>
+
+{{#if allowRemove}}
+<button type="button" class="fl-race-remove fl-race-remove-btn" data-owner-item="{{race.id}}"><i class="fas fa-trash"></i> Удалить</button>
+{{/if}}

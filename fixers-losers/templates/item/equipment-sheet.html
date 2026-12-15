@@ -11,7 +11,7 @@
 
   <nav class="sheet-tabs tabs" data-group="primary">
     <a class="item" data-tab="description">Описание</a>
-    <a class="item" data-tab="triggers">Триггеры</a>
+    <a class="item" data-tab="modifiers">Модификаторы</a>
   </nav>
 
   <section class="sheet-body">
@@ -27,7 +27,7 @@
               Мгновенное (расходник)
             </option>
             <option value="reactive" {{#if (eq system.equipmentType "reactive")}}selected{{/if}}>
-              Реактивное (с триггерами)
+              Ключевое (с модификаторами)
             </option>
           </select>
         </div>
@@ -38,7 +38,6 @@
             <option value="armor" {{#if (eq system.slotType "armor")}}selected{{/if}}>Одежда</option>
             <option value="weapon" {{#if (eq system.slotType "weapon")}}selected{{/if}}>Оружие</option>
             <option value="special" {{#if (eq system.slotType "special")}}selected{{/if}}>Спец-предмет</option>
-            <option value="species" {{#if (eq system.slotType "species")}}selected{{/if}}>Видовое</option>
             <option value="custom" {{#if (eq system.slotType "custom")}}selected{{/if}}>Пользовательский</option>
           </select>
         </div>
@@ -66,53 +65,25 @@
 
       {{#if system.totalCost}}
       <div style="background: #0a0a0e; padding: 10px; border-radius: 5px; margin-top: 10px;">
-        <strong>Общая стоимость триггеров:</strong> {{system.totalCost}} поинтов
+        <strong>Общая стоимость модификаторов:</strong> {{system.totalCost}} поинтов
       </div>
       {{/if}}
 
     </div>
 
-    {{!-- Triggers Tab --}}
-    <div class="tab" data-group="primary" data-tab="triggers">
+    {{!-- Modifiers Tab --}}
+    <div class="tab" data-group="primary" data-tab="modifiers">
 
       {{#if (eq system.equipmentType "reactive")}}
 
-        <h3>Триггеры реактивного снаряжения</h3>
+        <h3>Модификаторы ключевого снаряжения</h3>
 
         <p style="font-size: 12px; font-style: italic; margin-bottom: 15px;">
-          Триггеры активируются автоматически при выполнении условий.
-          У предмета может быть до 3 триггеров.
+          Модификаторы — особенности ключевого предмета. Создайте их вручную
+          или перетащите готовые из компендиума «Модификаторы предметов» (или из мира).
         </p>
 
-        {{#if triggers}}
-        {{#each triggers}}
-        <div class="round" style="margin-bottom: 15px;">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <h4 style="margin: 0;">Триггер {{add @index 1}}: {{this.name}}</h4>
-            <div>
-              <button type="button" class="trigger-edit" data-index="{{@index}}">
-                <i class="fas fa-edit"></i>
-              </button>
-              <button type="button" class="trigger-delete danger" data-index="{{@index}}">
-                <i class="fas fa-trash"></i>
-              </button>
-            </div>
-          </div>
-
-          <div style="margin-top: 10px;">
-            <div><strong>Условие:</strong> {{this.condition}}</div>
-            <div><strong>Эффект:</strong> {{this.effect}}</div>
-            <div><strong>Стоимость:</strong> {{this.cost}} поинтов</div>
-          </div>
-        </div>
-        {{/each}}
-        {{/if}}
-
-        {{#if (lt triggers.length 3)}}
-        <button type="button" class="trigger-create">
-          <i class="fas fa-plus"></i> Добавить триггер
-        </button>
-        {{/if}}
+        {{> "systems/fixers-losers/templates/parts/modifier-list.html" ownerId=modifierOwnerId modifiers=modifierViews allowAdd=modifierAllowAdd}}
 
         <div style="background: #0a0a0e; padding: 15px; border-radius: 5px; margin-top: 20px;">
           <h4 style="margin-top: 0;">Правила расчёта стоимости:</h4>
@@ -132,7 +103,7 @@
 
         <div style="background: #0a0a0e; padding: 10px; border-radius: 5px; margin-top: 10px;">
           <p style="margin: 0; font-size: 12px;">
-            <strong>Примеры триггеров:</strong>
+            <strong>Примеры:</strong>
           </p>
           <ul style="font-size: 11px; margin: 5px 0;">
             <li><strong>Простой:</strong> "При успехе в раунде: противник теряет 2 HP" (2 поинта)</li>
@@ -145,8 +116,8 @@
 
         <div style="background: #0a0a0e; padding: 15px; border-radius: 5px; text-align: center;">
           <p style="margin: 0;">
-            Триггеры доступны только для реактивного снаряжения.
-            Измените тип снаряжения на "Реактивное" на вкладке "Описание".
+            Модификаторы доступны только для ключевого снаряжения.
+            Измените тип снаряжения на "Ключевое" на вкладке "Описание".
           </p>
         </div>
 

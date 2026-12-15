@@ -1,6 +1,14 @@
 /**
  * Универсальный лист предмета для Fixers-Losers
  */
+import {
+  buildTriggerViews, acceptsTriggers, activateTriggerListeners, handleTriggerDrop, getDragData
+} from "./triggers.js";
+import {
+  buildModifierViews, acceptsModifiers, activateModifierListeners, handleModifierDrop, modifiersTotalCost
+} from "./modifiers.js";
+import { buildTraitViews, activateRaceListeners } from "./races.js";
+
 export class FixersLosersItemSheet extends ItemSheet {
 
   /** @override */
@@ -33,9 +41,25 @@ export class FixersLosersItemSheet extends ItemSheet {
       context.calculatedCost = itemData.system.calculatedCost;
     }
 
+    // Ключевое снаряжение: модификаторы (карточки с редактируемым описанием)
     if (this.item.type === 'equipment') {
-      context.totalCost = itemData.system.totalCost || 0;
-      context.triggers = itemData.system.triggers || [];
+      context.totalCost = modifiersTotalCost(itemData.system.modifiers);
+      context.modifierViews = buildModifierViews(this.item, this._expandedModifiers ?? new Set());
+      context.modifierOwnerId = this.item.id;
+      context.modifierAllowAdd = acceptsModifiers(this.item);
+    }
+
+    // Вид: список особенностей
+    if (this.item.type === 'race') {
+      context.traitViews = buildTraitViews(this.item, this._expandedRace ?? new Set());
+      context.traitOwnerId = this.item.id;
+    }
+
+    // Атаки: триггеры (карточки с редактируемыми условием и эффектом)
+    if (this.item.type === 'attack') {
+      context.triggerViews = buildTriggerViews(this.item, this._expandedTriggerFields ?? new Set());
+      context.triggerOwnerId = this.item.id;
+      context.triggerAllowAdd = acceptsTriggers(this.item);
     }
 
     return context;
@@ -47,103 +71,30 @@ export class FixersLosersItemSheet extends ItemSheet {
 
     if (!this.isEditable) return;
 
-    // Триггеры снаряжения
-    html.find('.trigger-create').click(this._onTriggerCreate.bind(this));
-    html.find('.trigger-delete').click(this._onTriggerDelete.bind(this));
-    html.find('.trigger-edit').click(this._onTriggerEdit.bind(this));
+    // Триггеры атак и модификаторы ключевого снаряжения
+    const resolveSelf = (id) => (id === this.item.id ? this.item : null);
+    activateTriggerListeners(this, html, resolveSelf);
+    activateModifierListeners(this, html, resolveSelf);
+    activateRaceListeners(this, html, resolveSelf);
+
+    // Перетаскивание триггера (в атаку) или модификатора (в ключевое снаряжение) из компендиума или мира
+    html.on("dragover", (event) => event.preventDefault());
+    html.on("drop", async (event) => {
+      const data = getDragData(event);
+      const handled = this.item.type === 'attack'
+        ? await handleTriggerDrop(this, event, data, () => this.item, this.item)
+        : (this.item.type === 'equipment' ? await handleModifierDrop(this, event, data, () => this.item, this.item) : false);
+      if (handled) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    });
 
     // Монеты атаки
     html.find('.coin-control').click(this._onCoinControl.bind(this));
 
     // Редактирование полей
     html.find('.inline-edit').change(this._onInlineEdit.bind(this));
-  }
-
-  /**
-   * Создать новый триггер
-   */
-  async _onTriggerCreate(event) {
-    event.preventDefault();
-
-    const triggers = this.item.system.triggers || [];
-    triggers.push({
-      name: "Новый триггер",
-      condition: "",
-      effect: "",
-      cost: 1
-    });
-
-    await this.item.update({ "system.triggers": triggers });
-  }
-
-  /**
-   * Удалить триггер
-   */
-  async _onTriggerDelete(event) {
-    event.preventDefault();
-    const index = parseInt(event.currentTarget.dataset.index);
-
-    const triggers = this.item.system.triggers || [];
-    triggers.splice(index, 1);
-
-    await this.item.update({ "system.triggers": triggers });
-  }
-
-  /**
-   * Редактировать триггер
-   */
-  async _onTriggerEdit(event) {
-    event.preventDefault();
-    const index = parseInt(event.currentTarget.dataset.index);
-    const triggers = this.item.system.triggers || [];
-    const trigger = triggers[index];
-
-    if (!trigger) return;
-
-    // Открываем диалог редактирования триггера
-    new Dialog({
-      title: `Редактировать триггер: ${trigger.name}`,
-      content: `
-        <form>
-          <div class="form-group">
-            <label>Название:</label>
-            <input type="text" name="name" value="${trigger.name}" />
-          </div>
-          <div class="form-group">
-            <label>Условие активации:</label>
-            <textarea name="condition" rows="3">${trigger.condition || ''}</textarea>
-          </div>
-          <div class="form-group">
-            <label>Эффект:</label>
-            <textarea name="effect" rows="3">${trigger.effect || ''}</textarea>
-          </div>
-          <div class="form-group">
-            <label>Стоимость (поинты):</label>
-            <input type="number" name="cost" value="${trigger.cost || 1}" min="1" />
-          </div>
-        </form>
-      `,
-      buttons: {
-        save: {
-          icon: '<i class="fas fa-save"></i>',
-          label: "Сохранить",
-          callback: async (html) => {
-            trigger.name = html.find('[name="name"]').val();
-            trigger.condition = html.find('[name="condition"]').val();
-            trigger.effect = html.find('[name="effect"]').val();
-            trigger.cost = parseInt(html.find('[name="cost"]').val()) || 1;
-
-            triggers[index] = trigger;
-            await this.item.update({ "system.triggers": triggers });
-          }
-        },
-        cancel: {
-          icon: '<i class="fas fa-times"></i>',
-          label: "Отмена"
-        }
-      },
-      default: "save"
-    }, { width: 500 }).render(true);
   }
 
   /**

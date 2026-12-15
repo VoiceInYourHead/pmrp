@@ -172,8 +172,8 @@
   margin: 0;
 }
 
-/* --- Привязанный предмет (только в раскрытом виде) --- */
-.fixers-losers .fl-attack-linked {
+/* --- Триггеры атаки (только в раскрытом виде) --- */
+.fixers-losers .fl-attack-triggers {
   display: none;
   padding: 10px 12px;
   border-top: 3px solid #000;
@@ -182,62 +182,9 @@
   cursor: default;
 }
 
-.fixers-losers .fl-attack.expanded .fl-attack-linked {
+.fixers-losers .fl-attack.expanded .fl-attack-triggers {
   display: block;
 }
-
-.fixers-losers .fl-linked-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 8px;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.fixers-losers .fl-linked-head img.ui-icon {
-  width: 20px;
-  height: 20px;
-  margin: 0;
-}
-
-.fixers-losers .fl-linked-tag.reactive { color: #2196f3; }
-.fixers-losers .fl-linked-tag.instant { color: #4caf50; }
-
-.fixers-losers .fl-linked-desc {
-  margin-bottom: 8px;
-  line-height: 1.4;
-  font-style: italic;
-  color: #ddd;
-  white-space: pre-wrap;
-}
-
-.fixers-losers .fl-linked-slot {
-  margin-bottom: 8px;
-  color: #2196f3;
-}
-
-.fixers-losers .fl-linked-triggers {
-  padding-left: 10px;
-  border-left: 2px solid rgba(201, 168, 65, 0.5);
-}
-
-.fixers-losers .fl-linked-label {
-  margin-bottom: 5px;
-  font-size: 10px;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  color: var(--pm-text-tertiary);
-}
-
-.fixers-losers .fl-linked-trigger + .fl-linked-trigger {
-  margin-top: 8px;
-}
-
-.fixers-losers .fl-linked-cost { color: var(--pm-text-tertiary); }
-.fixers-losers .fl-linked-condition { margin-top: 2px; font-style: italic; color: #aaa; }
-.fixers-losers .fl-linked-effect { margin-top: 2px; color: #ddd; }
-.fixers-losers .fl-linked-none { font-style: italic; color: var(--pm-text-tertiary); }
 
 /* --- Колонка кнопок: Начать столкновение / Редактировать / Удалить --- */
 .fixers-losers .fl-attack-actions {
@@ -251,22 +198,17 @@
   display: flex;
 }
 
-/* --- Без привязанного предмета: кнопки сеткой 2×2 по высоте карточки, без лишнего промежутка --- */
-.fixers-losers .fl-attack.no-linked .fl-attack-row {
-  align-items: stretch;
+/* --- Кнопки действий: сетка 2×2 сбоку, не растягивается вместе с блоком триггеров --- */
+.fixers-losers .fl-attack-row {
+  align-items: flex-start;
 }
 
-.fixers-losers .fl-attack.no-linked.expanded .fl-attack-actions {
+.fixers-losers .fl-attack.expanded .fl-attack-actions {
   display: grid;
   flex: 0 0 auto;
   grid-template-columns: repeat(2, 40px);
-  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 40px;
   gap: 6px;
-}
-
-.fixers-losers .fl-attack.no-linked button.fl-attack-btn {
-  height: auto;
-  min-height: 34px;
 }
 
 .fixers-losers button.fl-attack-btn {

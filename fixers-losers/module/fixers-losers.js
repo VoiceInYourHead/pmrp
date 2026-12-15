@@ -15,7 +15,7 @@ import { ClashSession } from "./apps/clash-session.js";
 import { ClashBroadcast } from "./apps/clash-broadcast.js";
 import { registerFloatingTextHooks, bindFloatingTextSocket, announce, announceUse } from "./floating-text.js";
 import { registerTokenHudHooks } from "./token-hud.js";
-import { migrateLegacyStatuses } from "./migration.js";
+import { migrateLegacyStatuses, migrateEquipmentTriggers, removeLegacySpecies } from "./migration.js";
 
 /* -------------------------------------------- */
 /*  Coin icons                                  */
@@ -148,10 +148,6 @@ Hooks.once('init', async function() {
       "Надежда", "Справедливость", "Благоразумие"
     ],
 
-    species: [
-      "Человек", "Кровопийца", "Зверолюд", "Жук", "Протезник"
-    ],
-
     origins: [
       "Из Окраин", "Из Подворотен", "Из Гнезда"
     ]
@@ -221,7 +217,12 @@ Hooks.once('init', async function() {
   const preloadTemplates = foundry.applications?.handlebars?.loadTemplates ?? globalThis.loadTemplates;
   await preloadTemplates([
     "systems/fixers-losers/templates/parts/statuses.html",
-    "systems/fixers-losers/templates/parts/attacks.html"
+    "systems/fixers-losers/templates/parts/attacks.html",
+    "systems/fixers-losers/templates/parts/coin-boxes.html",
+    "systems/fixers-losers/templates/parts/trigger-list.html",
+    "systems/fixers-losers/templates/parts/modifier-list.html",
+    "systems/fixers-losers/templates/parts/race-card.html",
+    "systems/fixers-losers/templates/parts/race-traits.html"
   ]);
 
   console.log('Fixers-Losers | Система инициализирована');
@@ -282,6 +283,12 @@ Hooks.once('ready', async function() {
 
   // Перенос старых статусов (массива в листе) в предметы
   await migrateLegacyStatuses();
+
+  // Триггеры снаряжения превращаются в модификаторы (триггеры остаются только у атак)
+  await migrateEquipmentTriggers();
+
+  // Старый класс species удалён: убираем его данные из мира
+  await removeLegacySpecies();
   console.log('Fixers-Losers | Система готова');
 });
 

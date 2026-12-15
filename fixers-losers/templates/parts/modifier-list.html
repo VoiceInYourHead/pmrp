@@ -1,0 +1,30 @@
+{{!--
+  Блок модификаторов ключевого снаряжения.
+  Параметры при подключении: ownerId (id предмета), modifiers (карточки из buildModifierViews), allowAdd.
+  Описание редактируется прямо в карточке; длинный текст свёрнут до нажатия на стрелку.
+--}}
+<div class="fl-modifiers" data-owner-item="{{ownerId}}">
+  {{#each modifiers}}
+  <div class="fl-modifier{{#if this.long}} long{{/if}}{{#if this.open}} open{{/if}}" data-index="{{this.index}}">
+    <div class="fl-modifier-head">
+      <span class="fl-modifier-name">{{this.name}} <span class="fl-modifier-cost">({{this.cost}} п.)</span></span>
+      <span class="fl-modifier-actions">
+        <a class="fl-modifier-chat" title="Вывести этот модификатор в чат"><i class="fas fa-comment"></i></a>
+        <a class="fl-modifier-edit" title="Редактировать"><i class="fas fa-edit"></i></a>
+        <a class="fl-modifier-delete" title="Удалить"><i class="fas fa-trash"></i></a>
+      </span>
+    </div>
+    <div class="fl-modifier-body">
+      <textarea class="fl-modifier-text" rows="3" spellcheck="false" placeholder="Описание модификатора">{{this.description}}</textarea>
+      {{#if this.long}}<button type="button" class="fl-modifier-toggle" title="Развернуть или свернуть"><i class="fas fa-chevron-down"></i></button>{{/if}}
+    </div>
+  </div>
+  {{else}}
+  <div class="fl-modifier-none">Модификаторов нет</div>
+  {{/each}}
+
+  {{#if allowAdd}}
+  <button type="button" class="fl-modifier-add"><i class="fas fa-plus"></i> Добавить модификатор</button>
+  <p class="fl-modifier-drop-hint">Или перетащите сюда модификатор из компендиума или мира</p>
+  {{/if}}
+</div>

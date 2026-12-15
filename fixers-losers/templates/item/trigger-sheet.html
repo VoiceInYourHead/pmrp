@@ -1,0 +1,31 @@
+<form class="{{cssClass}} flexcol" autocomplete="off">
+
+  <header class="sheet-header">
+    <img class="profile-img" src="{{item.img}}" data-edit="img" title="{{item.name}}" />
+    <div class="header-fields">
+      <h1 class="charname">
+        <input name="name" type="text" value="{{item.name}}" placeholder="Название триггера" />
+      </h1>
+    </div>
+  </header>
+
+  <section class="sheet-body" style="padding: 12px;">
+    <div class="form-group">
+      <label>Стоимость (п.)</label>
+      <input type="number" name="system.cost" value="{{system.cost}}" min="0" step="1" />
+    </div>
+
+    <div class="form-group">
+      <label>Условие</label>
+      <textarea name="system.condition" rows="4">{{system.condition}}</textarea>
+    </div>
+
+    <div class="form-group">
+      <label>Эффект</label>
+      <textarea name="system.effect" rows="6">{{system.effect}}</textarea>
+    </div>
+
+    <p class="fl-hint">Чтобы добавить триггер в реактивное снаряжение или атаку, перетащите его на лист снаряжения или атаки (или на карточку предмета в листе персонажа). В предмет попадёт копия.</p>
+  </section>
+
+</form>

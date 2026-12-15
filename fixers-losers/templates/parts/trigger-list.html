@@ -1,0 +1,38 @@
+{{!--
+  Блок триггеров предмета (реактивное снаряжение или атака).
+  Параметры при подключении: ownerId (id предмета), triggers (карточки из buildTriggerViews), allowAdd (показывать «Добавить»).
+  Условие и эффект редактируются прямо здесь; длинный текст свёрнут до нажатия на стрелку.
+--}}
+<div class="fl-triggers" data-owner-item="{{ownerId}}">
+  {{#each triggers}}
+  <div class="fl-trigger" data-index="{{this.index}}">
+    <div class="fl-trigger-head">
+      <span class="fl-trigger-name">{{this.name}} <span class="fl-trigger-cost">({{this.cost}} п.)</span></span>
+      <span class="fl-trigger-actions">
+        <a class="fl-trigger-chat" title="Вывести этот триггер в чат"><i class="fas fa-comment"></i></a>
+        <a class="fl-trigger-edit" title="Редактировать"><i class="fas fa-edit"></i></a>
+        <a class="fl-trigger-delete" title="Удалить"><i class="fas fa-trash"></i></a>
+      </span>
+    </div>
+
+    <div class="fl-trigger-field{{#if this.conditionLong}} long{{/if}}{{#if this.conditionOpen}} open{{/if}}" data-field="condition">
+      <label>Условие:</label>
+      <textarea class="fl-trigger-text" data-field="condition" rows="1" spellcheck="false">{{this.condition}}</textarea>
+      {{#if this.conditionLong}}<button type="button" class="fl-trigger-toggle" title="Развернуть или свернуть"><i class="fas fa-chevron-down"></i></button>{{/if}}
+    </div>
+
+    <div class="fl-trigger-field{{#if this.effectLong}} long{{/if}}{{#if this.effectOpen}} open{{/if}}" data-field="effect">
+      <label>Эффект:</label>
+      <textarea class="fl-trigger-text" data-field="effect" rows="1" spellcheck="false">{{this.effect}}</textarea>
+      {{#if this.effectLong}}<button type="button" class="fl-trigger-toggle" title="Развернуть или свернуть"><i class="fas fa-chevron-down"></i></button>{{/if}}
+    </div>
+  </div>
+  {{else}}
+  <div class="fl-trigger-none">Триггеров нет</div>
+  {{/each}}
+
+  {{#if allowAdd}}
+  <button type="button" class="fl-trigger-add"><i class="fas fa-plus"></i> Добавить триггер</button>
+  <p class="fl-trigger-drop-hint">Или перетащите сюда триггер из компендиума или мира</p>
+  {{/if}}
+</div>

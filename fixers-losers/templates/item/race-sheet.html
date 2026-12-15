@@ -1,0 +1,24 @@
+<form class="{{cssClass}} flexcol" autocomplete="off">
+
+  <header class="sheet-header">
+    <img class="profile-img" src="{{item.img}}" data-edit="img" title="{{item.name}}" />
+    <div class="header-fields">
+      <h1 class="charname">
+        <input name="name" type="text" value="{{item.name}}" placeholder="Название вида" />
+      </h1>
+    </div>
+  </header>
+
+  <section class="sheet-body" style="padding: 12px;">
+    <div class="form-group">
+      <label>Описание вида</label>
+      <textarea name="system.description" rows="8">{{system.description}}</textarea>
+    </div>
+
+    <h3>Особенности</h3>
+    {{> "systems/fixers-losers/templates/parts/race-traits.html" ownerId=traitOwnerId traits=traitViews}}
+
+    <p class="fl-hint" style="margin-top: 10px;">Чтобы выдать вид персонажу, перетащите его из компендиума «Виды» (или из мира) на лист персонажа: в раздел «Видовое отличие» на вкладке «Биография».</p>
+  </section>
+
+</form>

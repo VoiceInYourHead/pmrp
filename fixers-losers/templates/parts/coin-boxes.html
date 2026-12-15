@@ -1,0 +1,67 @@
+{{!--
+  Боксы с монетами мешка. Нужен контекст с полем coinBoxes (см. buildCoinView в module/apps/coin-boxes.js).
+  Столкновение: у каждой стороны бокс «Монеты атаки» и бокс «Бонусные N/6»; посередине бокс «Всего».
+  Проверка: у каждой стороны один бокс с бонусными монетами N/4 (бокса атаки нет).
+  Причина добавления монеты показывается во всплывающей подсказке над иконкой.
+--}}
+<div class="fl-coin-boxes {{#if coinBoxes.isClash}}is-clash{{else}}is-check{{/if}}">
+
+  {{#with coinBoxes.player}}
+  <div class="fl-coin-col fl-coin-col-player">
+    <div class="fl-coin-col-title">{{title}}</div>
+
+    {{#if isClash}}
+    <div class="fl-coin-box fl-coin-box-attack">
+      <div class="fl-coin-box-label">Монеты атаки</div>
+      <div class="fl-coin-slots">
+        {{#each attack}}<span class="fl-coin-slot" data-tooltip="{{tooltip}}"><img class="coin-img" src="{{icon}}" alt="{{label}}" /></span>{{else}}<span class="fl-coin-empty">нет монет</span>{{/each}}
+      </div>
+    </div>
+    {{/if}}
+
+    <div class="fl-coin-box fl-coin-box-bonus {{#if full}}is-full{{/if}}">
+      <div class="fl-coin-box-label">
+        {{#if isClash}}Бонусные <span class="fl-coin-counter">{{bonusCount}}/{{bonusLimit}}</span>{{else}}Монеты <span class="fl-coin-counter">Бонусные {{bonusCount}}/{{bonusLimit}}</span>{{/if}}
+      </div>
+      <div class="fl-coin-slots">
+        {{#each bonus}}<span class="fl-coin-slot" data-tooltip="{{tooltip}}"><img class="coin-img" src="{{icon}}" alt="{{label}}" /></span>{{else}}<span class="fl-coin-empty">нет монет</span>{{/each}}
+      </div>
+    </div>
+  </div>
+  {{/with}}
+
+  <div class="fl-coin-col fl-coin-col-all">
+    <div class="fl-coin-col-title">Всего</div>
+    <div class="fl-coin-box fl-coin-box-all">
+      <div class="fl-coin-box-label">Все монеты в мешке <span class="fl-coin-counter">{{coinBoxes.total}}</span></div>
+      <div class="fl-coin-slots">
+        {{#each coinBoxes.all}}<span class="fl-coin-slot" data-tooltip="{{tooltip}}"><img class="coin-img" src="{{icon}}" alt="{{label}}" /></span>{{else}}<span class="fl-coin-empty">мешок пуст</span>{{/each}}
+      </div>
+    </div>
+  </div>
+
+  {{#with coinBoxes.master}}
+  <div class="fl-coin-col fl-coin-col-master">
+    <div class="fl-coin-col-title">{{title}}</div>
+
+    {{#if isClash}}
+    <div class="fl-coin-box fl-coin-box-attack">
+      <div class="fl-coin-box-label">Монеты атаки</div>
+      <div class="fl-coin-slots">
+        {{#each attack}}<span class="fl-coin-slot" data-tooltip="{{tooltip}}"><img class="coin-img" src="{{icon}}" alt="{{label}}" /></span>{{else}}<span class="fl-coin-empty">нет монет</span>{{/each}}
+      </div>
+    </div>
+    {{/if}}
+
+    <div class="fl-coin-box fl-coin-box-bonus {{#if full}}is-full{{/if}}">
+      <div class="fl-coin-box-label">
+        {{#if isClash}}Бонусные <span class="fl-coin-counter">{{bonusCount}}/{{bonusLimit}}</span>{{else}}Монеты <span class="fl-coin-counter">Бонусные {{bonusCount}}/{{bonusLimit}}</span>{{/if}}
+      </div>
+      <div class="fl-coin-slots">
+        {{#each bonus}}<span class="fl-coin-slot" data-tooltip="{{tooltip}}"><img class="coin-img" src="{{icon}}" alt="{{label}}" /></span>{{else}}<span class="fl-coin-empty">нет монет</span>{{/each}}
+      </div>
+    </div>
+  </div>
+  {{/with}}
+
+</div>

@@ -1,0 +1,22 @@
+{{!--
+  Особенности вида. Параметры: ownerId (id предмета-вида), traits (из buildTraitViews).
+  Нажатие на название разворачивает описание; кнопки: в чат / изменить / удалить.
+--}}
+<div class="fl-traits" data-owner-item="{{ownerId}}">
+  {{#each traits}}
+  <div class="fl-trait{{#if this.open}} open{{/if}}{{#unless this.hasDescription}} no-desc{{/unless}}" data-index="{{this.index}}">
+    <div class="fl-trait-head">
+      <span class="fl-trait-name" title="Показать или скрыть описание">{{this.name}}</span>
+      <span class="fl-trait-actions">
+        <a class="fl-trait-chat" title="Вывести эту особенность в чат"><i class="fas fa-comment"></i></a>
+        <a class="fl-trait-edit" title="Редактировать"><i class="fas fa-edit"></i></a>
+        <a class="fl-trait-delete" title="Удалить"><i class="fas fa-trash"></i></a>
+      </span>
+    </div>
+    {{#if this.hasDescription}}<div class="fl-trait-desc">{{this.description}}</div>{{/if}}
+  </div>
+  {{else}}
+  <div class="fl-trait-none">Особенностей нет</div>
+  {{/each}}
+  <button type="button" class="fl-trait-add"><i class="fas fa-plus"></i> Добавить особенность</button>
+</div>

@@ -1,4 +1,8 @@
 import { emitSocketMessage } from "../socket.js";
+import {
+  BONUS_LIMIT, baseEntries, attackEntries, reconcileEntries, removeOneEntry,
+  bonusCount, buildCoinView, promptAddCoin, createEntry, defaultSide
+} from "./coin-boxes.js";
 
 /**
  * Экранирование пользовательского текста для HTML-сообщения в чат.
@@ -88,8 +92,8 @@ export class ClashDialog extends Application {
 
     // История
     this.history = [
-      { color: 'green', reason: 'Базовая монета игрока' },
-      { color: 'red', reason: 'Базовая монета мастера' }
+      { color: 'green', reason: 'Базовая монета игрока', isBase: true },
+      { color: 'red', reason: 'Базовая монета мастера', isBase: true }
     ];
 
     if (this.attack) {
@@ -107,6 +111,26 @@ export class ClashDialog extends Application {
         details: this._getAttackCoinsString(this.opponentAttack)
       });
     }
+
+    // Записи по каждой монете (для боксов с иконками и подсказок): базовые + монеты обеих атак
+    const otherSide = this.attackerSide === 'master' ? 'player' : 'master';
+    this.coinEntries = [
+      ...baseEntries(),
+      ...attackEntries(this.attack, this.attackerSide, "self"),
+      ...attackEntries(this.opponentAttack, otherSide, "opponent")
+    ];
+    // Максимум бонусных монет от одной стороны
+    this.bonusLimit = BONUS_LIMIT.clash;
+
+    // Поддержка (необязательна): персонаж/НПС и его атака для каждой стороны.
+    // Монеты атаки поддержки в мешок не попадают — важен только её урон (при голубой монете).
+    this.support = {
+      self: { key: null, actor: null, attack: null },
+      opponent: { key: null, actor: null, attack: null }
+    };
+    // Итог столкновения ("player" | "master" | "draw") и финальный урон, который вводится вручную
+    this.clashResult = null;
+    this.finalDamage = null;
 
     // Раунды
     this.rounds = [];
@@ -163,6 +187,15 @@ export class ClashDialog extends Application {
       controllerName: this.controllerName,
       showOpponentPicker: !this.shared && this.canControl,
       opponentOptions: this._getOpponentOptions(),
+      opponentAttackOptions: this._getOpponentAttackOptions(),
+      showOpponentAttackPicker: !this.shared && this.canControl && !!this.target,
+      opponentAttackLocked: this.currentRound > 0,
+      opponentAttackName: this.opponentAttack?.name ?? this._remoteOpponentAttackName ?? "",
+      supportPickers: this.canControl && !this.clashComplete ? this._getSupportPickers() : [],
+      supportSummary: this._getSupportSummary(),
+      finalDamage: this.finalDamage ?? "",
+      finalDamageSet: this.finalDamage !== null,
+      coinBoxes: buildCoinView(this.coinEntries, { isClash: true, bonusLimit: this.bonusLimit }),
       lossDamage: this.lossDamage,
       config: CONFIG.FIXERSLOSERS
     };
@@ -218,6 +251,229 @@ export class ClashDialog extends Application {
     }));
   }
 
+  /** Актёр стороны: атакующий и цель относятся к сторонам по выбранной стороне атакующего */
+  _getSideActor(side) {
+    return side === this.attackerSide ? this.actor : this.target;
+  }
+
+  /** Атака, которую использует сторона (у оппонента — выбранная атака оппонента) */
+  _getSideAttack(side) {
+    return side === this.attackerSide ? this.attack : this.opponentAttack;
+  }
+
+  /** Урон атаки стороны; если атака не выбрана, берётся число из поля «Урон без выбранной атаки» */
+  _sideAttackDamage(side) {
+    const attack = this._getSideAttack(side);
+    if (!attack) return this._getLossDamage();
+    return Math.max(0, Math.floor(Number(attack.system?.damage) || 0));
+  }
+
+  /** Вклад жёлтой/синей монет: действуют, пока монета есть в мешке (на начало раунда) */
+  _damageModifiers(pool) {
+    return { yellow: (pool?.yellow || 0) > 0, blue: (pool?.blue || 0) > 0 };
+  }
+
+  /**
+   * Урон, который получает игрок: +2 пока в мешке есть жёлтая монета,
+   * затем на 50% меньше (с округлением вниз), пока в мешке есть синяя.
+   */
+  _playerReceivedDamage(base, mods) {
+    if (!(base > 0)) return 0;
+    let value = base + (mods.yellow ? 2 : 0);
+    if (mods.blue) value = Math.floor(value * 0.5);
+    return Math.max(0, value);
+  }
+
+  _modifiersNote(mods) {
+    const parts = [];
+    if (mods.yellow) parts.push("жёлтая монета: +2");
+    if (mods.blue) parts.push("синяя монета: −50%");
+    return parts.length ? ` (${parts.join(", ")})` : "";
+  }
+
+  /**
+   * Урон за раунд. Наносится только когда вытянута зелёная, оранжевая, красная или чёрная монета.
+   * Побеждает сторона монеты: её атака бьёт противника. Оранжевая — размен: игрок ещё получает 50% урона атаки оппонента.
+   * Жёлтая, синяя, голубая и белая монеты урона в раунде не наносят.
+   */
+  _computeRoundDamages(drawnCoin, roundWinner, poolBefore) {
+    if (!['green', 'orange', 'red', 'black'].includes(drawnCoin)) return [];
+
+    const mods = this._damageModifiers(poolBefore);
+    const note = this._modifiersNote(mods);
+    const result = [];
+
+    if (roundWinner === 'player') {
+      const dealt = this._sideAttackDamage('player');
+      if (dealt > 0) result.push({ side: 'master', amount: dealt, reason: `Раунд ${this.currentRound}: ${this._getSideAttack('player')?.name ?? "атака игрока"}` });
+
+      if (drawnCoin === 'orange') {
+        const received = this._playerReceivedDamage(Math.floor(this._sideAttackDamage('master') * 0.5), mods);
+        if (received > 0) result.push({ side: 'player', amount: received, reason: `Раунд ${this.currentRound}: размен (оранжевая монета)`, note });
+      }
+    } else if (roundWinner === 'master') {
+      const received = this._playerReceivedDamage(this._sideAttackDamage('master'), mods);
+      if (received > 0) result.push({ side: 'player', amount: received, reason: `Раунд ${this.currentRound}: ${this._getSideAttack('master')?.name ?? "атака мастера"}`, note });
+    }
+
+    return result;
+  }
+
+  _damageText(damages) {
+    return damages
+      .map((entry) => `${this._getSideActor(entry.side)?.name ?? (entry.side === 'player' ? "Игрок" : "Мастер")} получает ${entry.amount} урона${entry.note ?? ""}`)
+      .join("; ");
+  }
+
+  async _applyRoundDamages(damages) {
+    for (const entry of damages) {
+      await this._dealDamage(this._getSideActor(entry.side), entry.amount, entry.reason);
+    }
+  }
+
+  /** Сторона, которой принадлежит поддержка */
+  _supportForSide(side) {
+    return side === this.attackerSide ? this.support.self : this.support.opponent;
+  }
+
+  _collectSupportCandidates() {
+    const main = new Set([this.actor?.uuid, this.target?.uuid].filter(Boolean));
+    return this._collectOpponents().filter((option) => !main.has(option.actor.uuid));
+  }
+
+  _getSupportPickers() {
+    const candidates = this._collectSupportCandidates();
+    const view = (which, title) => {
+      const slot = this.support[which];
+      const attacks = slot.actor?.items?.filter?.((item) => item.type === "attack") ?? [];
+      return {
+        which,
+        title,
+        options: candidates.map((option) => ({ value: option.key, label: option.label, selected: option.key === slot.key })),
+        attackOptions: attacks.map((item) => ({
+          value: item.id,
+          label: `${item.name} (${item.system?.damage ?? 0} урона)`,
+          selected: slot.attack?.id === item.id
+        })),
+        hasActor: !!slot.actor
+      };
+    };
+    return [
+      view('self', `Поддержка: ${this.actor?.name ?? "атакующий"}`),
+      view('opponent', `Поддержка: ${this.target?.name ?? "цель"}`)
+    ];
+  }
+
+  /** Краткая сводка о выбранной поддержке (видна и наблюдателям) */
+  _getSupportSummary() {
+    const source = this.canControl ? {
+      self: this._supportBrief(this.support.self),
+      opponent: this._supportBrief(this.support.opponent)
+    } : (this._remoteSupport ?? {});
+    const rows = [];
+    if (source.self) rows.push({ title: `Поддержка: ${this.actor?.name ?? "атакующий"}`, text: source.self });
+    if (source.opponent) rows.push({ title: `Поддержка: ${this.target?.name ?? "цель"}`, text: source.opponent });
+    return rows;
+  }
+
+  _supportBrief(slot) {
+    if (!slot?.actor) return "";
+    return slot.attack ? `${slot.actor.name} — ${slot.attack.name} (${slot.attack.system?.damage ?? 0} урона)` : `${slot.actor.name} — атака не выбрана`;
+  }
+
+  _onSupportChange(event) {
+    const which = event.currentTarget.dataset.support;
+    if (!this.support[which]) return;
+    const option = this._collectSupportCandidates().find((entry) => entry.key === event.currentTarget.value);
+    this.support[which] = { key: option?.key ?? null, actor: option?.actor ?? null, attack: null };
+    this.render(false);
+    this._broadcastState();
+  }
+
+  _onSupportAttackChange(event) {
+    const which = event.currentTarget.dataset.support;
+    const slot = this.support[which];
+    if (!slot) return;
+    slot.attack = slot.actor?.items?.get?.(event.currentTarget.value) ?? null;
+    this.render(false);
+    this._broadcastState();
+  }
+
+  _onFinalDamageChange(event) {
+    const raw = String(event.currentTarget.value ?? "").trim();
+    const number = Number(raw);
+    this.finalDamage = raw === "" || !Number.isFinite(number) ? null : Math.max(0, Math.floor(number));
+    this.render(false);
+    this._broadcastState();
+  }
+
+  /** Предупреждение о переполнении мешка бонусными монетами одной из сторон */
+  _warnBonusOverflow(side, count) {
+    const title = side === 'master' ? 'Мастер' : 'Игрок';
+    ui.notifications.warn(`Мешок переполнен! У стороны «${title}» бонусных монет: ${count} (лимит ${this.bonusLimit}). Монета всё равно добавляется.`);
+  }
+
+  /** Атаки, которые есть у выбранного оппонента */
+  _getOpponentAttackOptions() {
+    const items = this.target?.items;
+    if (!items || typeof items.filter !== "function") return [];
+
+    return items
+      .filter((item) => item.type === "attack")
+      .map((item) => ({
+        value: item.id,
+        label: `${item.name} (${item.system?.damage ?? 0} урона)`,
+        selected: this.opponentAttack?.id === item.id
+      }));
+  }
+
+  /**
+   * Выбрать (или сбросить) атаку оппонента. Её монеты заменяют монеты прежней атаки оппонента.
+   * После начала раундов менять атаку нельзя.
+   */
+  _setOpponentAttack(attack) {
+    if (this.currentRound > 0) return false;
+
+    // Убираем монеты прежней атаки оппонента
+    for (const entry of this.coinEntries.filter((e) => e.source === "opponent")) {
+      this.coinPool[entry.color] = Math.max(0, (this.coinPool[entry.color] || 0) - 1);
+      if (entry.color === 'orange') this.orangeParticipated = Math.max(0, this.orangeParticipated - 1);
+    }
+    this.coinEntries = this.coinEntries.filter((entry) => entry.source !== "opponent");
+    this.history = this.history.filter((item) => !item.isOpponentAttack);
+
+    this.opponentAttack = attack ?? null;
+
+    if (attack) {
+      const side = this.attackerSide === 'master' ? 'player' : 'master';
+      const added = attackEntries(attack, side, "opponent");
+      for (const entry of added) {
+        this.coinPool[entry.color] = (this.coinPool[entry.color] || 0) + 1;
+        if (entry.color === 'orange') this.orangeParticipated++;
+      }
+      this.coinEntries.push(...added);
+      this.history.push({
+        color: 'mixed',
+        reason: `Атака мастера: ${attack.name}`,
+        details: this._getAttackCoinsString(attack),
+        isOpponentAttack: true
+      });
+    }
+
+    return true;
+  }
+
+  _onOpponentAttackChange(event) {
+    const id = event.currentTarget.value;
+    const attack = id ? (this.target?.items?.get?.(id) ?? null) : null;
+
+    if (!this._setOpponentAttack(attack)) {
+      ui.notifications.warn("Атаку оппонента нельзя менять после начала раундов.");
+    }
+    this.render(false);
+    this._broadcastState();
+  }
+
   /** Урон, который атакующий получит при поражении (целое, не меньше 0) */
   _getLossDamage() {
     return Math.max(0, Math.floor(Number(this.lossDamage) || 0));
@@ -229,6 +485,8 @@ export class ClashDialog extends Application {
 
     this.opponentKey = option?.key ?? null;
     this.target = option?.actor ?? null;
+    // Атаки прежнего оппонента к новому не относятся
+    this._setOpponentAttack(null);
     this.render(false);
     this._broadcastState();
   }
@@ -284,9 +542,13 @@ export class ClashDialog extends Application {
 
       if (!this.shared) {
         html.find('.clash-opponent').change(this._onOpponentChange.bind(this));
+        html.find('.clash-opponent-attack').change(this._onOpponentAttackChange.bind(this));
         html.find('.clash-attacker-side').change(this._onAttackerSideChange.bind(this));
         html.find('.clash-loss-damage').change(this._onLossDamageChange.bind(this));
       }
+      html.find('.clash-support').change(this._onSupportChange.bind(this));
+      html.find('.clash-support-attack').change(this._onSupportAttackChange.bind(this));
+      html.find('.clash-final-damage').change(this._onFinalDamageChange.bind(this));
     } else {
       html.find('.close-clash').click((event) => {
         event.preventDefault();
@@ -307,13 +569,18 @@ export class ClashDialog extends Application {
     const coinConfig = CONFIG.FIXERSLOSERS.coinColors[color];
     if (!coinConfig) return;
 
-    const reason = await this._promptForReason(`Добавление ${coinConfig.label} монеты`);
-    if (!reason) return;
+    // Спрашиваем: бонус или монета атаки, чья сторона (для нейтральных цветов) и причина
+    const answer = await promptAddCoin({
+      title: `Добавление ${coinConfig.label} монеты`,
+      color,
+      isClash: true
+    });
+    if (!answer) return;
+    const { kind, side, reason } = answer;
 
-    // Лимит мешка не запрещает добавление, а только предупреждает о переполнении
-    const ignoresLimit = ['white', 'blue', 'lightblue'].includes(color);
-    if (!ignoresLimit && this._getTotalCoins() >= this.limit) {
-      ui.notifications.warn(`Мешок переполнен! Лимит монет: ${this.limit}. Монета всё равно добавляется.`);
+    // Лимит бонусных монет не запрещает добавление, а только предупреждает о переполнении
+    if (kind === "bonus" && bonusCount(this.coinEntries, side) >= this.bonusLimit) {
+      this._warnBonusOverflow(side, bonusCount(this.coinEntries, side) + 1);
     }
 
     // В общем режиме игрок только просит мастера добавить монету.
@@ -322,20 +589,30 @@ export class ClashDialog extends Application {
         sessionId: this.sessionId,
         action: "addCoin",
         color,
-        reason
+        reason,
+        kind,
+        side
       });
       if (!sent) ui.notifications.warn("Не удалось отправить добавление монеты мастеру.");
       return;
     }
 
-    this._applyAddCoin(color, reason);
+    this._applyAddCoin(color, reason, kind, side, { notify: false });
   }
 
   /**
    * Применить добавление монеты (мастер или локальный режим).
    */
-  async _applyAddCoin(color, reason) {
+  async _applyAddCoin(color, reason, kind = 'bonus', side = null, { notify = false } = {}) {
     if (!color || !CONFIG.FIXERSLOSERS.coinColors[color]) return;
+
+    const entryKind = kind === 'attack' ? 'attack' : 'bonus';
+    const entrySide = defaultSide(color) ?? (side === 'master' ? 'master' : 'player');
+
+    // Монеты сверх лимита добавляются; мастера предупреждаем, если запрос пришёл от игрока
+    if (notify && entryKind === 'bonus' && bonusCount(this.coinEntries, entrySide) >= this.bonusLimit) {
+      this._warnBonusOverflow(entrySide, bonusCount(this.coinEntries, entrySide) + 1);
+    }
 
     // Оранжевая монета подкреплена рвением: нельзя держать в мешке больше оранжевых монет,
     // чем у персонажа рвения. Само рвение тратится не здесь, а когда монета вытянута
@@ -352,10 +629,21 @@ export class ClashDialog extends Application {
       this.orangeParticipated++;
     }
 
+    const entry = createEntry(
+      color,
+      entryKind,
+      entrySide,
+      entryKind === 'attack' ? "Монета атаки" : (reason || "Без описания")
+    );
+    this.coinEntries.push(entry);
+
     this.coinPool[color] = (this.coinPool[color] || 0) + 1;
     this.history.push({
       color: color,
-      reason: reason || "Без описания",
+      reason: entry.reason,
+      kind: entryKind,
+      side: entrySide,
+      entryId: entry.id,
       timestamp: Date.now()
     });
 
@@ -398,12 +686,13 @@ export class ClashDialog extends Application {
     // Оранжевую монету убрали из мешка до использования: в столкновении она не участвует
     if (color === 'orange') this.orangeParticipated = Math.max(0, this.orangeParticipated - 1);
 
-    for (let i = this.history.length - 1; i >= 0; i--) {
-      if (this.history[i].color === color && !this.history[i].isBase) {
-        this.history.splice(i, 1);
-        break;
-      }
+    // Убираем запись о монете (бонусные — первыми) и связанную строку истории
+    const removed = removeOneEntry(this.coinEntries, color);
+    let historyIndex = removed ? this.history.findLastIndex((item) => item.entryId === removed.id) : -1;
+    if (historyIndex < 0) {
+      historyIndex = this.history.findLastIndex((item) => item.color === color && !item.isBase);
     }
+    if (historyIndex >= 0) this.history.splice(historyIndex, 1);
 
     this.render(false);
     this._broadcastState();
@@ -415,7 +704,7 @@ export class ClashDialog extends Application {
   applyRemoteAction(action, data = {}) {
     if (!this.canControl) return;
 
-    if (action === "addCoin") this._applyAddCoin(data.color, data.reason);
+    if (action === "addCoin") this._applyAddCoin(data.color, data.reason, data.kind, data.side, { notify: true });
     else if (action === "removeCoin") this._applyRemoveCoin(data.color);
   }
 
@@ -426,6 +715,12 @@ export class ClashDialog extends Application {
     event.preventDefault();
     if (!this.canControl) return;
 
+    this._autoRounds = 0;
+    await this._runRound();
+  }
+
+  /** Один раунд: вытянуть монету, применить эффекты и урон. После голубой монеты сразу запускается следующий. */
+  async _runRound() {
     const totalCoins = this._getTotalCoins();
     if (totalCoins === 0) {
       ui.notifications.warn("В мешке нет монет!");
@@ -433,6 +728,9 @@ export class ClashDialog extends Application {
     }
 
     this.currentRound++;
+
+    // Состав мешка на начало раунда: от него зависят жёлтая и синяя монеты (модификаторы урона)
+    const poolBefore = { ...this.coinPool };
 
     // Создаём массив всех монет
     const allCoins = [];
@@ -485,6 +783,10 @@ export class ClashDialog extends Application {
     }
     console.log("Мешок после удаления:", JSON.stringify(this.coinPool));
 
+    // Урон раунда (до специальных монет: берётся состав мешка на начало раунда)
+    const damages = this._computeRoundDamages(drawnCoin, roundWinner, poolBefore);
+    let autoNext = false;
+
     // Обработка специальных монет
     let specialEffect = null;
     if (drawnCoin === 'orange') {
@@ -506,10 +808,39 @@ export class ClashDialog extends Application {
       specialEffect = `${coinImg('white')} Белая монета активирована: сброс всех монет кроме базовых`;
       this._resetToBase();
     } else if (drawnCoin === 'lightblue') {
-      // Голубая монета
-      specialEffect = `${coinImg('lightblue')} Голубая монета активирована: столкновение завершается, урон делится`;
-      this.clashComplete = true;
+      // Голубая монета: атака поддержки бьёт противника, монета убирается, начинается новый раунд.
+      // Монеты других она не удаляет, а столкновение не завершает.
+      const blueEntries = this.coinEntries.filter((entry) => entry.color === 'lightblue');
+      const blueEntry = blueEntries[Math.floor(Math.random() * blueEntries.length)] ?? null;
+      const supportSide = blueEntry?.side === 'master' ? 'master' : 'player';
+      const victimSide = supportSide === 'player' ? 'master' : 'player';
+      const support = this._supportForSide(supportSide);
+
+      this.coinPool.lightblue--;
+      if (blueEntry) this.coinEntries.splice(this.coinEntries.indexOf(blueEntry), 1);
+
+      const baseDamage = support?.attack ? Math.max(0, Math.floor(Number(support.attack.system?.damage) || 0)) : 0;
+      const supportMods = this._damageModifiers(poolBefore);
+      const supportAmount = victimSide === 'player' ? this._playerReceivedDamage(baseDamage, supportMods) : baseDamage;
+      if (supportAmount > 0) {
+        damages.push({
+          side: victimSide,
+          amount: supportAmount,
+          reason: `Раунд ${this.currentRound}: поддержка (${support.actor?.name ?? ""}) — ${support.attack?.name ?? ""}`,
+          note: victimSide === 'player' ? this._modifiersNote(supportMods) : ""
+        });
+      }
+
+      specialEffect = `${coinImg('lightblue')} Голубая монета: ` + (support?.attack
+        ? `${support.actor?.name ?? "поддержка"} атакует («${support.attack.name}»), урон: ${supportAmount}`
+        : `атака поддержки не выбрана, урона нет`) + `. Монета убрана, начинается новый раунд`;
+      autoNext = true;
     }
+
+    // Приводим записи монет в соответствие с пулом: вытянутая и разбитые монеты исчезают,
+    // а монеты от эффектов (синяя, жёлтая) появляются в боксах с пометкой причины.
+    const effectHints = { blue: "Эффект синей монеты", yellow: "Эффект жёлтой монеты" };
+    reconcileEntries(this.coinEntries, this.coinPool, effectHints[drawnCoin] ?? "Эффект монеты");
 
     // Рвение: оранжевая монета, вытянутая или разбитая в этом раунде, стоит 1 рвения
     // и снижает лимит рвения на столько же. Такая монета может быть только одна
@@ -531,6 +862,8 @@ export class ClashDialog extends Application {
       removedCoin: removedCoin,
       specialEffect: specialEffect,
       zealLost: zealToLose,
+      damages: damages.map((entry) => ({ ...entry })),
+      damageText: this._damageText(damages),
       poolAfter: { ...this.coinPool }
     };
 
@@ -548,12 +881,15 @@ export class ClashDialog extends Application {
     if (playerCoinsLeft === 0 && masterCoinsLeft === 0) {
       // Монет в пуле не осталось — ничья, все участники получают 2 урона (применяется при завершении)
       this.clashComplete = true;
-      roundData.result = "Ничья (все получают 2 урона)";
+      this.clashResult = 'draw';
+      roundData.result = "Ничья (финальный урон получают обе стороны)";
     } else if (playerCoinsLeft === 0) {
       this.clashComplete = true;
+      this.clashResult = 'master';
       roundData.result = "Мастер побеждает";
     } else if (masterCoinsLeft === 0 || masterOnlyYellow) {
       this.clashComplete = true;
+      this.clashResult = 'player';
       roundData.result = "Игрок побеждает";
       if (masterOnlyYellow) {
         roundData.result += " (у мастера остались только жёлтые монеты)";
@@ -572,6 +908,15 @@ export class ClashDialog extends Application {
     if (zealToLose > 0) {
       await zealActor.breakZealCoin(zealToLose);
     }
+
+    // Урон за раунд
+    if (damages.length) await this._applyRoundDamages(damages);
+
+    // После голубой монеты сразу начинается новый раунд
+    if (autoNext && !this.clashComplete && (this._autoRounds ?? 0) < 20) {
+      this._autoRounds = (this._autoRounds ?? 0) + 1;
+      await this._runRound();
+    }
   }
 
   /**
@@ -580,6 +925,11 @@ export class ClashDialog extends Application {
   async _onFinalizeClash(event) {
     event.preventDefault();
     if (!this.canControl) return;
+
+    if (this.finalDamage === null) {
+      ui.notifications.warn("Укажите финальный урон столкновения.");
+      return;
+    }
 
     const chatContent = await this._generateChatMessage();
 
@@ -636,6 +986,9 @@ export class ClashDialog extends Application {
       { color: 'green', reason: 'Базовая монета игрока', isBase: true },
       { color: 'red', reason: 'Базовая монета мастера', isBase: true }
     ];
+    this.coinEntries = baseEntries();
+    this.clashResult = null;
+    this.finalDamage = null;
 
     this.rounds = [];
     this.currentRound = 0;
@@ -717,8 +1070,8 @@ export class ClashDialog extends Application {
     if (this.target) {
       html += `<p><strong>Цель:</strong> ${escapeHtml(this.target.name)}</p>`;
     }
-    if (!this.shared && this._getLossDamage() > 0) {
-      html += `<p><strong>Урон при поражении (${escapeHtml(this.actor.name)}):</strong> ${this._getLossDamage()}</p>`;
+    for (const row of this._getSupportSummary()) {
+      html += `<p><strong>${escapeHtml(row.title)}:</strong> ${escapeHtml(row.text)}</p>`;
     }
 
     // Начальный состав
@@ -761,6 +1114,10 @@ export class ClashDialog extends Application {
           html += `<p><strong>Рвение:</strong> −${round.zealLost} (лимит рвения снижен на ${round.zealLost})</p>`;
         }
 
+        if (round.damageText) {
+          html += `<p><strong>Урон:</strong> ${escapeHtml(round.damageText)}</p>`;
+        }
+
         if (round.specialEffect) {
           html += `<p class="special-effect">${round.specialEffect}</p>`;
         }
@@ -775,6 +1132,14 @@ export class ClashDialog extends Application {
       }
 
       html += `</div>`;
+    }
+
+    // Финальный урон
+    if (this.clashComplete && this.finalDamage !== null) {
+      const who = this.clashResult === 'draw'
+        ? [this.actor?.name, this.target?.name].filter(Boolean).join(" и ")
+        : (this._getSideActor(this.clashResult === 'player' ? 'master' : 'player')?.name ?? "проигравшая сторона");
+      html += `<p><strong>Финальный урон:</strong> ${this.finalDamage} — ${escapeHtml(who)}</p>`;
     }
 
     // Итоги по оранжевым монетам: потерянное рвение и начисленное выгорание
@@ -817,43 +1182,15 @@ export class ClashDialog extends Application {
 
     if (!this.clashComplete) return;
 
-    const finalRound = this.rounds[this.rounds.length - 1];
-    const playerCoinsLeft = this._getPlayerCoins();
-    const masterCoinsLeft = this._getMasterCoins();
-
-    // Определяем победителя
-    let winner = null;
-    if (playerCoinsLeft > 0 && masterCoinsLeft === 0) {
-      winner = 'player';
-    } else if (masterCoinsLeft > 0 && playerCoinsLeft === 0) {
-      winner = 'master';
-    }
-
-    // Расчёт урона: победа стороны атакующего бьёт цель, победа противника — атакующего
-    if (winner && winner === this.attackerSide && this.attack) {
-      let damage = this.attack.system.damage;
-
-      if (this.target) {
-        await this._dealDamage(this.target, damage, this.attack.name);
+    // Урон наносился по раундам. В конце — финальный урон, введённый вручную:
+    // его получает проигравшая сторона, а при ничьей — обе стороны.
+    const finalDamage = Math.max(0, Math.floor(Number(this.finalDamage) || 0));
+    if (finalDamage > 0 && this.clashResult) {
+      const losers = this.clashResult === 'draw' ? ['player', 'master'] : [this.clashResult === 'player' ? 'master' : 'player'];
+      for (const side of losers) {
+        await this._dealDamage(this._getSideActor(side), finalDamage, "Финальный урон столкновения");
       }
-
-      ui.notifications.info(`Атакующий побеждает! Урон: ${damage}`);
-    } else if (winner && winner !== this.attackerSide) {
-      // Поражение атакующего: он получает урон, указанный в окне столкновения
-      const lossDamage = this._getLossDamage();
-      if (lossDamage > 0 && typeof this.actor?.takeDamage === 'function') {
-        await this.actor.takeDamage(lossDamage, this.opponentAttack?.name ?? "Поражение в столкновении");
-        ui.notifications.warn(`Побеждает оппонент! ${this.actor.name} получает урона: ${lossDamage}`);
-      } else {
-        ui.notifications.warn("Мастер побеждает в столкновении!");
-      }
-    } else if (playerCoinsLeft === 0 && masterCoinsLeft === 0) {
-      // Ничья: монет в пуле не осталось, все участники получают 2 урона
-      for (const participant of [this.actor, this.target]) {
-        await this._dealDamage(participant, 2, "Ничья в столкновении");
-      }
-
-      ui.notifications.info("Ничья! Все участники получают 2 урона.");
+      ui.notifications.info(`Финальный урон столкновения: ${finalDamage}`);
     }
 
     // Трата света
@@ -890,6 +1227,11 @@ export class ClashDialog extends Application {
   _serializeState() {
     return {
       coinPool: { ...this.coinPool },
+      coinEntries: foundry.utils.deepClone(this.coinEntries),
+      opponentAttackName: this.opponentAttack?.name ?? "",
+      finalDamage: this.finalDamage,
+      clashResult: this.clashResult,
+      support: { self: this._supportBrief(this.support.self), opponent: this._supportBrief(this.support.opponent) },
       history: foundry.utils.deepClone(this.history),
       rounds: foundry.utils.deepClone(this.rounds),
       currentRound: this.currentRound,
@@ -904,6 +1246,12 @@ export class ClashDialog extends Application {
 
     if (state.coinPool) this.coinPool = { ...this.coinPool, ...state.coinPool };
     if (Array.isArray(state.history)) this.history = state.history;
+    if (Array.isArray(state.coinEntries)) this.coinEntries = state.coinEntries;
+    else reconcileEntries(this.coinEntries, this.coinPool);
+    if ("opponentAttackName" in state) this._remoteOpponentAttackName = state.opponentAttackName || "";
+    if ("finalDamage" in state) this.finalDamage = state.finalDamage ?? null;
+    if ("clashResult" in state) this.clashResult = state.clashResult ?? null;
+    if (state.support) this._remoteSupport = state.support;
     if (Array.isArray(state.rounds)) this.rounds = state.rounds;
     this.currentRound = Number(state.currentRound) || 0;
     this.clashComplete = !!state.clashComplete;
