@@ -3,23 +3,26 @@
  */
 export class FixersLosersActor extends Actor {
 
-  /**
-   * У новых персонажей и НПС в шаблоне токена (Prototype Token) сразу включёно «Link Actor Data»:
-   * токен и лист актёра делят одни данные, поэтому изменения (здоровье и т.п.) видны в листе.
-   * @override
-   */
-  async _preCreate(data, options, user) {
-    const allowed = await super._preCreate(data, options, user);
-    if (allowed === false) return false;
-
-    if (['character', 'npc'].includes(this.type) && foundry.utils.getProperty(data, "prototypeToken.actorLink") === undefined) {
-      this.updateSource({ "prototypeToken.actorLink": true });
-    }
-  }
-
   /** @override */
   prepareData() {
     super.prepareData();
+  }
+
+  /**
+   * Выдохся ли персонаж: выгорание строго выше максимума.
+   * Пока это так, персонаж получает в два раза больше урона и теряет
+   * сразу две монеты при проигрыше в раунде столкновения.
+   * @type {boolean}
+   */
+  get isBurnedOut() {
+    if (this.type !== 'character') return false;
+    const burnout = this.system?.burnout;
+    return (Number(burnout?.value) || 0) > (Number(burnout?.max) || 0);
+  }
+
+  /** Множитель получаемого урона: ×2 при переполненном выгорании */
+  get damageTakenMultiplier() {
+    return this.isBurnedOut ? 2 : 1;
   }
 
   /** @override */
@@ -233,8 +236,9 @@ export class FixersLosersActor extends Actor {
         content: `<div class="fixers-losers-chat burnout">
           <h3>${CONFIG.FIXERSLOSERS.coinImg('black')} Выдохся!</h3>
           <p><strong>${this.name}</strong> выдохся от избыточного выгорания!</p>
-          <p>Выгорание: ${newValue} / ${system.burnout.max}</p>
-          <p><em>Персонаж не может выполнять проверки и участвовать в столкновениях до конца сцены.</em></p>
+          <p>Выгорание: <strong>${newValue}</strong> / ${system.burnout.max}</p>
+          <p>Понизьте выгорание расходниками или дождитесь конца сцены. <strong>Пока выгорание переполнено, персонаж</strong>:</p>
+          <p class="fl-chat-desc">${CONFIG.FIXERSLOSERS.uiIcon('trauma')} Будет получать в два раза больше урона; ${CONFIG.FIXERSLOSERS.coinImg('green')} Будет терять сразу две монеты вместо одной; ${CONFIG.FIXERSLOSERS.uiIcon('light')} Лишится регенерации света в начале круга</p>
         </div>`
       });
     }
@@ -285,9 +289,18 @@ export class FixersLosersActor extends Actor {
 
   /**
    * Получить урон
+   * @param {number} amount
+   * @param {string} [source]
+   * @param {object} [options]
+   * @param {boolean} [options.ignoreBurnout=false] Не удваивать урон, даже если персонаж выдохся
+   *   (для ручных правок здоровья, а не настоящего урона)
    */
-  async takeDamage(amount, source = "") {
+  async takeDamage(amount, source = "", { ignoreBurnout = false } = {}) {
     const system = this.system;
+
+    // Выдохшийся персонаж (выгорание выше максимума) получает двойной урон от любых источников
+    if (amount > 0 && !ignoreBurnout) amount *= this.damageTakenMultiplier;
+
     const newValue = Math.max(0, system.health.value - amount);
     const oldValue = system.health.value;
 
@@ -360,7 +373,7 @@ export class FixersLosersActor extends Actor {
           <p>Вы можете:</p>
           <ul>
             <li><strong>Принять судьбу</strong> - персонаж погибает</li>
-            <li><strong>Дотронуться до света</strong> - восстановить 1 полоску HP, убрать все травмы, но потерять 4 разума</li>
+            <li><strong>Дотронуться до света</strong> - восстановить 1 полоску HP, убрать 1 травму, но потерять 4 разума</li>
           </ul>
         ` : '<p>НПС побеждён!</p>'}
       </div>`

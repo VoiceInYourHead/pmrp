@@ -15,6 +15,7 @@ import { ClashSession } from "./apps/clash-session.js";
 import { ClashBroadcast } from "./apps/clash-broadcast.js";
 import { registerFloatingTextHooks, bindFloatingTextSocket, announce, announceUse } from "./floating-text.js";
 import { registerTokenHudHooks } from "./token-hud.js";
+import { registerTokenInfoHooks } from "./token-info.js";
 import { migrateLegacyStatuses, migrateEquipmentTriggers, removeLegacySpecies } from "./migration.js";
 
 /* -------------------------------------------- */
@@ -201,17 +202,7 @@ Hooks.once('init', async function() {
   // Надписи над токенами и HUD при наведении
   registerFloatingTextHooks();
   registerTokenHudHooks();
-
-  // Новые токены персонажей и НПС создаются со связью «Link Actor Data»: здоровье и остальные ресурсы
-  // токена отображаются в листе актёра. После создания опцию можно выключить в настройках токена.
-  Hooks.on("preCreateToken", (document) => {
-    if (document.actorLink) return;
-
-    const actor = game.actors.get(document.actorId);
-    if (actor && ["character", "npc"].includes(actor.type)) {
-      document.updateSource({ actorLink: true });
-    }
-  });
+  registerTokenInfoHooks();
 
   // Предзагрузка partial-шаблонов (блоки статусов и атак общие для листов персонажа и НПС)
   const preloadTemplates = foundry.applications?.handlebars?.loadTemplates ?? globalThis.loadTemplates;

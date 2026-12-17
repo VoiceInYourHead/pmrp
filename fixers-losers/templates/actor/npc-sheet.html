@@ -8,6 +8,12 @@
       <h1 class="charname">
         <input name="name" type="text" value="{{actor.name}}" placeholder="Имя НПС" />
       </h1>
+
+      {{!-- Сводка показателей в шапке, как в игре --}}
+      <div class="fl-hdr-stats">
+        <div class="fl-hdr-stat hp" title="Здоровье">{{{uiIcon "health"}}}<b>{{system.health.value}}</b><small>/{{system.health.max}}</small></div>
+        <div class="fl-hdr-stat light" title="Свет">{{{uiIcon "light"}}}<b>{{system.light.value}}</b><small>/{{system.light.max}}</small></div>
+      </div>
     </div>
   </header>
 
@@ -112,21 +118,21 @@
       {{!-- Используем div вместо ul/li --}}
       <div class="items-list">
         {{#each equipment}}
-        <div class="item equipment-item" data-item-id="{{this._id}}" style="display: flex; flex-direction: column; margin-bottom: 8px; background: rgba(0,0,0,0.1); border: 1px solid rgba(255,255,255,0.1); border-radius: 5px;">
+        <div class="item equipment-item fl-equip {{#if (eq this.system.equipmentType "reactive")}}reactive{{else}}instant{{/if}}" data-item-id="{{this._id}}">
           
           {{!-- Шапка предмета --}}
-          <div class="item-header-row" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; padding: 8px;">
-            <div class="item-name" style="display: flex; align-items: center;">
-              <i class="fas fa-chevron-right toggle-icon" style="width: 15px; margin-right: 8px; font-size: 10px; transition: transform 0.2s;"></i>
-              {{this.name}}
+          <div class="item-header-row fl-equip-head">
+            <div class="item-name fl-equip-name">
+              <i class="fas fa-chevron-right toggle-icon"></i>
+              <span class="fl-equip-title">{{this.name}}</span>
               {{#if (eq this.system.equipmentType "reactive")}}
-                <span style="color: #2196f3; margin-left: 5px;">[Ключевое]</span>
+                <span class="fl-equip-type key">Ключевое</span>
               {{else}}
-                <span style="color: #4caf50; margin-left: 5px;">[Мгновенное]</span>
+                <span class="fl-equip-type inst">Мгновенное</span>
               {{/if}}
             </div>
             
-            <div class="item-controls" style="display: flex; gap: 5px;">
+            <div class="item-controls fl-equip-controls">
               {{#if (eq this.system.equipmentType "instant")}}
               <a class="item-use" title="Использовать"><i class="fas fa-hand-sparkles"></i></a>
               {{/if}}
@@ -138,18 +144,18 @@
           </div>
 
           {{!-- Выпадающий список --}}
-          <div class="item-triggers-dropdown" style="display: none; padding: 12px; background: rgba(0,0,0,0.2); border-top: 1px solid rgba(201, 168, 65, 0.4); border-radius: 0 0 5px 5px; width: 100%; box-sizing: border-box; font-size: 12px;">
+          <div class="item-triggers-dropdown fl-equip-body">
             
             {{!-- 1. Описание --}}
             {{#if this.system.description}}
-              <div style="color: #ddd; font-style: italic; margin-bottom: 10px; line-height: 1.4;">
+              <div class="fl-equip-desc">
                 {{this.system.description}}
               </div>
             {{/if}}
 
             {{!-- 2. Тип слота --}}
             {{#if (eq this.system.equipmentType "reactive")}}
-              <div style="margin-bottom: 10px; color: #2196f3;">
+              <div class="fl-equip-slot">
                 <strong>Слот:</strong> 
                 {{#if (eq this.system.slotType "armor")}}Одежда
                 {{else if (eq this.system.slotType "weapon")}}Оружие
@@ -162,15 +168,15 @@
 
             {{!-- 3. Модификаторы (только у ключевого снаряжения) --}}
             {{#if (eq this.system.equipmentType "reactive")}}
-            <div style="margin-bottom: 15px;">
+            <div class="fl-equip-mods">
               {{> "systems/fixers-losers/templates/parts/modifier-list.html" ownerId=this._id modifiers=this.modifierViews allowAdd=this.modifierAllowAdd}}
             </div>
             {{/if}}
 
             {{!-- 4. Изображение --}}
             {{#if this.img}}
-              <div style="text-align: center; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 10px;">
-                <img src="{{this.img}}" title="{{this.name}}" style="max-width: 100%; max-height: 200px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.2); box-shadow: 0 2px 5px rgba(0,0,0,0.5);" />
+              <div class="fl-equip-img">
+                <img src="{{this.img}}" title="{{this.name}}" />
               </div>
             {{/if}}
 

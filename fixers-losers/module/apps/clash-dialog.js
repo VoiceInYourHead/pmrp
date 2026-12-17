@@ -58,6 +58,8 @@ export class ClashDialog extends Application {
     }
     this._suppressCloseBroadcast = false;
     this._closeNotified = false;
+    // Вызывается один раз при закрытии окна (завершение, отмена или просто закрытие): например, чтобы убрать стрелку действия на токене
+    this._onCloseCallback = typeof options.onClose === "function" ? options.onClose : null;
 
     // Выбор оппонента и урон при поражении — только в окне с листа у того, кто его ведёт
     // (не в сетевом столкновении мастера и не у наблюдателей)
@@ -321,7 +323,15 @@ export class ClashDialog extends Application {
 
   _damageText(damages) {
     return damages
-      .map((entry) => `${this._getSideActor(entry.side)?.name ?? (entry.side === 'player' ? "Игрок" : "Мастер")} получает ${entry.amount} урона${entry.note ?? ""}`)
+      .map((entry) => {
+        const actor = this._getSideActor(entry.side);
+        const name = actor?.name ?? (entry.side === 'player' ? "Игрок" : "Мастер");
+        // Выдохшийся персонаж (выгорание выше максимума) получает урон ×2: так же, как в actor.takeDamage
+        const multiplier = actor?.damageTakenMultiplier ?? 1;
+        const total = entry.amount * multiplier;
+        const burnoutNote = multiplier > 1 ? ` (${entry.amount} ×${multiplier} из-за выгорания)` : "";
+        return `${name} получает ${total} урона${entry.note ?? ""}${burnoutNote}`;
+      })
       .join("; ");
   }
 
@@ -761,6 +771,8 @@ export class ClashDialog extends Application {
     // ВАЖНО: Вытянутая монета возвращается владельцу
     // Удаляем случайную монету ПРОТИВНИКА
     let removedCoin = null;
+    // Вторая разбитая монета: выдохшийся игрок (выгорание выше максимума) теряет сразу две
+    let extraRemovedCoin = null;
 
     // Жёлтая монета НЕ разбивает монеты игрока, только добавляет красные
     const isYellowCoin = drawnCoin === 'yellow';
@@ -774,12 +786,19 @@ export class ClashDialog extends Application {
       // НО: жёлтая монета НЕ разбивает монеты игрока
       console.log("Мастер победил - убираем монету игрока");
       removedCoin = this._removeOpponentCoin(['green', 'orange']);
+      if (removedCoin && this._getPlayerSideActor()?.isBurnedOut) {
+        console.log("Игрок выдохся (выгорание выше максимума) - убираем вторую монету игрока");
+        extraRemovedCoin = this._removeOpponentCoin(['green', 'orange']);
+      }
     } else if (isYellowCoin) {
       console.log("Жёлтая монета - не разбиваем монеты игрока");
     }
 
     if (removedCoin) {
       console.log("Удалена монета:", removedCoin.color, removedCoin.emoji);
+    }
+    if (extraRemovedCoin) {
+      console.log("Удалена вторая монета (выгорание):", extraRemovedCoin.color, extraRemovedCoin.emoji);
     }
     console.log("Мешок после удаления:", JSON.stringify(this.coinPool));
 
@@ -843,11 +862,13 @@ export class ClashDialog extends Application {
     reconcileEntries(this.coinEntries, this.coinPool, effectHints[drawnCoin] ?? "Эффект монеты");
 
     // Рвение: оранжевая монета, вытянутая или разбитая в этом раунде, стоит 1 рвения
-    // и снижает лимит рвения на столько же. Такая монета может быть только одна
-    // (вытянутая или разбитая противником), поэтому ничего не считается дважды.
+    // и снижает лимит рвения на столько же. Каждая монета считается один раз: вытянутая оранжевая
+    // и разбитые противником (одна или две, если игрок выдохся) складываются.
     const zealActor = this._getPlayerSideActor();
     const zealToLose = zealActor?.type === 'character'
-      ? (drawnCoin === 'orange' ? 1 : 0) + (removedCoin?.color === 'orange' ? 1 : 0)
+      ? (drawnCoin === 'orange' ? 1 : 0)
+        + (removedCoin?.color === 'orange' ? 1 : 0)
+        + (extraRemovedCoin?.color === 'orange' ? 1 : 0)
       : 0;
     this.zealLost += zealToLose;
     if (zealToLose > 0) this._zealActor = zealActor;
@@ -860,6 +881,7 @@ export class ClashDialog extends Application {
       drawnCoinLabel: colorConfig.label,
       roundWinner: roundWinner,
       removedCoin: removedCoin,
+      extraRemovedCoin: extraRemovedCoin,
       specialEffect: specialEffect,
       zealLost: zealToLose,
       damages: damages.map((entry) => ({ ...entry })),
@@ -1110,6 +1132,10 @@ export class ClashDialog extends Application {
           html += `<p><strong>Разбито:</strong> ${coinImg(round.removedCoin.color)} ${round.removedCoin.label}</p>`;
         }
 
+        if (round.extraRemovedCoin) {
+          html += `<p><strong>Разбито (выгорание выше максимума):</strong> ${coinImg(round.extraRemovedCoin.color)} ${round.extraRemovedCoin.label}</p>`;
+        }
+
         if (round.zealLost) {
           html += `<p><strong>Рвение:</strong> −${round.zealLost} (лимит рвения снижен на ${round.zealLost})</p>`;
         }
@@ -1266,6 +1292,16 @@ export class ClashDialog extends Application {
 
   /** @override */
   close(options) {
+    if (this._onCloseCallback) {
+      const callback = this._onCloseCallback;
+      this._onCloseCallback = null;
+      try {
+        callback(this);
+      } catch (error) {
+        console.error("Fixers-Losers | Ошибка обработчика закрытия столкновения:", error);
+      }
+    }
+
     if (this.shared && game.user.isGM && !this._suppressCloseBroadcast) {
       game.fixerslosers?.ClashSession?.cancelClash?.(this.sessionId);
     }

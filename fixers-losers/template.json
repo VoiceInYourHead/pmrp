@@ -4,9 +4,9 @@
     "templates": {
       "commonResources": {
         "health": {
-          "value": 40,
-          "max": 40,
-          "perStrip": 20,
+          "value": 60,
+          "max": 60,
+          "perStrip": 30,
           "strips": 2,
           "trauma": 0
         },

@@ -71,7 +71,7 @@ export async function handleSharedResourceControl(actor, resource, action, amoun
   switch (resource) {
     case "health":
       if (action === "increase") await actor.healDamage(amount);
-      else if (action === "decrease") await actor.takeDamage(amount);
+      else if (action === "decrease") await actor.takeDamage(amount, "Ручная правка здоровья", { ignoreBurnout: true });
       return true;
 
     case "health-strips": {

@@ -120,8 +120,11 @@ export class ClashBroadcast {
    * @param {Actor} actor         Атакующий
    * @param {Item} attack         Атака
    * @param {Actor|null} target   Заранее известный оппонент (необязательно)
+   * @param {object} [extra]
+   * @param {Function} [extra.prefill]  Вызывается с окном до его открытия и рассылки (атака оппонента, поддержка)
+   * @param {Function} [extra.onClose]  Вызывается один раз при закрытии окна у ведущего
    */
-  static start(actor, attack, target = null) {
+  static start(actor, attack, target = null, { prefill = null, onClose = null } = {}) {
     if (this.current?.rendered) {
       this.current.bringToTop?.();
       ui.notifications.warn("Глобальное столкновение уже идёт. Завершите или закройте его, прежде чем начать новое.");
@@ -133,8 +136,10 @@ export class ClashBroadcast {
     const dialog = new ClashDialog(actor, attack, target, {
       broadcastId: id,
       controllerUserId: game.user.id,
-      controllerName: game.user.name
+      controllerName: game.user.name,
+      onClose
     });
+    prefill?.(dialog);
 
     this.current = dialog;
     this.registry.set(id, {

@@ -7,7 +7,8 @@
   {{#each modifiers}}
   <div class="fl-modifier{{#if this.long}} long{{/if}}{{#if this.open}} open{{/if}}" data-index="{{this.index}}">
     <div class="fl-modifier-head">
-      <span class="fl-modifier-name">{{this.name}} <span class="fl-modifier-cost">({{this.cost}} п.)</span></span>
+      <span class="fl-modifier-name">{{this.name}}</span>
+      <span class="fl-modifier-cost" title="Стоимость (п.)">{{this.cost}}</span>
       <span class="fl-modifier-actions">
         <a class="fl-modifier-chat" title="Вывести этот модификатор в чат"><i class="fas fa-comment"></i></a>
         <a class="fl-modifier-edit" title="Редактировать"><i class="fas fa-edit"></i></a>

@@ -204,6 +204,10 @@
         <p><strong>Разбито:</strong> {{{coinIcon this.removedCoin.color}}} {{this.removedCoin.label}}</p>
         {{/if}}
 
+        {{#if this.extraRemovedCoin}}
+        <p><strong>Разбито (выгорание выше максимума):</strong> {{{coinIcon this.extraRemovedCoin.color}}} {{this.extraRemovedCoin.label}}</p>
+        {{/if}}
+
         {{#if this.damageText}}
         <p><strong>Урон:</strong> {{this.damageText}}</p>
         {{/if}}

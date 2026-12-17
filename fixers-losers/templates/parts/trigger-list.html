@@ -7,7 +7,8 @@
   {{#each triggers}}
   <div class="fl-trigger" data-index="{{this.index}}">
     <div class="fl-trigger-head">
-      <span class="fl-trigger-name">{{this.name}} <span class="fl-trigger-cost">({{this.cost}} п.)</span></span>
+      <span class="fl-trigger-name">{{this.name}}</span>
+      <span class="fl-trigger-cost" title="Стоимость (п.)">{{this.cost}}</span>
       <span class="fl-trigger-actions">
         <a class="fl-trigger-chat" title="Вывести этот триггер в чат"><i class="fas fa-comment"></i></a>
         <a class="fl-trigger-edit" title="Редактировать"><i class="fas fa-edit"></i></a>

@@ -198,17 +198,17 @@ export class FixersLosersItem extends Item {
 
     // Картинка справа
     if (this.img) {
-      chatContent += `<img src="${this.img}" style="max-width: 80px; max-height: 80px; float: right; margin-left: 10px; border-radius: 4px; border: 1px solid #c9a841;" />`;
+      chatContent += `<img class="fl-chat-img" src="${this.img}" alt="" />`;
     }
 
     // Описание
     if (this.system.description) {
-      chatContent += `<p style="font-style: italic; color: #ddd;">${this.system.description}</p>`;
+      chatContent += `<p class="fl-chat-desc">${this.system.description}</p>`;
     }
 
     // Тип и слот
     const typeLabel = this.system.equipmentType === 'reactive' ? 'Ключевое' : 'Мгновенное';
-    chatContent += `<p><strong>Тип:</strong> <span style="color: #4caf50;">${typeLabel}</span></p>`;
+    chatContent += `<p><strong>Тип:</strong> <span class="fl-chat-tag">${typeLabel}</span></p>`;
 
     if (this.system.equipmentType === 'reactive' && this.system.slotType) {
       let slotName = this.system.slotType;
@@ -216,24 +216,20 @@ export class FixersLosersItem extends Item {
       else if (slotName === 'weapon') slotName = 'Оружие';
       else if (slotName === 'special') slotName = 'Спец-предмет';
       
-      chatContent += `<p><strong>Слот:</strong> <span style="color: #2196f3;">${slotName}</span></p>`;
+      chatContent += `<p><strong>Слот:</strong> <span class="fl-chat-tag alt">${slotName}</span></p>`;
     }
 
     // Модификаторы
     if (this.system.modifiers && this.system.modifiers.length > 0) {
-      chatContent += `<div style="margin-top: 10px; padding-left: 10px; border-left: 2px solid rgba(201, 168, 65, 0.5);">`;
-      chatContent += `<h4 style="margin: 0 0 5px 0; font-size: 12px; color: #888;">МОДИФИКАТОРЫ:</h4>`;
-      chatContent += `<ul style="margin: 0; padding-left: 20px; font-size: 12px;">`;
-
+      chatContent += `<div class="fl-chat-sub fl-chat-modifiers"><h4>Модификаторы</h4>`;
       for (const modifier of this.system.modifiers) {
-        chatContent += `<li style="margin-bottom: 5px;">`;
-        chatContent += `<strong>${escapeHtml(modifier.name)}</strong> <span style="color: #888;">(${Number(modifier.cost) || 0} п.)</span>`;
+        chatContent += `<div class="fl-chat-entry"><div class="fl-chat-entry-head"><span class="fl-chat-entry-name">${escapeHtml(modifier.name)}</span><span class="fl-chat-cost" title="Стоимость (п.)">${Number(modifier.cost) || 0}</span></div>`;
         if (modifier.description) {
-          chatContent += `<div style="color: #ddd;">${escapeHtml(modifier.description).replace(/\n/g, "<br>")}</div>`;
+          chatContent += `<div class="fl-chat-entry-text">${escapeHtml(modifier.description).replace(/\n/g, "<br>")}</div>`;
         }
-        chatContent += `</li>`;
+        chatContent += `</div>`;
       }
-      chatContent += `</ul></div>`;
+      chatContent += `</div>`;
     }
 
     chatContent += `</div>`;
@@ -272,7 +268,7 @@ export class FixersLosersItem extends Item {
 
     // Картинка справа (если задана своя)
     if (this.img && this.img !== "icons/svg/item-bag.svg") {
-      chatContent += `<img src="${this.img}" style="max-width: 80px; max-height: 80px; float: right; margin-left: 10px; border-radius: 4px; border: 1px solid #c9a841;" />`;
+      chatContent += `<img class="fl-chat-img" src="${this.img}" alt="" />`;
     }
 
     chatContent += `<p><strong>Тип:</strong> ${typeIcon} ${esc(typeLabel)}</p>`;
@@ -280,21 +276,19 @@ export class FixersLosersItem extends Item {
     if (coinsHtml) chatContent += `<p><strong>Коины:</strong> ${coinsHtml}</p>`;
 
     if (system.description) {
-      chatContent += `<p style="font-style: italic; color: #ddd;">${esc(system.description)}</p>`;
+      chatContent += `<p class="fl-chat-desc">${esc(system.description)}</p>`;
     }
 
     // Триггеры атаки
     if (Array.isArray(system.triggers) && system.triggers.length > 0) {
-      chatContent += `<div style="margin-top: 10px; padding-left: 10px; border-left: 2px solid rgba(201, 168, 65, 0.5);">`;
-      chatContent += `<h4 style="margin: 0 0 5px 0; font-size: 12px; color: #888;">ТРИГГЕРЫ:</h4>`;
-      chatContent += `<ul style="margin: 0; padding-left: 20px; font-size: 12px;">`;
+      chatContent += `<div class="fl-chat-sub fl-chat-triggers"><h4>Триггеры</h4>`;
       for (const trigger of system.triggers) {
-        chatContent += `<li style="margin-bottom: 5px;"><strong>${esc(trigger.name)}</strong> <span style="color: #888;">(${Number(trigger.cost) || 0} п.)</span>`;
-        if (trigger.condition) chatContent += `<div style="color: #aaa; font-style: italic;">Условие: ${esc(trigger.condition)}</div>`;
-        if (trigger.effect) chatContent += `<div style="color: #ddd;">Эффект: ${esc(trigger.effect)}</div>`;
-        chatContent += `</li>`;
+        chatContent += `<div class="fl-chat-entry"><div class="fl-chat-entry-head"><span class="fl-chat-entry-name">${esc(trigger.name)}</span><span class="fl-chat-cost" title="Стоимость (п.)">${Number(trigger.cost) || 0}</span></div>`;
+        if (trigger.condition) chatContent += `<div class="fl-chat-entry-text"><span class="fl-chat-key cond">Условие</span> ${esc(trigger.condition)}</div>`;
+        if (trigger.effect) chatContent += `<div class="fl-chat-entry-text"><span class="fl-chat-key eff">Эффект</span> ${esc(trigger.effect)}</div>`;
+        chatContent += `</div>`;
       }
-      chatContent += `</ul></div>`;
+      chatContent += `</div>`;
     }
 
     chatContent += `</div>`;
@@ -317,7 +311,7 @@ export class FixersLosersItem extends Item {
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
       content: `<div class="fixers-losers-chat item-use">
-        <h3><img src="${statusIcon(this)}" style="width: 20px; height: 20px; vertical-align: middle;" /> ${escapeHtml(this.name)}</h3>
+        <h3><img class="fl-chat-status-icon" src="${statusIcon(this)}" alt="" /> ${escapeHtml(this.name)}</h3>
         <p><strong>Количество:</strong> ${count}</p>
         ${description ? `<p>${escapeHtml(description)}</p>` : `<p><em>Описание не указано.</em></p>`}
       </div>`
@@ -341,7 +335,7 @@ export class FixersLosersItem extends Item {
     const system = this.system;
 
     // Проверка света
-    const lightCost = system.calculatedCost || system.light || 1;
+    const lightCost = system.calculatedCost || system.light || 0;
     if (actor.system.light.value < lightCost) {
       ui.notifications.warn(`Недостаточно света! Требуется: ${lightCost}, доступно: ${actor.system.light.value}`);
       return;
