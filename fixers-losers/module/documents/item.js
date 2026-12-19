@@ -74,9 +74,9 @@ export class FixersLosersItem extends Item {
   _prepareEquipmentData(itemData) {
     const system = itemData.system;
 
-    // Общая стоимость модификаторов
-    system.totalCost = (system.modifiers ?? []).reduce(
-      (sum, modifier) => sum + Math.max(0, Math.floor(Number(modifier?.cost) || 0)), 0);
+    // Общая стоимость триггеров
+    system.totalCost = (system.triggers ?? []).reduce(
+      (sum, trigger) => sum + Math.max(0, Math.floor(Number(trigger?.cost) || 0)), 0);
   }
 
   /**
@@ -190,6 +190,7 @@ export class FixersLosersItem extends Item {
    */
   async outputToChat() {
     if (this.type === 'attack') return this._outputAttackToChat();
+    if (this.type === 'counter') return this._outputCounterToChat();
     if (this.type === 'status') return this._outputStatusToChat();
     if (this.type !== 'equipment') return;
 
@@ -219,22 +220,61 @@ export class FixersLosersItem extends Item {
       chatContent += `<p><strong>Слот:</strong> <span class="fl-chat-tag alt">${slotName}</span></p>`;
     }
 
-    // Модификаторы
-    if (this.system.modifiers && this.system.modifiers.length > 0) {
-      chatContent += `<div class="fl-chat-sub fl-chat-modifiers"><h4>Модификаторы</h4>`;
-      for (const modifier of this.system.modifiers) {
-        chatContent += `<div class="fl-chat-entry"><div class="fl-chat-entry-head"><span class="fl-chat-entry-name">${escapeHtml(modifier.name)}</span><span class="fl-chat-cost" title="Стоимость (п.)">${Number(modifier.cost) || 0}</span></div>`;
-        if (modifier.description) {
-          chatContent += `<div class="fl-chat-entry-text">${escapeHtml(modifier.description).replace(/\n/g, "<br>")}</div>`;
-        }
-        chatContent += `</div>`;
-      }
-      chatContent += `</div>`;
+    // Триггеры
+    if (Array.isArray(this.system.triggers) && this.system.triggers.length > 0) {
+      chatContent += this._triggersChatHtml(this.system.triggers);
     }
 
     chatContent += `</div>`;
 
     // Отправляем в чат
+    await ChatMessage.create({
+      speaker: ChatMessage.getSpeaker({ actor: this.actor }),
+      content: chatContent
+    });
+
+    CONFIG.FIXERSLOSERS.announceUse?.(this.actor, this.name);
+  }
+
+  /** HTML-блок триггеров для чата */
+  _triggersChatHtml(triggers) {
+    const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    let html = `<div class="fl-chat-sub fl-chat-triggers"><h4>Триггеры</h4>`;
+    for (const trigger of triggers) {
+      html += `<div class="fl-chat-entry"><div class="fl-chat-entry-head"><span class="fl-chat-entry-name">${esc(trigger.name)}</span><span class="fl-chat-cost" title="Стоимость (п.)">${Number(trigger.cost) || 0}</span></div>`;
+      if (trigger.condition) html += `<div class="fl-chat-entry-text"><span class="fl-chat-key cond">Условие</span> ${esc(trigger.condition)}</div>`;
+      if (trigger.effect) html += `<div class="fl-chat-entry-text"><span class="fl-chat-key eff">Эффект</span> ${esc(trigger.effect)}</div>`;
+      html += `</div>`;
+    }
+    return `${html}</div>`;
+  }
+
+  /**
+   * Вывести противодействие в чат
+   */
+  async _outputCounterToChat() {
+    const cfg = CONFIG.FIXERSLOSERS;
+    const system = this.system;
+    const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+    const type = cfg.counterTypes?.[system.counterType] ? system.counterType : "dodge";
+
+    let chatContent = `<div class="fixers-losers-chat item-use">`;
+    chatContent += `<h3>${cfg.uiIcon('counter')} ${esc(this.name)}</h3>`;
+
+    if (this.img && this.img !== "icons/svg/item-bag.svg") {
+      chatContent += `<img class="fl-chat-img" src="${this.img}" alt="" />`;
+    }
+
+    chatContent += `<p><strong>Тип:</strong> ${cfg.uiIcon(type)} ${esc(cfg.counterTypes[type])}</p>`;
+    if (system.description) chatContent += `<p class="fl-chat-desc">${esc(system.description)}</p>`;
+
+    if (Array.isArray(system.triggers) && system.triggers.length > 0) {
+      chatContent += this._triggersChatHtml(system.triggers);
+    }
+
+    chatContent += `</div>`;
+
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this.actor }),
       content: chatContent

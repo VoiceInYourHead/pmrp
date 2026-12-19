@@ -1,0 +1,77 @@
+/* ==========================================
+   COUNTERS — карточки противодействий (только лист персонажа)
+   Разметка: templates/parts/counters.html. Основа — стили карточек атак (attacks.css),
+   здесь переопределяется палитра: вместо золотой — синяя.
+   ========================================== */
+
+.fixers-losers .fl-counter {
+  --pm-gold: #3f8cff;
+  --pm-gold-bright: #9fcbff;
+  --pm-gold-dark: #1f4f99;
+  --pm-surface-mid: #0f1b2e;
+}
+
+.fixers-losers .fl-counter .fl-attack-card {
+  background: linear-gradient(180deg, #14263f 0%, #0d1828 100%);
+}
+
+.fixers-losers .fl-counter.expanded .fl-attack-card {
+  border-color: var(--pm-gold);
+  box-shadow: 0 0 10px rgba(63, 140, 255, 0.3);
+}
+
+.fixers-losers .fl-counter .fl-attack-head {
+  background: rgba(63, 140, 255, 0.12);
+}
+
+.fixers-losers .fl-counter .fl-attack-type {
+  color: #cfe4ff;
+  background: rgba(63, 140, 255, 0.22);
+  border-left-color: #000;
+}
+
+.fixers-losers .fl-counter .fl-attack-type img,
+.fixers-losers .fl-counter .fl-attack-type svg {
+  filter: hue-rotate(185deg) saturate(1.3);
+}
+
+.fixers-losers .fl-counter .fl-attack-desc {
+  color: #b9cde8;
+}
+
+.fixers-losers .fl-counter .fl-attack-btn {
+  border-color: #1f4f99;
+  color: #9fcbff;
+}
+
+.fixers-losers .fl-counter .fl-attack-btn:hover {
+  background: rgba(63, 140, 255, 0.28);
+  border-color: #3f8cff;
+  color: #fff;
+}
+
+.fixers-losers .fl-counter .fl-attack-btn.danger:hover {
+  background: rgba(200, 60, 60, 0.35);
+  border-color: #c83c3c;
+}
+
+/* Заголовок подраздела «Противодействие» */
+.fixers-losers .fl-counters-header {
+  margin-top: 16px;
+}
+
+.fixers-losers .fl-counters-header h3,
+.fixers-losers .fl-counters-header .fl-counters-title {
+  color: #9fcbff;
+}
+
+.fixers-losers .fl-counters-header .fl-counters-add {
+  color: #9fcbff;
+  border-color: #1f4f99;
+}
+
+.fixers-losers .fl-counters-header .fl-counters-add:hover {
+  background: rgba(63, 140, 255, 0.25);
+  border-color: #3f8cff;
+  color: #fff;
+}

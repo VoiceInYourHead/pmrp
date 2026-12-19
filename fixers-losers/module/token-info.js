@@ -5,8 +5,7 @@
  * под тегом с именем, панель с краткой информацией:
  *   - статус-эффекты (в том числе с количеством 0);
  *   - особенности вида;
- *   - модификаторы снаряжения (с пометкой, от какого снаряжения);
- *   - триггеры атак (с пометкой, от какой атаки).
+ *   - триггеры атак, противодействий и снаряжения (с пометкой, откуда триггер).
  * Каждая запись сворачивается: по умолчанию видны только названия, описание раскрывается нажатием.
  * Длинное содержимое прокручивается внутри панели.
  *
@@ -60,26 +59,20 @@ function collectInfo(actor) {
     description: trait?.description ?? ""
   }));
 
-  const modifiers = sorted("equipment").flatMap((item) =>
-    (item.system?.modifiers ?? []).map((modifier, index) => ({
-      key: `md:${item.id}:${index}`,
-      name: modifier?.name || "Модификатор",
-      cost: Math.max(0, Math.floor(Number(modifier?.cost) || 0)),
-      source: item.name,
-      description: modifier?.description ?? ""
-    })));
-
-  const triggers = sorted("attack").flatMap((item) =>
+  // Триггеры у атак, противодействий и снаряжения (с пометкой источника)
+  const SOURCE_LABELS = { attack: "Атака", counter: "Противодействие", equipment: "Снаряжение" };
+  const triggers = ["attack", "counter", "equipment"].flatMap((type) => sorted(type).flatMap((item) =>
     (item.system?.triggers ?? []).map((trigger, index) => ({
       key: `tg:${item.id}:${index}`,
       name: trigger?.name || "Триггер",
       cost: Math.max(0, Math.floor(Number(trigger?.cost) || 0)),
       source: item.name,
+      sourceLabel: SOURCE_LABELS[type],
       condition: trigger?.condition ?? "",
       effect: trigger?.effect ?? ""
-    })));
+    }))));
 
-  return { statuses, race, traits, modifiers, triggers };
+  return { statuses, race, traits, triggers };
 }
 
 /* -------------------------------------------- */
@@ -113,13 +106,6 @@ function buildBody(actor, open) {
     String(t.description).trim() ? br(t.description) : ""
   )).join("");
 
-  const modifiers = info.modifiers.map((m) => entry(
-    m.key, open,
-    `<span class="fl-ti-name">${esc(m.name)}</span><span class="fl-ti-cost">${m.cost}</span>`
-      + `<span class="fl-ti-src">Снаряжение: ${esc(m.source)}</span>`,
-    String(m.description).trim() ? br(m.description) : ""
-  )).join("");
-
   const triggers = info.triggers.map((t) => {
     const parts = [];
     if (String(t.condition).trim()) parts.push(`<p><b>Условие:</b> ${br(t.condition)}</p>`);
@@ -127,7 +113,7 @@ function buildBody(actor, open) {
     return entry(
       t.key, open,
       `<span class="fl-ti-name">${esc(t.name)}</span><span class="fl-ti-cost">${t.cost}</span>`
-        + `<span class="fl-ti-src">Атака: ${esc(t.source)}</span>`,
+        + `<span class="fl-ti-src">${esc(t.sourceLabel)}: ${esc(t.source)}</span>`,
       parts.join("")
     );
   }).join("");
@@ -135,8 +121,7 @@ function buildBody(actor, open) {
   const html = [
     section("Статус-эффекты", info.statuses.length, statuses, "st"),
     section(info.race ? `Вид: ${info.race.name}` : "Вид", info.traits.length, traits, "tr"),
-    section("Модификаторы снаряжения", info.modifiers.length, modifiers, "md"),
-    section("Триггеры атак", info.triggers.length, triggers, "tg")
+    section("Триггеры", info.triggers.length, triggers, "tg")
   ].join("");
 
   return html || `<p class="fl-ti-empty">Нет данных для отображения</p>`;

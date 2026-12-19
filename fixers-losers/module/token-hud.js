@@ -26,10 +26,18 @@ const DEFAULT_STATUS_ICON = `${ASSET_PATH}/ui_icons/CoinNegativeIcon.png`;
 const ICON_TRAUMA = `${ASSET_PATH}/effects/Crippling_Injury.png`;
 const ICON_EXHAUSTION = `${ASSET_PATH}/effects/Stressed.png`;
 const ICON_EMPTY_ACTION = `${ASSET_PATH}/ui_icons/EmptyAction.png`;
+const ICON_STAGGER_ACTION = `${ASSET_PATH}/ui_icons/StaggerAction.png`;
 
 /**
- * Мост к модулю действий токена (token-actions.js): значок действия над светом.
- * { isBusy(): boolean, onIconClick(token, event): void, getState(token): {overlay, aiming}|null, label: string }
+ * Мост к модулю действий токена (token-actions.js): слоты действий над светом.
+ * {
+ *   isBusy(): boolean,
+ *   isActive(token): boolean,
+ *   onIconClick(token, slotIndex, event): void,
+ *   getState(token): { slots: [{ overlay, broken, aiming, active }] },
+ *   label: string,
+ *   hint(token, slotIndex): string
+ * }
  */
 let actionBridge = null;
 export function registerActionBridge(bridge) {
@@ -104,26 +112,39 @@ export function canEdit(actor) {
 }
 
 /**
- * Положение значка действия над токеном (локальные координаты токена): над дугой света,
+ * Положения слотов действий над токеном (локальные координаты токена): ряд над дугой света,
  * а если света нет — над рамкой. Считается по данным токена, поэтому не зависит от того, нарисован ли HUD.
+ * Если слотов много, значки уменьшаются, чтобы ряд не был слишком широким.
+ * @param {Token} token
+ * @param {number} [count=1]  Количество слотов
+ * @returns {{x:number,y:number,size:number,cx:number,cy:number}[]}
  */
-export function actionIconLayout(token) {
+export function actionSlotsLayout(token, count = 1) {
   const frame = getFrame(token);
   const w = frame.width;
   const gap = Math.max(3, Math.round(w * 0.025));
-  const count = clamp(Number(token.actor?.system?.light?.max) || 0, 0, 10);
+  const light = clamp(Number(token.actor?.system?.light?.max) || 0, 0, 10);
 
   let top = frame.top - gap;
-  if (count > 0) {
-    const r = Math.min(Math.max(w * 0.075, 7), (w * 1.0) / (count * 2.15));
+  if (light > 0) {
+    const r = Math.min(Math.max(w * 0.075, 7), (w * 1.0) / (light * 2.15));
     const apexY = (frame.top - gap) - r * 1.15 - r * 1.5;
     top = apexY - r * 1.14;
   }
 
-  const size = Math.round(clamp(w * 0.22, 26, 52));
+  const n = Math.max(1, count);
+  const baseSize = Math.round(clamp(w * 0.32, 38, 72));
+  const maxRow = Math.max(w * 1.4, baseSize);
+  const size = n === 1 ? baseSize : Math.round(Math.max(22, Math.min(baseSize, (maxRow - (n - 1) * baseSize * 0.12) / n)));
+  const gapX = size * 0.12;
+  const rowWidth = n * size + (n - 1) * gapX;
+  const startX = frame.left + w / 2 - rowWidth / 2;
   const y = top - gap * 1.5 - size;
-  const cx = frame.left + w / 2;
-  return { x: cx - size / 2, y, size, cx, cy: y + size / 2 };
+
+  return Array.from({ length: n }, (_, index) => {
+    const cx = startX + size / 2 + index * (size + gapX);
+    return { x: cx - size / 2, y, size, cx, cy: y + size / 2 };
+  });
 }
 
 /** Данные для отрисовки */
@@ -461,9 +482,14 @@ function isWanted(token) {
   return !!(token._flHudHover || token.controlled || token._flInfo || token._flHudSticky);
 }
 
+/** Идёт ли у токена действие (прицеливание или выбранное действие): значок должен оставаться видимым */
+function actionIsActive(token) {
+  return !!actionBridge && canEdit(token.actor) && !!actionBridge.isActive?.(token);
+}
+
 async function drawHud(token) {
   const actor = token.actor;
-  if (!isWanted(token)) return;
+  if (!isWanted(token) && !actionIsActive(token)) return;
 
   if (!canView(actor)) {
     removeHud(token);
@@ -473,20 +499,24 @@ async function drawHud(token) {
   const seq = (token._flHudSeq = (token._flHudSeq ?? 0) + 1);
   const data = collect(actor);
 
-  // Значок действия: только у выделенного токена и только владельцу
-  const actionState = (actionBridge && token.controlled && canEdit(actor))
-    ? (actionBridge.getState(token) ?? { overlay: null, aiming: false })
+  // Слоты действий: у выделенного токена или пока есть действие/разбитый слот, и только владельцу
+  const actionState = (actionBridge && canEdit(actor) && (token.controlled || actionIsActive(token)))
+    ? (actionBridge.getState(token) ?? { slots: [{ overlay: null, broken: false, aiming: false, active: false }] })
     : null;
 
   const iconPaths = new Set([ICON_TRAUMA, ICON_EXHAUSTION, ...data.statuses.map((s) => s.icon)]);
   if (actionState) {
     iconPaths.add(ICON_EMPTY_ACTION);
-    if (actionState.overlay) iconPaths.add(actionState.overlay);
+    iconPaths.add(ICON_STAGGER_ACTION);
+    for (const slot of actionState.slots) if (slot.overlay) iconPaths.add(slot.overlay);
   }
   await Promise.all([...iconPaths].map(getTexture));
 
   // За время загрузки токен мог перестать быть нужным или перерисоваться заново
-  if (!isWanted(token) || token._flHudSeq !== seq || token.destroyed) return;
+  if ((!isWanted(token) && !actionIsActive(token)) || token._flHudSeq !== seq || token.destroyed) return;
+
+  // Токен не выделен и не наведён, но действие идёт: рисуем только значок действия, без остального HUD
+  const iconOnly = !isWanted(token);
 
   const frame = getFrame(token);
   const w = frame.width;
@@ -512,41 +542,67 @@ async function drawHud(token) {
   };
 
   // Рамка: выделенный токен — оранжевая, наведённый — кремовая
-  drawFrame(hud, frame, token.controlled ? COLOR_ORANGE : COLOR_CREAM);
+  if (!iconOnly) {
+    drawFrame(hud, frame, token.controlled ? COLOR_ORANGE : COLOR_CREAM);
 
-  // Свет — дугой над головой
-  drawLight(hud, data, frame.left, w, frame.top - gap, register);
+    // Свет — дугой над головой
+    drawLight(hud, data, frame.left, w, frame.top - gap, register);
+  }
 
-  // Значок действия — выше света. Поверх пустого значка рисуется иконка выбранного действия
+  // Слоты действий — ряд выше света. Поверх пустого слота рисуется иконка выбранного действия,
+  // разбитый слот показывается картинкой StaggerAction и не реагирует на обычные клики
   if (actionState) {
-    const layout = actionIconLayout(token);
-    const box = new PIXI.Container();
-    box.position.set(layout.cx, layout.cy);
-
-    const active = actionState.aiming || !!actionState.overlay;
-    const plate = new PIXI.Graphics();
-    plate.lineStyle(3, 0x000000, 0.9).beginFill(COLOR_DARK, 0.55).drawPolygon(hexPoints(0, 0, layout.size * 0.6)).endFill();
-    if (active) plate.lineStyle(2, COLOR_ORANGE, 0.95).drawPolygon(hexPoints(0, 0, layout.size * 0.66));
-    box.addChild(plate);
-
+    const layouts = actionSlotsLayout(token, actionState.slots.length);
     const empty = textureCache.get(ICON_EMPTY_ACTION);
-    if (empty) {
-      const base = makeSprite(empty, layout.size);
-      base.anchor.set(0.5);
-      box.addChild(base);
-    }
+    const stagger = textureCache.get(ICON_STAGGER_ACTION);
 
-    const overlayTexture = actionState.overlay ? textureCache.get(actionState.overlay) : null;
-    if (overlayTexture) {
-      const overlay = makeSprite(overlayTexture, layout.size * 0.62);
-      overlay.anchor.set(0.5);
-      box.addChild(overlay);
-    }
+    actionState.slots.forEach((slot, index) => {
+      const layout = layouts[index];
+      const box = new PIXI.Container();
+      box.position.set(layout.cx, layout.cy);
 
-    hud.addChild(box);
-    register("action", "action", box,
-      { x: layout.cx - layout.size * 0.6, y: layout.cy - layout.size * 0.6, w: layout.size * 1.2, h: layout.size * 1.2 },
-      { pts: hexPoints(0, 0, layout.size * 0.6) });
+      const base = slot.broken ? (stagger ?? empty) : empty;
+      if (base) {
+        // мягкая оранжевая подсветка-контур, пока слот активен (прицеливание или выбранное действие)
+        if (slot.active && !slot.broken) {
+          const glow = makeSprite(base, layout.size * 1.16);
+          glow.anchor.set(0.5);
+          glow.tint = COLOR_ORANGE;
+          glow.alpha = 0.6;
+          box.addChild(glow);
+        }
+        const sprite = makeSprite(base, layout.size);
+        sprite.anchor.set(0.5);
+        box.addChild(sprite);
+      }
+
+      const overlayTexture = (!slot.broken && slot.overlay) ? textureCache.get(slot.overlay) : null;
+      if (overlayTexture) {
+        const overlay = makeSprite(overlayTexture, layout.size * 0.7);
+        overlay.anchor.set(0.5);
+        box.addChild(overlay);
+      }
+
+      hud.addChild(box);
+      register("action", `action:${index}`, box,
+        { x: layout.cx - layout.size * 0.6, y: layout.cy - layout.size * 0.6, w: layout.size * 1.2, h: layout.size * 1.2 },
+        { radius: layout.size * 0.46 });
+    });
+  }
+
+  // Только значок действия (токен не выделен и не наведён): без платформы, здоровья и прочего
+  if (iconOnly) {
+    removeHud(token);
+    token._flHud = hud;
+    token._flHudIconOnly = true;
+    token._flHudRegions = regions;
+    token._flHudTargets = targets;
+    const first = regions[0]?.rect ?? { x: 0, y: 0, w: 0, h: 0 };
+    token._flHudBounds = unionBounds(
+      { left: first.x, top: first.y, right: first.x + first.w, bottom: first.y + first.h }, regions, gap * 2
+    );
+    token.addChild(hud);
+    return;
   }
 
   // Платформа у ног
@@ -652,6 +708,7 @@ async function drawHud(token) {
 
   removeHud(token);
   token._flHud = hud;
+  token._flHudIconOnly = false;
   token._flHudRegions = regions;
   token._flHudTargets = targets;
   token._flHudBounds = unionBounds(frame, regions, gap * 2);
@@ -667,6 +724,7 @@ function removeHud(token) {
     token._flHud = null;
   }
   token._flHudRegions = [];
+  token._flHudIconOnly = false;
   token._flHudTargets = null;
   token._flHudBounds = null;
   if (token.border && !token.destroyed) token.border.alpha = 1;
@@ -675,7 +733,7 @@ function removeHud(token) {
 
 /** Показать HUD, если токен наведён или выделен, иначе убрать */
 export function syncHud(token) {
-  if (isWanted(token)) drawHud(token);
+  if (isWanted(token) || actionIsActive(token)) drawHud(token);
   else {
     token._flHudSeq = (token._flHudSeq ?? 0) + 1;
     removeHud(token);
@@ -816,7 +874,9 @@ const escHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({
 
 function showHoverTip(hit) {
   if (hit.region.key === "action") {
-    showTip(`<b>${escHtml(actionBridge?.label ?? "Действие")}</b><span class="fl-hud-tip-hint">${escHtml(actionBridge?.hint ?? "")}</span>`);
+    const slotIndex = Number(String(hit.region.cell).split(":")[1]) || 0;
+    const hint = typeof actionBridge?.hint === "function" ? actionBridge.hint(hit.token, slotIndex) : actionBridge?.hint;
+    showTip(`<b>${escHtml(actionBridge?.label ?? "Действие")}</b><span class="fl-hud-tip-hint">${escHtml(hint ?? "")}</span>`);
     return;
   }
   const info = describe(hit.token, hit.region.key);
@@ -1079,7 +1139,7 @@ function onPointerDown(event) {
   lastPointer.x = event.clientX;
   lastPointer.y = event.clientY;
   const view = getView();
-  if (![0, 2].includes(event.button) || !view || event.target !== view) return;
+  if (![0, 1, 2].includes(event.button) || !view || event.target !== view) return;
 
   // Идёт прицеливание действия: клики по канве обрабатывает token-actions.js
   if (actionBridge?.isBusy?.()) return;
@@ -1087,15 +1147,21 @@ function onPointerDown(event) {
   const hit = hitTest(event.clientX, event.clientY);
   if (!hit) return;
 
+  // Скролл-клик (СКМ) работает только по слотам действий
+  const isAction = hit.region.key === "action";
+  if (event.button === 1 && !isAction) return;
+
   // Клик по ресурсу не должен тащить токен, рисовать рамку выделения или двигать сцену (ПКМ)
   stop(event);
   drag = { token: hit.token, button: event.button };
 
-  // Значок действия: левый клик запускает/снимает действие, правый ничего не делает
-  if (hit.region.key === "action") {
-    if (event.button === 0) {
+  // Слот действия: ЛКМ — выбрать/снять действие, Alt+ЛКМ — разбить/восстановить,
+  // СКМ — добавить слот, Alt+СКМ — убрать слот. ПКМ ничего не делает
+  if (isAction) {
+    if (event.button === 0 || event.button === 1) {
+      const slotIndex = Number(String(hit.region.cell).split(":")[1]) || 0;
       playClickEffect(hit.token, hit.region, true, false, true, true);
-      actionBridge?.onIconClick?.(hit.token, event);
+      actionBridge?.onIconClick?.(hit.token, slotIndex, event);
     }
     return;
   }
@@ -1183,7 +1249,7 @@ export function registerTokenHudHooks() {
     if (hovered) {
       token._flHudSticky = false;
       stickyTokens.delete(token);
-    } else if (token._flHud && token._flHudRegions?.length && pointerInBounds(token)) {
+    } else if (token._flHud && !token._flHudIconOnly && token._flHudRegions?.length && pointerInBounds(token)) {
       token._flHudSticky = true;
       stickyTokens.add(token);
     }
@@ -1210,24 +1276,23 @@ export function registerTokenHudHooks() {
 
   // Размер, изображение или плашка имени изменились — перерисовываем
   Hooks.on("refreshToken", (token, flags) => {
-    if (!isWanted(token)) return;
+    if (!isWanted(token) && !token._flHudIconOnly) return;
     if (flags?.refreshSize || flags?.refreshMesh || flags?.refreshNameplate) drawHud(token);
-    else if (token._flHud) {
+    else if (token._flHud && !token._flHudIconOnly) {
       if (token.border) token.border.alpha = 0;
       if (token.nameplate) token.nameplate.alpha = 0;
     }
   });
 
-  // Любое изменение листа обновляет HUD, пока он показан
+  // Любое изменение листа обновляет HUD, пока он показан (или пока виден значок действия)
   Hooks.on("updateActor", (actor) => {
-    for (const token of actor.getActiveTokens()) {
-      if (isWanted(token)) drawHud(token);
-    }
+    for (const token of actor.getActiveTokens()) syncHud(token);
   });
 
+  // Действие токена хранится во флаге токена, поэтому его изменение тоже перерисовывает HUD
   Hooks.on("updateToken", (document) => {
     const token = document.object;
-    if (token && isWanted(token)) drawHud(token);
+    if (token) syncHud(token);
   });
 
   // Статус-эффекты — предметы актёра: перерисовываем HUD при их добавлении, изменении и удалении

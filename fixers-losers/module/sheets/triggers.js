@@ -6,8 +6,8 @@
  * ({ name, cost, condition, effect, sourceUuid }). Так триггер остаётся рабочим, даже если оригинал
  * в компендиуме потом изменят или удалят.
  *
- * Триггеры есть только у атак. У ключевого снаряжения вместо них модификаторы (см. modifiers.js).
- * Один и тот же код обслуживает листы персонажа и НПС (карточки атак) и лист атаки.
+ * Триггеры есть у атак, противодействий и снаряжения. Один и тот же код обслуживает листы персонажа и НПС
+ * (карточки атак и снаряжения) и листы предметов.
  */
 
 /** После скольких символов (или при переносе строки) поле условия/эффекта сворачивается */
@@ -71,7 +71,7 @@ export async function postTriggerToChat(trigger, ownerItem) {
   const cost = Math.max(0, Math.floor(Number(trigger.cost) || 0));
   let html = `<div class="fixers-losers-chat trigger-card">`;
   html += `<h3>${escapeHtml(trigger.name)} <span class="trigger-cost">(${cost} п.)</span></h3>`;
-  if (ownerItem?.name) html += `<p class="trigger-owner"><strong>Атака:</strong> ${escapeHtml(ownerItem.name)}</p>`;
+  if (ownerItem?.name) html += `<p class="trigger-owner"><strong>${ownerLabel(ownerItem)}:</strong> ${escapeHtml(ownerItem.name)}</p>`;
   if (trigger.condition) html += `<p><strong>Условие:</strong> ${escapeHtml(trigger.condition)}</p>`;
   if (trigger.effect) html += `<p><strong>Эффект:</strong> ${escapeHtml(trigger.effect)}</p>`;
   html += `</div>`;
@@ -126,15 +126,22 @@ async function confirmDelete(name) {
   });
 }
 
-/** Триггеры хранят только атаки */
+/** Триггеры хранят атаки, противодействия и снаряжение */
 export function acceptsTriggers(item) {
-  return !!item && item.type === "attack";
+  return !!item && ["attack", "counter", "equipment"].includes(item.type);
+}
+
+/** Подпись владельца триггера в чате */
+function ownerLabel(item) {
+  if (item?.type === "counter") return "Противодействие";
+  if (item?.type === "equipment") return "Предмет";
+  return "Атака";
 }
 
 /** Добавить триггеры в предмет */
 export async function addTriggersToItem(item, triggers) {
   if (!acceptsTriggers(item)) {
-    ui.notifications.warn("Триггеры можно добавлять только в атаки.");
+    ui.notifications.warn("Триггеры можно добавлять только в атаки, противодействия и снаряжение.");
     return false;
   }
   const list = foundry.utils.deepClone(item.system?.triggers ?? []);
@@ -239,7 +246,7 @@ export function activateTriggerListeners(sheet, html, resolveOwner) {
     const owner = ownerOf(event.currentTarget);
     if (!owner?.isOwner) return;
     if (!acceptsTriggers(owner)) {
-      ui.notifications.warn("Триггеры доступны только для атак.");
+      ui.notifications.warn("Триггеры доступны только для атак, противодействий и снаряжения.");
       return;
     }
     const result = await editDialog(newTrigger());
@@ -282,7 +289,7 @@ export async function handleTriggerDrop(sheet, event, data, resolveOwner, defaul
   const owner = defaultOwner ?? (targetId ? resolveOwner(targetId) : null);
 
   if (!owner) {
-    ui.notifications.info("Перетащите триггер на карточку атаки.");
+    ui.notifications.info("Перетащите триггер на карточку атаки, противодействия или снаряжения.");
     return true;
   }
   if (!owner.isOwner) return true;

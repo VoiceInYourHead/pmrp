@@ -1,13 +1,18 @@
 /**
- * Миграция старых статус-эффектов.
+ * Миграции данных.
  *
- * Раньше статусы хранились массивом в данных актёра (actor.system.statuses).
- * Теперь это предметы типа "status". При запуске мира активный ГМ переносит
- * все старые статусы в предметы и очищает старый массив. Миграция безопасна
- * для повторного запуска: когда массив пуст, делать нечего.
+ *  - Старые статус-эффекты (массив в данных актёра) переносятся в предметы типа "status".
+ *  - Модификаторы снаряжения (класс удалён) превращаются в триггеры снаряжения.
+ *  - Предметы удалённых классов («species», «modifier»), оставшиеся в мире, удаляются.
+ *
+ * Все миграции безопасны для повторного запуска.
  */
 
 import { DEFAULT_STATUS_ICON } from "./sheets/statuses.js";
+
+/* -------------------------------------------- */
+/*  Статус-эффекты                              */
+/* -------------------------------------------- */
 
 async function migrateActor(actor) {
   const legacy = actor.system?.statuses;
@@ -66,40 +71,56 @@ export async function migrateLegacyStatuses() {
 }
 
 /* -------------------------------------------- */
-/*  Триггеры снаряжения -> модификаторы          */
+/*  Модификаторы снаряжения -> триггеры          */
 /* -------------------------------------------- */
 
 /**
- * Раньше у реактивного снаряжения были триггеры (условие + эффект). Теперь у ключевого снаряжения
- * вместо них модификаторы с одним полем описания, а триггеры есть только у атак.
- * Старые триггеры переносятся в модификаторы: условие и эффект попадают в описание.
+ * Класс «Модификатор предмета» удалён: снаряжение теперь хранит обычные триггеры. Старые модификаторы
+ * ({ name, cost, description }) превращаются в триггеры. Если описание было записано старой миграцией
+ * в виде строк «Условие: …» и «Эффект: …», они возвращаются в соответствующие поля, иначе весь текст
+ * становится эффектом.
  */
+function modifierToTrigger(modifier) {
+  const text = String(modifier?.description ?? "");
+  let condition = "";
+  let effect = text;
+
+  const match = text.match(/^Условие:\s*([\s\S]*?)(?:\n+Эффект:\s*([\s\S]*))?$/);
+  if (match) {
+    condition = (match[1] ?? "").trim();
+    effect = (match[2] ?? "").trim();
+  } else if (/^Эффект:\s*/.test(text)) {
+    effect = text.replace(/^Эффект:\s*/, "").trim();
+  }
+
+  return {
+    name: String(modifier?.name || "Триггер"),
+    cost: Math.max(0, Math.floor(Number(modifier?.cost) || 0)),
+    condition,
+    effect,
+    sourceUuid: modifier?.sourceUuid ?? ""
+  };
+}
+
 function legacyEquipmentUpdate(system) {
-  const triggers = system?.triggers;
-  if (!Array.isArray(triggers) || !triggers.length) return null;
+  const modifiers = system?.modifiers;
+  if (!Array.isArray(modifiers)) return null;
 
-  const converted = triggers.map((trigger) => ({
-    name: String(trigger?.name || "Модификатор"),
-    cost: Math.max(0, Math.floor(Number(trigger?.cost) || 0)),
-    description: [
-      trigger?.condition ? `Условие: ${trigger.condition}` : "",
-      trigger?.effect ? `Эффект: ${trigger.effect}` : ""
-    ].filter(Boolean).join("\n"),
-    sourceUuid: ""
-  }));
-  const existing = Array.isArray(system.modifiers) ? system.modifiers : [];
-
-  return { "system.modifiers": [...existing, ...converted], "system.-=triggers": null };
+  const existing = Array.isArray(system.triggers) ? system.triggers : [];
+  return {
+    "system.triggers": [...existing, ...modifiers.map(modifierToTrigger)],
+    "system.-=modifiers": null
+  };
 }
 
 async function migrateEquipmentItem(item) {
   const update = legacyEquipmentUpdate(item.system);
   if (!update) return 0;
   await item.update(update, { flSilent: true });
-  return 1;
+  return update["system.triggers"].length ? 1 : 0;
 }
 
-export async function migrateEquipmentTriggers() {
+export async function migrateEquipmentModifiers() {
   // Снаряжение, созданное из старых данных (например, перетащенное из прежнего компендиума), конвертируем на лету
   Hooks.on("preCreateItem", (item) => {
     if (item.type !== "equipment") return;
@@ -115,7 +136,7 @@ export async function migrateEquipmentTriggers() {
     try {
       total += await migrateEquipmentItem(item);
     } catch (error) {
-      console.error(`Fixers-Losers | Не удалось перенести триггеры снаряжения ${item.name}`, error);
+      console.error(`Fixers-Losers | Не удалось перенести модификаторы снаряжения ${item.name}`, error);
     }
   };
 
@@ -143,63 +164,79 @@ export async function migrateEquipmentTriggers() {
   }
 
   if (total > 0) {
-    console.log(`Fixers-Losers | Триггеров снаряжения перенесено в модификаторы: ${total} предметов`);
-    ui.notifications.info(`Fixers-Losers: триггеры снаряжения (${total}) превращены в модификаторы.`);
+    console.log(`Fixers-Losers | Снаряжения с модификаторами, превращёнными в триггеры: ${total}`);
+    ui.notifications.info(`Fixers-Losers: модификаторы снаряжения (${total} предм.) превращены в триггеры.`);
   }
 }
 
 /* -------------------------------------------- */
-/*  Удаление старого класса species              */
+/*  Удалённые классы предметов                   */
 /* -------------------------------------------- */
 
 /**
- * Старый тип предмета «species» удалён из системы вместе с компендиумом (его заменил «Вид» — race).
- * Предметы этого типа, оставшиеся в мире, Foundry считает недействительными: здесь они удаляются.
- * Заодно убирается устаревшее поле «Вид» из биографии персонажей.
+ * Типы предметов, которых больше нет в системе. Предметы этих типов, оставшиеся в мире, Foundry считает
+ * недействительными: здесь они удаляются.
+ *  - «species» заменён на «Вид» (race);
+ *  - «modifier» удалён: триггеры теперь добавляются прямо в снаряжение.
  */
-export async function removeLegacySpecies() {
+const LEGACY_ITEM_TYPES = {
+  species: "Вид (старый)",
+  modifier: "Модификатор предмета"
+};
+
+export async function removeLegacyItemTypes() {
   if (!game.user.isGM || game.users.activeGM?.id !== game.user.id) return;
 
-  let removed = 0;
-  const isSpecies = (collection, id) => {
-    try {
-      const source = collection.getInvalid?.(id)?._source;
-      return !source || source.type === "species";
-    } catch (error) {
-      return true;
+  const removed = {};
+  const count = (type, n) => { removed[type] = (removed[type] ?? 0) + n; };
+
+  /** Недействительные предметы коллекции, чей исходный тип входит в список удалённых */
+  const legacyIds = (collection) => {
+    const result = [];
+    for (const id of collection.invalidDocumentIds ?? []) {
+      try {
+        const type = collection.getInvalid?.(id)?._source?.type;
+        if (!type || LEGACY_ITEM_TYPES[type]) result.push({ id, type: type ?? "species" });
+      } catch (error) {
+        result.push({ id, type: "species" });
+      }
     }
+    return result;
   };
 
   // Предметы мира
   try {
-    const ids = [...(game.items.invalidDocumentIds ?? [])].filter((id) => isSpecies(game.items, id));
-    if (ids.length) {
-      await Item.deleteDocuments(ids);
-      removed += ids.length;
+    const found = legacyIds(game.items);
+    if (found.length) {
+      await Item.deleteDocuments(found.map((entry) => entry.id));
+      for (const entry of found) count(entry.type, 1);
     }
   } catch (error) {
-    console.error("Fixers-Losers | Не удалось удалить предметы старого вида из мира", error);
+    console.error("Fixers-Losers | Не удалось удалить предметы старых типов из мира", error);
   }
 
   // Предметы у персонажей и НПС
   for (const actor of game.actors) {
     try {
-      const ids = [...(actor.items.invalidDocumentIds ?? [])].filter((id) => isSpecies(actor.items, id));
-      if (ids.length) {
-        await actor.deleteEmbeddedDocuments("Item", ids);
-        removed += ids.length;
+      const found = legacyIds(actor.items);
+      if (found.length) {
+        await actor.deleteEmbeddedDocuments("Item", found.map((entry) => entry.id));
+        for (const entry of found) count(entry.type, 1);
       }
       // Устаревшее текстовое поле «Вид» в биографии
       if (actor.type === "character" && actor.system?.biography && "species" in actor.system.biography) {
         await actor.update({ "system.biography.-=species": null });
       }
     } catch (error) {
-      console.error(`Fixers-Losers | Не удалось очистить данные старого вида у ${actor.name}`, error);
+      console.error(`Fixers-Losers | Не удалось очистить данные старых типов у ${actor.name}`, error);
     }
   }
 
-  if (removed > 0) {
-    console.log(`Fixers-Losers | Удалено предметов старого типа «species»: ${removed}`);
-    ui.notifications.info(`Fixers-Losers: удалены предметы старого типа «Вид» (${removed}). Вместо них используйте новый класс «Вид».`);
+  for (const [type, n] of Object.entries(removed)) {
+    console.log(`Fixers-Losers | Удалено предметов старого типа «${type}»: ${n}`);
+    const hint = type === "modifier"
+      ? "Их содержимое в снаряжении сохранено как триггеры."
+      : "Вместо них используйте новый класс «Вид».";
+    ui.notifications.info(`Fixers-Losers: удалены предметы старого класса «${LEGACY_ITEM_TYPES[type] ?? type}» (${n}). ${hint}`);
   }
 }

@@ -1,0 +1,45 @@
+{{!-- Карточки противодействий (только лист персонажа). Данные готовит module/sheets/counters.js.
+     Разметка и поведение — как у карточек атак, но без урона, цены в Свете и кнопки столкновения; цвета синие. --}}
+<div class="fl-attacks fl-counters">
+  {{#each counterViews}}
+  <div class="fl-attack fl-counter item{{#if this.expanded}} expanded{{/if}}" data-item-id="{{this.id}}">
+    <div class="fl-attack-row">
+
+      <div class="fl-attack-card" title="Нажмите, чтобы раскрыть или свернуть">
+
+        <div class="fl-attack-top">
+          {{#if this.img}}
+          <div class="fl-attack-img"><img src="{{this.img}}" alt="{{this.name}}" /></div>
+          {{/if}}
+
+          <div class="fl-attack-main">
+            {{!-- Наименование + тип противодействия --}}
+            <div class="fl-attack-head">
+              <div class="fl-attack-name">{{this.name}}</div>
+              <div class="fl-attack-type">{{{this.typeIcon}}}<span>{{this.typeLabel}}</span></div>
+            </div>
+
+            {{!-- Описание (монет у противодействия нет) --}}
+            <div class="fl-attack-body">
+              <div class="fl-attack-desc">{{this.description}}</div>
+            </div>
+          </div>
+        </div>
+
+        {{!-- Триггеры (видны только в раскрытом виде) --}}
+        <div class="fl-attack-triggers">
+          {{> "systems/fixers-losers/templates/parts/trigger-list.html" ownerId=this.triggerOwnerId triggers=this.triggerViews allowAdd=this.triggerAllowAdd}}
+        </div>
+      </div>
+
+      {{!-- Кнопки действий (появляются при раскрытии) --}}
+      <div class="fl-attack-actions">
+        <button type="button" class="fl-attack-btn item-edit" title="Редактировать"><i class="fas fa-pen"></i></button>
+        <button type="button" class="fl-attack-btn item-chat" title="Вывести в чат"><i class="fas fa-comment-alt"></i></button>
+        <button type="button" class="fl-attack-btn item-delete danger" title="Удалить"><i class="fas fa-trash"></i></button>
+      </div>
+
+    </div>
+  </div>
+  {{/each}}
+</div>

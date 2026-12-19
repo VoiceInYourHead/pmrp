@@ -81,7 +81,7 @@
     }
   },
   "Item": {
-    "types": ["race", "origin", "equipment", "attack", "ego", "quality", "status", "trigger", "modifier"],
+    "types": ["race", "origin", "equipment", "attack", "counter", "ego", "quality", "status", "trigger"],
     "templates": {
       "itemDescription": {
         "description": ""
@@ -102,7 +102,7 @@
       "isSingleUse": false,
       "slotType": "special",
       "cost": 0,
-      "modifiers": []
+      "triggers": []
     },
     "attack": {
       "templates": ["itemDescription"],
@@ -119,6 +119,11 @@
       },
       "damage": 5,
       "damageType": "slash",
+      "triggers": []
+    },
+    "counter": {
+      "templates": ["itemDescription"],
+      "counterType": "dodge",
       "triggers": []
     },
     "ego": {
@@ -140,10 +145,6 @@
       "cost": 1,
       "condition": "",
       "effect": ""
-    },
-    "modifier": {
-      "templates": ["itemDescription"],
-      "cost": 1
     }
   }
 }

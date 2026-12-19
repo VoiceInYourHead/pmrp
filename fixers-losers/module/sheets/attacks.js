@@ -12,10 +12,10 @@
 import { buildTriggerViews, acceptsTriggers } from "./triggers.js";
 
 /** Картинка по умолчанию у новых предметов в Foundry — считаем, что картинки нет */
-const DEFAULT_ITEM_IMG = "icons/svg/item-bag.svg";
+export const DEFAULT_ITEM_IMG = "icons/svg/item-bag.svg";
 
 /** Список цветов коинов атаки (каждый цвет повторяется столько раз, сколько коинов) */
-function buildCoins(coins) {
+export function buildCoins(coins) {
   const order = Object.keys(CONFIG.FIXERSLOSERS.coinColors);
   const list = [];
   for (const color of order) {
@@ -74,7 +74,10 @@ export function activateAttackListeners(sheet, html) {
     if (!wrapper) return;
 
     const isOpen = wrapper.classList.toggle("expanded");
-    const expanded = (sheet._expandedAttacks ??= new Set());
+    // Карточки противодействий хранят раскрытость отдельно от атак
+    const expanded = wrapper.classList.contains("fl-counter")
+      ? (sheet._expandedCounters ??= new Set())
+      : (sheet._expandedAttacks ??= new Set());
     if (isOpen) expanded.add(wrapper.dataset.itemId);
     else expanded.delete(wrapper.dataset.itemId);
   });

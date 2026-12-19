@@ -2349,3 +2349,133 @@
 .fl-hud-tip-val.down {
   color: #ff6b5b;
 }
+
+
+/* ============================================================
+   Меню действий токена (token-actions.js)
+   ============================================================ */
+.fl-action-menu {
+  position: fixed;
+  z-index: 10001;
+  min-width: 190px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: "Limbus Condensed", "Oswald", "Roboto Condensed", "Arial Narrow", sans-serif;
+  color: #f3dcb2;
+  background: rgba(18, 10, 8, 0.96);
+  border: 1px solid #b9733a;
+  border-left: 3px solid #ff9829;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.75);
+}
+
+.fl-action-menu-title {
+  padding: 2px 6px 5px;
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #ff9829;
+  border-bottom: 1px solid rgba(185, 115, 58, 0.5);
+}
+
+.fl-action-menu-title span {
+  margin: 0 3px;
+  color: #f3dcb2;
+}
+
+.fl-action-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 4px 8px;
+  line-height: 1;
+  text-align: left;
+  font-family: inherit;
+  font-size: 17px;
+  letter-spacing: 0.04em;
+  color: #f3dcb2;
+  background: rgba(60, 32, 20, 0.55);
+  border: 1px solid transparent;
+  border-radius: 0;
+  cursor: pointer;
+  transition: background 0.1s, border-color 0.1s, transform 0.08s;
+}
+
+.fl-action-menu-item img {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border: none;
+  object-fit: contain;
+}
+
+.fl-action-menu-item:hover,
+.fl-action-menu-item:focus {
+  background: rgba(185, 115, 58, 0.45);
+  border-color: #ff9829;
+  box-shadow: none;
+  outline: none;
+}
+
+.fl-action-menu-item:active {
+  transform: scale(0.97);
+}
+
+.fl-clash-setup .fl-clash-setup-support {
+  margin: 6px 0 0;
+}
+
+.fl-clash-setup .notes {
+  margin-top: 8px;
+  opacity: 0.7;
+  font-size: 12px;
+}
+
+.fl-clash-setup .form-group {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  margin-bottom: 8px;
+}
+
+.fl-clash-setup .form-group label {
+  flex: none;
+  white-space: normal;
+  font-weight: 700;
+}
+
+.fl-clash-setup .form-group select {
+  width: 100%;
+  flex: none;
+}
+
+.fl-action-menu-item small {
+  margin-left: auto;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.fl-action-menu-item:disabled,
+.fl-action-menu-item:disabled:hover {
+  opacity: 0.4;
+  cursor: not-allowed;
+  background: rgba(60, 32, 20, 0.35);
+  border-color: transparent;
+  transform: none;
+}
+
+/* ============================================================
+   Аватар в листах персонажа и НПС: вместо сжатия картинки в кадр
+   показываем её верхнюю часть (по грудь/плечи), как в боковой панели
+   ============================================================ */
+.fixers-losers .sheet-header img.profile-img,
+.fixers-losers img.profile-img,
+.fixers-losers .profile-img img {
+  object-fit: cover !important;
+  object-position: center top !important;
+}

@@ -11,7 +11,7 @@
 
   <nav class="sheet-tabs tabs" data-group="primary">
     <a class="item" data-tab="description">Описание</a>
-    <a class="item" data-tab="modifiers">Модификаторы</a>
+    <a class="item" data-tab="triggers">Триггеры</a>
   </nav>
 
   <section class="sheet-body">
@@ -27,7 +27,7 @@
               Мгновенное (расходник)
             </option>
             <option value="reactive" {{#if (eq system.equipmentType "reactive")}}selected{{/if}}>
-              Ключевое (с модификаторами)
+              Ключевое (с триггерами)
             </option>
           </select>
         </div>
@@ -63,65 +63,79 @@
       </div>
       {{/if}}
 
-      {{#if system.totalCost}}
+      {{#if totalCost}}
       <div style="background: #0a0a0e; padding: 10px; border-radius: 5px; margin-top: 10px;">
-        <strong>Общая стоимость модификаторов:</strong> {{system.totalCost}} поинтов
+        <strong>Общая стоимость триггеров:</strong> {{totalCost}} поинтов
       </div>
       {{/if}}
 
     </div>
 
-    {{!-- Modifiers Tab --}}
-    <div class="tab" data-group="primary" data-tab="modifiers">
+    {{!-- Triggers Tab --}}
+    <div class="tab" data-group="primary" data-tab="triggers">
 
-      {{#if (eq system.equipmentType "reactive")}}
+      <h3>Триггеры снаряжения</h3>
 
-        <h3>Модификаторы ключевого снаряжения</h3>
+      <p style="font-size: 12px; font-style: italic; margin-bottom: 15px;">
+        Триггеры — особенности предмета. Создайте их вручную
+        или перетащите готовые из компендиума «Триггеры» (или из мира). В предмет попадёт копия.
+      </p>
 
-        <p style="font-size: 12px; font-style: italic; margin-bottom: 15px;">
-          Модификаторы — особенности ключевого предмета. Создайте их вручную
-          или перетащите готовые из компендиума «Модификаторы предметов» (или из мира).
-        </p>
+      {{> "systems/fixers-losers/templates/parts/trigger-list.html" ownerId=triggerOwnerId triggers=triggerViews allowAdd=triggerAllowAdd}}
 
-        {{> "systems/fixers-losers/templates/parts/modifier-list.html" ownerId=modifierOwnerId modifiers=modifierViews allowAdd=modifierAllowAdd}}
+      <div style="background: #0a0a0e; padding: 15px; border-radius: 5px; margin-top: 20px;">
+        <h4 style="margin-top: 0;">Базовая стоимость триггера и условий:</h4>
+        <ul style="font-size: 12px; margin: 5px 0;">
+          <li><strong>Для снаряжения и атак:</strong> 1 поинт</li>
+          <li><strong>Для противодействия:</strong> 0</li>
+        <h4 style="margin-top: 0;">Условия атак:</h4>
+          <li><strong>При использовании:</strong> 5</li>
+          <li><strong>При победе:</strong> 1</li>
+          <li><strong>При победе в раунде:</strong> 2</li>
+          <li><strong>При поражении:</strong> 2</li>
+          <li><strong>При поражении в раунде:</strong> 3</li>
+          <li><strong>Перед финальным уроном:</strong> 2</li>
+          <li><strong>После финального урона:</strong> 1</li>
+          <li><strong>В начале раунда:</strong> 4</li>
+          <li><strong>После раунда:</strong> 4</li>
+        <h4 style="margin-top: 0;">Условия снаряжения:</h4>
+          <li><strong>Перманентно:</strong> 4</li>
+          <li><strong>В начале круга:</strong> 5</li>
+          <li><strong>При использовании атаки:</strong> 5</li>
+          <li><strong>При использовании защиты:</strong> 1</li>
+          <li><strong>При использовании комбо:</strong> 1</li>
+          <li><strong>При победе:</strong> 1</li>
+          <li><strong>При победе в раунде:</strong> 2</li>
+          <li><strong>При поражении:</strong> 2</li>
+          <li><strong>При поражении в раунде:</strong> 3</li>
+          <li><strong>Перед финальным уроном:</strong> 2</li>
+          <li><strong>После финального урона:</strong> 1</li>
+          <li><strong>В начале раунда:</strong> 4</li>
+          <li><strong>После раунда:</strong> 4</li>
+        <h4 style="margin-top: 0;">Условия противодействий:</h4>
+          <li><strong>Перед противодействием:</strong> 2</li>
+          <li><strong>После противодействия:</strong> 2</li>
+        </ul>
+      </div>
 
-        <div style="background: #0a0a0e; padding: 15px; border-radius: 5px; margin-top: 20px;">
-          <h4 style="margin-top: 0;">Правила расчёта стоимости:</h4>
-          <ul style="font-size: 12px; margin: 5px 0;">
-            <li><strong>Базовая стоимость:</strong> 1 поинт</li>
-            <li><strong>Уникальный статус-эффект:</strong> +1 или +2 если влияние эффекта значительное</li>
-            <li><strong>Каждая добавленная монета атакующего/убранная монета оппонента:</strong> +1</li>
-            <li><strong>Специальные монеты (синяя, жёлтая) и дубли цветов:</strong> +2 за каждую добавленную или удалённую</li>
-            <li><strong>Влияние на ресурсы:</strong> +1 или +2 если влияние значительное</li>
-            <li><strong>Модификация урона, входящего и исходящего:</strong> +1</li>
-            <li><strong>Гарантированная активация в каждом столкновении:</strong> +1</li>
-            <li><strong>Любые перманентные изменения максимальных или минимальных параметров:</strong> +1</li>
-            <li><strong>Привязка к атаке:</strong> -1 (мин. 1), но добавьте к атаке 1 белую монету</li>
-            <li><strong>Вред владельцу:</strong> -1 (мин. 1)</li>
-          </ul>
-        </div>
-
-        <div style="background: #0a0a0e; padding: 10px; border-radius: 5px; margin-top: 10px;">
-          <p style="margin: 0; font-size: 12px;">
-            <strong>Примеры:</strong>
-          </p>
-          <ul style="font-size: 11px; margin: 5px 0;">
-            <li><strong>Простой:</strong> "При успехе в раунде: противник теряет 2 HP" (2 поинта)</li>
-            <li><strong>Условный:</strong> "Если здоровье меньше половины: +1 {{{coinIcon "green"}}}" (2 поинта)</li>
-            <li><strong>Комплексный:</strong> "В начале раунда, если не активирован компонент 2: +1 злоба" (3 поинта)</li>
-          </ul>
-        </div>
-
-      {{else}}
-
-        <div style="background: #0a0a0e; padding: 15px; border-radius: 5px; text-align: center;">
-          <p style="margin: 0;">
-            Модификаторы доступны только для ключевого снаряжения.
-            Измените тип снаряжения на "Ключевое" на вкладке "Описание".
-          </p>
-        </div>
-
-      {{/if}}
+      <div style="background: #0a0a0e; padding: 15px; border-radius: 5px; margin-top: 20px;">
+        <h4 style="margin-top: 0;">Стоимость ресурсов:</h4>
+        <ul style="font-size: 12px; margin: 5px 0;"></ul>
+          <li><strong>Здоровье</strong>(твоё или союзника): 1 за 1</li>
+          <li><strong>Максимальное здоровье</strong>(твоё): 2 за 1</li>
+          <li><strong>Свет</strong>(твой или союзника): 2 за 1</li>
+          <li><strong>Максимальный свет</strong>(твой): 3 за 1</li>
+          <li><strong>Рвение</strong>(твоё): 2 за 1</li>
+          <li><strong>Максимальное рвение</strong>(твоё): 3 за 1</li>
+          <li><strong>Выгорание</strong>(твоё): 2 за 1</li>
+          <li><strong>Максимальное выгорание</strong>(твоё): 3 за 1</li>
+          <li><strong>Зелёные монеты</strong>(твои или союзника): 2 за 1. На 1 больше за каждую монету сверху. 2->3->4</li>
+          <li><strong>Синие монеты</strong>(твои или союзника): 3 за 1. На 1 больше за каждую монету сверху. 3->4->5</li>
+          <li><strong>Урон атаки</strong>(твой, союзника, или противника): 2 за 1</li>
+          <li><strong>Перманентное увеличение урона типа атак</strong>(твой): 4 за 1</li>
+          <li><strong>Статус-эффект</strong>(твой, союзника, или противника): на усмотрение</li>
+        </ul>
+      </div>
 
     </div>
 

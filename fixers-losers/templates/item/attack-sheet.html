@@ -38,15 +38,23 @@
           <label>Тип урона {{{system.damageIcon}}}</label>
           <select name="system.damageType">
             <option value="slash" {{#if (eq system.damageType "slash")}}selected{{/if}}>
-              Рубящая (+1 урон за каждую монету)
+              Рубящий
             </option>
             <option value="pierce" {{#if (eq system.damageType "pierce")}}selected{{/if}}>
-              Колющая (убирает монету при первом провале)
+              Колющий
             </option>
             <option value="blunt" {{#if (eq system.damageType "blunt")}}selected{{/if}}>
-              Дробящая (снижает потолок полосок противника на 1, если полоска одна - +2 урона)
+              Дробящий
             </option>
           </select>
+        </div>
+        <div style="background: #0a0a0e; padding: 12px; border-radius: 5px; margin-top: 10px; font-size: 12px;">
+          <p style="margin: 0 0 6px;"><strong>Как работают типы урона</strong>:</p>
+          <ul style="margin: 0; padding-left: 18px;">
+            <li><strong>Рубящий:</strong> после нанесения <strong>финального урона</strong> проигравшему, также наносит ему урон, равный <strong>количеству оставшихся в мешке монет победившего</strong>.</li>
+            <li><strong>Колющий:</strong> при <strong>первом</strong> поражении в раунде столкновения всё равно <strong>наносит противнику половину от указанного у атаки базового урона</strong>.</li>
+            <li><strong>Дробящий:</strong> победа в <strong>последнем</strong> раунде столкновения дополнительно понижает <strong>максимальное значение здоровья всех полосок проигравшего на 1 до конца боя</strong>. Если полоска <strong>всего одна</strong> - вместо этого увеличивает <strong>базовый урон</strong> атаки на <strong>2</strong> на время последнего раунда столкновения.</li>
+          </ul>
         </div>
       </div>
 
@@ -120,6 +128,61 @@
       </p>
 
       {{> "systems/fixers-losers/templates/parts/trigger-list.html" ownerId=triggerOwnerId triggers=triggerViews allowAdd=triggerAllowAdd}}
+
+      <div style="background: #0a0a0e; padding: 15px; border-radius: 5px; margin-top: 20px;">
+        <h4 style="margin-top: 0;">Базовая стоимость триггера и условий:</h4>
+        <ul style="font-size: 12px; margin: 5px 0;">
+          <li><strong>Для снаряжения и атак:</strong> 1 поинт</li>
+          <li><strong>Для противодействия:</strong> 0</li>
+        <h4 style="margin-top: 0;">Условия атак:</h4>
+          <li><strong>При использовании:</strong> 5</li>
+          <li><strong>При победе:</strong> 1</li>
+          <li><strong>При победе в раунде:</strong> 2</li>
+          <li><strong>При поражении:</strong> 2</li>
+          <li><strong>При поражении в раунде:</strong> 3</li>
+          <li><strong>Перед финальным уроном:</strong> 2</li>
+          <li><strong>После финального урона:</strong> 1</li>
+          <li><strong>В начале раунда:</strong> 4</li>
+          <li><strong>После раунда:</strong> 4</li>
+        <h4 style="margin-top: 0;">Условия снаряжения:</h4>
+          <li><strong>Перманентно:</strong> 4</li>
+          <li><strong>В начале круга:</strong> 5</li>
+          <li><strong>При использовании атаки:</strong> 5</li>
+          <li><strong>При использовании защиты:</strong> 1</li>
+          <li><strong>При использовании комбо:</strong> 1</li>
+          <li><strong>При победе:</strong> 1</li>
+          <li><strong>При победе в раунде:</strong> 2</li>
+          <li><strong>При поражении:</strong> 2</li>
+          <li><strong>При поражении в раунде:</strong> 3</li>
+          <li><strong>Перед финальным уроном:</strong> 2</li>
+          <li><strong>После финального урона:</strong> 1</li>
+          <li><strong>В начале раунда:</strong> 4</li>
+          <li><strong>После раунда:</strong> 4</li>
+        <h4 style="margin-top: 0;">Условия противодействий:</h4>
+          <li><strong>Перед противодействием:</strong> 2</li>
+          <li><strong>После противодействия:</strong> 2</li>
+        </ul>
+      </div>
+
+      <div style="background: #0a0a0e; padding: 15px; border-radius: 5px; margin-top: 20px;">
+        <h4 style="margin-top: 0;">Стоимость ресурсов:</h4>
+        <ul style="font-size: 12px; margin: 5px 0;"></ul>
+          <li><strong>Здоровье</strong>(твоё или союзника): 1 за 1</li>
+          <li><strong>Максимальное здоровье</strong>(твоё): 2 за 1</li>
+          <li><strong>Свет</strong>(твой или союзника): 2 за 1</li>
+          <li><strong>Максимальный свет</strong>(твой): 3 за 1</li>
+          <li><strong>Рвение</strong>(твоё): 2 за 1</li>
+          <li><strong>Максимальное рвение</strong>(твоё): 3 за 1</li>
+          <li><strong>Выгорание</strong>(твоё): 2 за 1</li>
+          <li><strong>Максимальное выгорание</strong>(твоё): 3 за 1</li>
+          <li><strong>Зелёные монеты</strong>(твои или союзника): 2 за 1. На 1 больше за каждую монету сверху. 2->3->4</li>
+          <li><strong>Синие монеты</strong>(твои или союзника): 3 за 1. На 1 больше за каждую монету сверху. 3->4->5</li>
+          <li><strong>Урон атаки</strong>(твой, союзника, или противника): 2 за 1</li>
+          <li><strong>Перманентное увеличение урона типа атак</strong>(твой): 4 за 1</li>
+          <li><strong>Статус-эффект</strong>(твой, союзника, или противника): на усмотрение</li>
+        </ul>
+      </div>
+
     </div>
 
   </section>

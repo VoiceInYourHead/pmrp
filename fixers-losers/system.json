@@ -18,6 +18,7 @@
   "styles": [
     "styles/fixers-losers.css",
     "styles/attacks.css",
+    "styles/counters.css",
     "styles/moon-theme.css",
     "styles/limbus-ui.css"
   ],
@@ -63,9 +64,9 @@
       "system": "fixers-losers"
     },
     {
-      "name": "modifiers",
-      "label": "Модификаторы предметов",
-      "path": "packs/modifiers",
+      "name": "counters",
+      "label": "Противодействия",
+      "path": "packs/counters",
       "type": "Item",
       "system": "fixers-losers"
     },
@@ -100,9 +101,6 @@
       "trigger": {
         "htmlFields": ["description"]
       },
-      "modifier": {
-        "htmlFields": ["description"]
-      },
       "origin": {
         "htmlFields": ["description"]
       },
@@ -110,6 +108,9 @@
         "htmlFields": ["description"]
       },
       "attack": {
+        "htmlFields": ["description"]
+      },
+      "counter": {
         "htmlFields": ["description"]
       },
       "ego": {

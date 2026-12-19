@@ -166,12 +166,10 @@
               </div>
             {{/if}}
 
-            {{!-- 3. Модификаторы (только у ключевого снаряжения) --}}
-            {{#if (eq this.system.equipmentType "reactive")}}
+            {{!-- 3. Триггеры (можно добавлять в любое снаряжение) --}}
             <div class="fl-equip-mods">
-              {{> "systems/fixers-losers/templates/parts/modifier-list.html" ownerId=this._id modifiers=this.modifierViews allowAdd=this.modifierAllowAdd}}
+              {{> "systems/fixers-losers/templates/parts/trigger-list.html" ownerId=this._id triggers=this.triggerViews allowAdd=this.triggerAllowAdd}}
             </div>
-            {{/if}}
 
             {{!-- 4. Изображение --}}
             {{#if this.img}}

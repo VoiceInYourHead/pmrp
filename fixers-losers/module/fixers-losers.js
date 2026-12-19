@@ -15,8 +15,9 @@ import { ClashSession } from "./apps/clash-session.js";
 import { ClashBroadcast } from "./apps/clash-broadcast.js";
 import { registerFloatingTextHooks, bindFloatingTextSocket, announce, announceUse } from "./floating-text.js";
 import { registerTokenHudHooks } from "./token-hud.js";
+import { registerTokenActions } from "./token-actions.js";
 import { registerTokenInfoHooks } from "./token-info.js";
-import { migrateLegacyStatuses, migrateEquipmentTriggers, removeLegacySpecies } from "./migration.js";
+import { migrateLegacyStatuses, migrateEquipmentModifiers, removeLegacyItemTypes } from "./migration.js";
 
 /* -------------------------------------------- */
 /*  Coin icons                                  */
@@ -64,6 +65,10 @@ const UI_ICONS = {
   slash:       { src: "ui_icons/Slash.png", label: "Рубящая" },
   pierce:      { src: "ui_icons/Pierce.png", label: "Колющая" },
   blunt:       { src: "ui_icons/Blunt.png", label: "Дробящая" },
+  counter:     { src: "ui_icons/SkillDefense.png", label: "Противодействие" },
+  dodge:       { src: "ui_icons/Evade.png", label: "Уклонение" },
+  block:       { src: "ui_icons/Guard.png", label: "Блок" },
+  lunge:       { src: "ui_icons/Counter.png", label: "Выпад" },
   box:         { src: "ui_icons/Prev_Floor_Icon.png", label: "Предмет" },
   history:     { src: "ui_icons/Story_Icon.png", label: "История" },
   reset:       { src: "ui_icons/Door_Icon.png", label: "Сброс" },
@@ -139,6 +144,13 @@ Hooks.once('init', async function() {
       blunt: "Дробящая"
     },
 
+    // Типы противодействия (иконка — ключ в UI_ICONS)
+    counterTypes: {
+      dodge: "Уклонение",
+      block: "Блок",
+      lunge: "Выпад"
+    },
+
     sins: [
       "Гнев", "Похоть", "Лень", "Чревоугодие",
       "Уныние", "Высокомерие", "Зависть"
@@ -202,6 +214,7 @@ Hooks.once('init', async function() {
   // Надписи над токенами и HUD при наведении
   registerFloatingTextHooks();
   registerTokenHudHooks();
+  registerTokenActions();
   registerTokenInfoHooks();
 
   // Предзагрузка partial-шаблонов (блоки статусов и атак общие для листов персонажа и НПС)
@@ -211,7 +224,7 @@ Hooks.once('init', async function() {
     "systems/fixers-losers/templates/parts/attacks.html",
     "systems/fixers-losers/templates/parts/coin-boxes.html",
     "systems/fixers-losers/templates/parts/trigger-list.html",
-    "systems/fixers-losers/templates/parts/modifier-list.html",
+    "systems/fixers-losers/templates/parts/counters.html",
     "systems/fixers-losers/templates/parts/race-card.html",
     "systems/fixers-losers/templates/parts/race-traits.html"
   ]);
@@ -275,11 +288,11 @@ Hooks.once('ready', async function() {
   // Перенос старых статусов (массива в листе) в предметы
   await migrateLegacyStatuses();
 
-  // Триггеры снаряжения превращаются в модификаторы (триггеры остаются только у атак)
-  await migrateEquipmentTriggers();
+  // Модификаторы снаряжения удалены: их данные превращаются в триггеры снаряжения
+  await migrateEquipmentModifiers();
 
-  // Старый класс species удалён: убираем его данные из мира
-  await removeLegacySpecies();
+  // Старые классы (species, modifier) удалены: убираем их предметы из мира
+  await removeLegacyItemTypes();
   console.log('Fixers-Losers | Система готова');
 });
 

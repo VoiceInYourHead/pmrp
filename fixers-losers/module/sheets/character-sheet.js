@@ -1,7 +1,7 @@
 import { prepareStatuses, activateStatusListeners } from "./statuses.js";
 import { prepareAttacks, activateAttackListeners } from "./attacks.js";
+import { prepareCounters } from "./counters.js";
 import { buildTriggerViews, activateTriggerListeners, handleTriggerDrop, getDragData } from "./triggers.js";
-import { buildModifierViews, acceptsModifiers, activateModifierListeners, handleModifierDrop } from "./modifiers.js";
 import { findRace, buildRaceView, activateRaceListeners, handleRaceDrop } from "./races.js";
 import {
   buildCells, buildSegments, prepareHealthView, clamp,
@@ -45,15 +45,17 @@ export class FixersLosersCharacterSheet extends ActorSheet {
     // Подготавливаем данные предметов
     context.items = actorData.items;
     context.attacks = actorData.items.filter(i => i.type === 'attack');
+    context.counters = actorData.items.filter(i => i.type === 'counter');
     context.equipment = actorData.items.filter(i => i.type === 'equipment');
 
     // Видовое отличие: вид персонажа (встроенный предмет) и его особенности
     context.raceView = buildRaceView(findRace(this.actor), this._expandedRace ?? new Set());
 
-    // Карточки модификаторов ключевого снаряжения
+    // Триггеры снаряжения (можно добавлять в любой предмет)
     for (const item of context.equipment) {
-      item.modifierViews = buildModifierViews(item, this._expandedModifiers ?? new Set());
-      item.modifierAllowAdd = acceptsModifiers({ type: 'equipment', system: item.system });
+      item.triggerViews = buildTriggerViews(item, this._expandedTriggerFields ?? new Set());
+      item.triggerOwnerId = item._id;
+      item.triggerAllowAdd = true;
     }
     context.origins = actorData.items.filter(i => i.type === 'origin');
     context.egos = actorData.items.filter(i => i.type === 'ego');
@@ -96,18 +98,20 @@ export class FixersLosersCharacterSheet extends ActorSheet {
     // Карточки атак (по концепту)
     prepareAttacks(this, context);
 
+    // Карточки противодействий (подраздел под атаками)
+    prepareCounters(this, context);
+
     return context;
   }
 
   /**
-   * Триггеры (в атаки) и модификаторы (в ключевое снаряжение) не создаются как отдельные предметы
+   * Триггеры (в атаки, противодействия и снаряжение) не создаются как отдельные предметы
    * актёра, а копируются внутрь предмета, на который их бросили. Остальные предметы — как обычно.
    * @override
    */
   async _onDropItem(event, data) {
     const resolve = (id) => this.actor.items.get(id) ?? null;
     if (await handleTriggerDrop(this, event, data, resolve)) return null;
-    if (await handleModifierDrop(this, event, data, resolve)) return null;
     if (await handleRaceDrop(this, event, data)) return null;
     return super._onDropItem(event, data);
   }
@@ -119,10 +123,9 @@ export class FixersLosersCharacterSheet extends ActorSheet {
     // Раскрытие карточек атак (доступно и в режиме просмотра)
     activateAttackListeners(this, html);
 
-    // Триггеры атак и модификаторы ключевого снаряжения (правка прямо в карточках)
+    // Триггеры атак, противодействий и снаряжения (правка прямо в карточках)
     const resolveItem = (id) => this.actor.items.get(id) ?? null;
     activateTriggerListeners(this, html, resolveItem);
-    activateModifierListeners(this, html, resolveItem);
     activateRaceListeners(this, html, resolveItem);
 
     // Всё редактируемо по умолчанию
@@ -171,6 +174,9 @@ export class FixersLosersCharacterSheet extends ActorSheet {
 
     // Добавить атаку
     html.find('.add-attack').click(this._onAddAttack.bind(this));
+
+    // Добавить противодействие
+    html.find('.add-counter').click(this._onAddCounter.bind(this));
 
     // Редактирование встроенных полей
     html.find('.inline-edit').change(this._onInlineEdit.bind(this));
@@ -632,6 +638,21 @@ export class FixersLosersCharacterSheet extends ActorSheet {
   }
 
   /**
+   * Добавить противодействие
+   */
+  async _onAddCounter(event) {
+    event.preventDefault();
+
+    await Item.create({
+      name: "Новое противодействие",
+      type: "counter",
+      system: {
+        counterType: "dodge"
+      }
+    }, { parent: this.actor });
+  }
+
+  /**
    * Редактирование встроенных полей
    */
   async _onInlineEdit(event) {
@@ -683,7 +704,7 @@ export class FixersLosersCharacterSheet extends ActorSheet {
     const names = {
       'race': 'Вид',
       'trigger': 'Триггер',
-      'modifier': 'Модификатор',
+      'counter': 'Противодействие',
       'origin': 'Происхождение',
       'equipment': 'Снаряжение',
       'attack': 'Атака',

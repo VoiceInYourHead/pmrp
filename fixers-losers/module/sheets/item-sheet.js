@@ -4,9 +4,6 @@
 import {
   buildTriggerViews, acceptsTriggers, activateTriggerListeners, handleTriggerDrop, getDragData
 } from "./triggers.js";
-import {
-  buildModifierViews, acceptsModifiers, activateModifierListeners, handleModifierDrop, modifiersTotalCost
-} from "./modifiers.js";
 import { buildTraitViews, activateRaceListeners } from "./races.js";
 
 export class FixersLosersItemSheet extends ItemSheet {
@@ -41,12 +38,10 @@ export class FixersLosersItemSheet extends ItemSheet {
       context.calculatedCost = itemData.system.calculatedCost;
     }
 
-    // Ключевое снаряжение: модификаторы (карточки с редактируемым описанием)
+    // Снаряжение: триггеры добавляются в любой предмет, суммарная цена — сумма цен триггеров
     if (this.item.type === 'equipment') {
-      context.totalCost = modifiersTotalCost(itemData.system.modifiers);
-      context.modifierViews = buildModifierViews(this.item, this._expandedModifiers ?? new Set());
-      context.modifierOwnerId = this.item.id;
-      context.modifierAllowAdd = acceptsModifiers(this.item);
+      context.totalCost = (itemData.system.triggers ?? [])
+        .reduce((sum, trigger) => sum + (Math.max(0, Math.floor(Number(trigger?.cost) || 0))), 0);
     }
 
     // Вид: список особенностей
@@ -55,11 +50,11 @@ export class FixersLosersItemSheet extends ItemSheet {
       context.traitOwnerId = this.item.id;
     }
 
-    // Атаки: триггеры (карточки с редактируемыми условием и эффектом)
-    if (this.item.type === 'attack') {
+    // Атаки, противодействия и снаряжение: триггеры (карточки с редактируемыми условием и эффектом)
+    if (acceptsTriggers(this.item)) {
       context.triggerViews = buildTriggerViews(this.item, this._expandedTriggerFields ?? new Set());
       context.triggerOwnerId = this.item.id;
-      context.triggerAllowAdd = acceptsTriggers(this.item);
+      context.triggerAllowAdd = true;
     }
 
     return context;
@@ -71,19 +66,18 @@ export class FixersLosersItemSheet extends ItemSheet {
 
     if (!this.isEditable) return;
 
-    // Триггеры атак и модификаторы ключевого снаряжения
+    // Триггеры атак, противодействий и снаряжения
     const resolveSelf = (id) => (id === this.item.id ? this.item : null);
     activateTriggerListeners(this, html, resolveSelf);
-    activateModifierListeners(this, html, resolveSelf);
     activateRaceListeners(this, html, resolveSelf);
 
-    // Перетаскивание триггера (в атаку) или модификатора (в ключевое снаряжение) из компендиума или мира
+    // Перетаскивание триггера (в атаку, противодействие или снаряжение) из компендиума или мира
     html.on("dragover", (event) => event.preventDefault());
     html.on("drop", async (event) => {
       const data = getDragData(event);
-      const handled = this.item.type === 'attack'
+      const handled = acceptsTriggers(this.item)
         ? await handleTriggerDrop(this, event, data, () => this.item, this.item)
-        : (this.item.type === 'equipment' ? await handleModifierDrop(this, event, data, () => this.item, this.item) : false);
+        : false;
       if (handled) {
         event.preventDefault();
         event.stopPropagation();
