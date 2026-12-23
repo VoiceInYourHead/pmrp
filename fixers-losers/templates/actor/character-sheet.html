@@ -14,6 +14,12 @@
         <div class="fl-hdr-stat hp" title="Здоровье">{{{uiIcon "health"}}}<b>{{system.health.value}}</b><small>/{{system.health.max}}</small></div>
         <div class="fl-hdr-stat sanity" title="Разум">{{{uiIcon "sanity"}}}<b>{{system.sanity.value}}</b></div>
         <div class="fl-hdr-stat light" title="Свет">{{{uiIcon "light"}}}<b>{{system.light.value}}</b><small>/{{system.light.max}}</small></div>
+        <div class="fl-hdr-stat speed" title="Скорость: диапазон инициативы в бою">
+          <b>Скорость</b>
+          <input type="number" name="system.speed.min" value="{{system.speed.min}}" data-dtype="Number" min="0" aria-label="Скорость от" />
+          <small>–</small>
+          <input type="number" name="system.speed.max" value="{{system.speed.max}}" data-dtype="Number" min="0" aria-label="Скорость до" />
+        </div>
         <div class="fl-hdr-stat zeal" title="Рвение">{{{uiIcon "zeal"}}}<b>{{system.zeal.value}}</b><small>/{{system.zeal.max}}</small></div>
         {{#if system.biography.sin}}
         <div class="fl-hdr-stat sin" title="Грех">{{{sinIcon system.biography.sin}}}<b>{{system.biography.sin}}</b></div>
@@ -178,9 +184,6 @@
 
         {{!-- Action Buttons --}}
         <div class="fl-actions">
-          <button type="button" class="make-check success">
-            {{{uiIcon "dice"}}} Выполнить проверку
-          </button>
           <button type="button" class="take-rest success">
             {{{uiIcon "rest"}}} Отдых
           </button>

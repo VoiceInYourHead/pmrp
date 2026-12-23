@@ -905,12 +905,6 @@ img.coin-img {
   max-height: calc(100vh - 200px);
 }
 
-/* Fix coin pool dialog scrolling */
-.coin-pool-dialog .coin-controls,
-.coin-pool-dialog .coin-history {
-  overflow-y: auto;
-}
-
 /* Ensure all text inputs and selects have proper contrast */
 .fixers-losers input[type="text"],
 .fixers-losers input[type="number"],

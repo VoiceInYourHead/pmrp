@@ -13,6 +13,12 @@
       <div class="fl-hdr-stats">
         <div class="fl-hdr-stat hp" title="Здоровье">{{{uiIcon "health"}}}<b>{{system.health.value}}</b><small>/{{system.health.max}}</small></div>
         <div class="fl-hdr-stat light" title="Свет">{{{uiIcon "light"}}}<b>{{system.light.value}}</b><small>/{{system.light.max}}</small></div>
+        <div class="fl-hdr-stat speed" title="Скорость: диапазон инициативы в бою">
+          <b>Скорость</b>
+          <input type="number" name="system.speed.min" value="{{system.speed.min}}" data-dtype="Number" min="0" aria-label="Скорость от" />
+          <small>–</small>
+          <input type="number" name="system.speed.max" value="{{system.speed.max}}" data-dtype="Number" min="0" aria-label="Скорость до" />
+        </div>
       </div>
     </div>
   </header>

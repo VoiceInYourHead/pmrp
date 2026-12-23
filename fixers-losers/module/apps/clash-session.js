@@ -1,6 +1,9 @@
 /**
  * Сетевая сессия столкновения.
  *
+ * ВНИМАНИЕ: кнопка «Столкновение» на панели управления сценой удалена (была единственной
+ * точкой входа в эту сессию). Класс оставлен, пока старое лобби может пригодиться.
+ *
  * Мастер создаёт сессию, выбирает игрока и НПС, игрок выбирает атаку
  * из своего листа персонажа, после чего запускается обычный ClashDialog,
  * состояние которого синхронизируется между всеми клиентами.
@@ -76,36 +79,6 @@ export class ClashSession {
       game.fixerslosers.ClashSession = ClashSession;
       game.fixerslosers.ClashLobby = ClashLobby;
     }
-  }
-
-  /**
-   * Нажатие на кнопку столкновения в панели управления сценой.
-   */
-  static handleToolClick() {
-    // Идёт глобальное столкновение с листа: кнопка просто возвращает его окно
-    if (game.fixerslosers?.ClashBroadcast?.reopenIfActive()) return;
-
-    if (game.user.isGM) {
-      if (this.state?.phase === "active" && this.clash) {
-        this.clash.render(true);
-        this.clash.bringToTop?.();
-        return;
-      }
-
-      if (!this.state) this.createSession();
-      else this.showLobby();
-      return;
-    }
-
-    if (this.state) {
-      this.showLobby();
-      if (this.state.phase === "active") this.requestClashSync();
-      return;
-    }
-
-    const sent = emitSocketMessage("session:request");
-    if (sent) ui.notifications.info("Запрос на столкновение отправлен мастеру.");
-    else ui.notifications.warn("Не удалось отправить запрос мастеру.");
   }
 
   /* -------------------------------------------- */

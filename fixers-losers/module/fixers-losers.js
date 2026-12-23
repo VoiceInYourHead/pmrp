@@ -9,14 +9,14 @@ import { FixersLosersItem } from "./documents/item.js";
 import { FixersLosersCharacterSheet } from "./sheets/character-sheet.js";
 import { FixersLosersNPCSheet } from "./sheets/npc-sheet.js";
 import { FixersLosersItemSheet } from "./sheets/item-sheet.js";
-import { CoinPoolDialog } from "./apps/coin-pool-dialog.js";
-import { ClashDialog } from "./apps/clash-dialog.js";
-import { ClashSession } from "./apps/clash-session.js";
-import { ClashBroadcast } from "./apps/clash-broadcast.js";
+import { registerCoinCheckHooks } from "./apps/coin-check.js";
+import { registerCombatSocket } from "./combat/state.js";
+import { registerCombatWindows } from "./combat/windows.js";
 import { registerFloatingTextHooks, bindFloatingTextSocket, announce, announceUse } from "./floating-text.js";
 import { registerTokenHudHooks } from "./token-hud.js";
 import { registerTokenActions } from "./token-actions.js";
 import { registerTokenInfoHooks } from "./token-info.js";
+import { registerTokenAttacks } from "./token-attacks.js";
 import { migrateLegacyStatuses, migrateEquipmentModifiers, removeLegacyItemTypes } from "./migration.js";
 
 /* -------------------------------------------- */
@@ -177,10 +177,6 @@ Hooks.once('init', async function() {
   game.fixerslosers = {
     FixersLosersActor,
     FixersLosersItem,
-    CoinPoolDialog,
-    ClashDialog,
-    ClashSession,
-    ClashBroadcast,
     config: CONFIG.FIXERSLOSERS
   };
 
@@ -215,7 +211,11 @@ Hooks.once('init', async function() {
   registerFloatingTextHooks();
   registerTokenHudHooks();
   registerTokenActions();
+  registerTokenAttacks();
   registerTokenInfoHooks();
+  registerCoinCheckHooks();
+  registerCombatSocket();
+  registerCombatWindows();
 
   // Предзагрузка partial-шаблонов (блоки статусов и атак общие для листов персонажа и НПС)
   const preloadTemplates = foundry.applications?.handlebars?.loadTemplates ?? globalThis.loadTemplates;
@@ -233,56 +233,10 @@ Hooks.once('init', async function() {
 });
 
 /* -------------------------------------------- */
-/*  Scene Control Button                        */
-/* -------------------------------------------- */
-
-Hooks.on("getSceneControlButtons", (controls) => {
-  try {
-    const toolName = "fixers-losers-clash";
-    const isV13 = game.release.generation >= 13;
-
-    if (isV13) {
-      // Foundry V13+: controls — объект групп
-      if (controls?.tokens?.tools) {
-        controls.tokens.tools[toolName] = {
-          name: toolName,
-          title: "Столкновение",
-          icon: "fa-solid fa-swords",
-          order: Object.keys(controls.tokens.tools).length,
-          button: true,
-          visible: true,
-          onChange: () => ClashSession.handleToolClick() // В V13 используется onChange!
-        };
-      }
-    } else {
-      // Foundry V10-V12: controls — массив групп
-      const tokenControl = controls.find((control) => control.name === "token");
-      if (!tokenControl) return;
-
-      tokenControl.tools ??= [];
-      if (tokenControl.tools.some((tool) => tool.name === toolName)) return;
-
-      tokenControl.tools.push({
-        name: toolName,
-        title: "Столкновение",
-        icon: "fas fa-swords",
-        button: true,
-        visible: true,
-        onClick: () => ClashSession.handleToolClick() // В V12 используется onClick
-      });
-    }
-  } catch (error) {
-    console.error("Fixers-Losers | Ошибка при добавлении кнопки столкновения:", error);
-  }
-});
-
-/* -------------------------------------------- */
 /*  Ready Hook                                  */
 /* -------------------------------------------- */
 
 Hooks.once('ready', async function() {
-  ClashSession.initialize();
-  ClashBroadcast.initialize();
   bindFloatingTextSocket();
 
   // Перенос старых статусов (массива в листе) в предметы

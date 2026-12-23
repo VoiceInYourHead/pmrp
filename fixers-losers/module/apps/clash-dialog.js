@@ -918,6 +918,13 @@ export class ClashDialog extends Application {
       }
     }
 
+    // Урон финального раунда автоматически не наносится: его учитывают в поле «Финальный урон»
+    if (this.clashComplete) {
+      damages.length = 0;
+      roundData.damages = [];
+      roundData.damageText = "в финальном раунде не наносится автоматически — укажите «Финальный урон»";
+    }
+
     this.render(false);
     this._broadcastState();
 
@@ -1219,12 +1226,44 @@ export class ClashDialog extends Application {
       ui.notifications.info(`Финальный урон столкновения: ${finalDamage}`);
     }
 
-    // Трата света
-    const lightCost = this.attack?.system.calculatedCost || this.attack?.system.light || 0;
-    const currentLight = this.actor.system.light.value;
-    await this.actor.update({
-      "system.light.value": Math.max(0, currentLight - lightCost)
-    });
+    // Трата света: нападающий платит полную цену атаки, обороняющийся — на 1 меньше, чем платил бы при атаке.
+    // Если света не хватает, его становится 0 (столкновение не блокируется).
+    await this._spendLight(this.actor, this._lightCost(this.actor, this.attack, "attacker"));
+    if (this.target && this.opponentAttack) {
+      await this._spendLight(this.target, this._lightCost(this.target, this.opponentAttack, "defender"));
+    }
+  }
+
+  /**
+   * Цена атаки в свете для участника. Если атакует НПС, цена на 2 меньше;
+   * обороняющийся платит на 1 меньше, чем заплатил бы, если бы атаковал сам.
+   * @param {Actor} actor
+   * @param {Item|null} attack
+   * @param {"attacker"|"defender"} role
+   */
+  _lightCost(actor, attack, role) {
+    if (!attack) return 0;
+    let cost = Number(attack.system?.calculatedCost || attack.system?.light || 0) || 0;
+    if (role === "defender") cost -= 1;
+    return Math.max(0, Math.floor(cost));
+  }
+
+  /**
+   * Списать свет. Если у ведущего нет прав на актёра (например, игрок против НПС в глобальном
+   * столкновении), свет списывает активный мастер по запросу.
+   */
+  async _spendLight(actor, amount) {
+    if (!actor || !(amount > 0) || typeof actor.update !== "function") return;
+
+    if (actor.isOwner || !this.broadcast) {
+      const current = Number(actor.system?.light?.value) || 0;
+      await actor.update({ "system.light.value": Math.max(0, current - amount) });
+      return;
+    }
+
+    if (this.broadcast && actor.uuid) {
+      game.fixerslosers?.ClashBroadcast?.requestLight(this, actor, amount);
+    }
   }
 
   /**

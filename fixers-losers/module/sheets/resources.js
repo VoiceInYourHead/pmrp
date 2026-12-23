@@ -91,8 +91,9 @@ export async function handleSharedResourceControl(actor, resource, action, amoun
     case "health-perstrip": {
       const strips = system.health.strips || 3;
       const perStrip = system.health.perStrip || 10;
+      // Верхнего предела на здоровье одной полоски нет; нижний — 5
       const newPerStrip = action === "increase"
-        ? Math.min(50, perStrip + amount)
+        ? perStrip + amount
         : Math.max(5, perStrip - amount);
       await actor.update({
         "system.health.perStrip": newPerStrip,

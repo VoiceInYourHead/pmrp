@@ -20,6 +20,7 @@
 import { findRace } from "./sheets/races.js";
 import { statusIcon } from "./sheets/statuses.js";
 import { getFrame, syncHud, canView } from "./token-hud.js";
+import { refreshTokenAttacks } from "./token-attacks.js";
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
@@ -214,6 +215,7 @@ async function open(token) {
   token._flInfo = true;
   if (!token.controlled) token.control({ releaseOthers: true });
   syncHud(token);
+  refreshTokenAttacks(token);
   render();
 
   // Приближаем камеру: токен слегка левее центра, справа остаётся место под панель
@@ -237,7 +239,10 @@ function close() {
   el.remove();
   current = null;
   token._flInfo = false;
-  if (!token.destroyed) syncHud(token);
+  if (!token.destroyed) {
+    syncHud(token);
+    refreshTokenAttacks(token);
+  }
 }
 
 function toggle(token) {

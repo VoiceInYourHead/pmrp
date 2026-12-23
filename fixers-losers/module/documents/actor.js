@@ -36,6 +36,9 @@ export class FixersLosersActor extends Actor {
     const systemData = actorData.system;
     const flags = actorData.flags.fixerslosers || {};
 
+    // Скорость — диапазон, из которого в бою бросается инициатива каждого действия
+    systemData.speed = { min: systemData.speed?.min ?? 1, max: systemData.speed?.max ?? 6 };
+
     // Вызываем специфичные методы подготовки
     if (actorData.type === 'character') this._prepareCharacterData(actorData);
     if (actorData.type === 'npc') this._prepareNpcData(actorData);

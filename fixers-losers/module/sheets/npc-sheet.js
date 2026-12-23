@@ -89,7 +89,6 @@ export class FixersLosersNPCSheet extends ActorSheet {
     html.find('.item-create').click(this._onItemCreate.bind(this));
     html.find('.item-edit').click(this._onItemEdit.bind(this));
     html.find('.item-delete').click(this._onItemDelete.bind(this));
-    html.find('.attack-roll').click(this._onAttackRoll.bind(this));
   }
 
   async _onResourceControl(event) {
@@ -194,16 +193,6 @@ export class FixersLosersNPCSheet extends ActorSheet {
     if (confirmed) {
       await item.delete();
       this.render(false); // Перерисовываем лист
-    }
-  }
-
-  _onAttackRoll(event) {
-    event.preventDefault();
-    const itemId = event.currentTarget.dataset.itemId || $(event.currentTarget).closest("[data-item-id]").data("itemId");
-    const item = this.actor.items.get(itemId);
-
-    if (item) {
-      item.performAttack();
     }
   }
 }

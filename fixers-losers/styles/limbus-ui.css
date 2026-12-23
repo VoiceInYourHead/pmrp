@@ -2479,3 +2479,655 @@
   object-fit: cover !important;
   object-position: center top !important;
 }
+
+
+/* ============================================================
+   Выбор атаки на токене (token-attacks.js)
+   ============================================================ */
+
+/* --- Иконка атаки в DOM: подложка + картинка в вырезе + рамка --- */
+.fl-atk-ico {
+  position: relative;
+  display: inline-block;
+  flex: 0 0 auto;
+  width: var(--s);
+  height: var(--s);
+}
+.fl-atk-ico .bg,
+.fl-atk-ico .pic {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.fl-atk-ico .bg {
+  background: #120a08;
+  clip-path: polygon(27.7% 0, 72.1% 0, 100% 35.8%, 91.2% 80.6%, 49.8% 100%, 7.5% 80.6%, 0 35.8%);
+}
+.fl-atk-ico .pic {
+  object-fit: cover;
+  border: 0;
+  clip-path: polygon(32.5% 10.3%, 69.5% 10.3%, 92.5% 37.7%, 83.7% 77.4%, 50.2% 94.8%, 17% 77.4%, 8.8% 37.7%);
+}
+.fl-atk-ico.contain .pic {
+  object-fit: contain;
+  padding: 18%;
+  box-sizing: border-box;
+}
+.fl-atk-ico .fr {
+  position: absolute;
+  width: calc(var(--s) * 1.2857);
+  max-width: none;
+  height: auto;
+  left: calc(var(--s) * -0.1396);
+  top: calc(var(--s) * -0.2208);
+  border: 0;
+  pointer-events: none;
+}
+
+/* --- «Призрак» атаки под курсором при перетаскивании --- */
+.fl-atk-ghost {
+  position: fixed;
+  z-index: 10030;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  opacity: 0.92;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.7));
+  transition: transform 0.08s;
+}
+.fl-atk-ghost.drop-ok {
+  transform: translate(-50%, -50%) scale(1.08);
+  filter: drop-shadow(0 0 10px #ff9829) drop-shadow(0 0 3px #ff9829);
+}
+
+/* --- Подсказка атаки (в стиле панели информации) --- */
+.fl-atk-tip {
+  position: fixed;
+  display: none;
+  z-index: 10000;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 220px;
+  max-width: 340px;
+  padding: 0 0 6px;
+  pointer-events: none;
+  font-family: "Limbus Condensed", "Oswald", "Roboto Condensed", "Arial Narrow", sans-serif;
+  color: #f3dcb2;
+  background: rgba(18, 10, 8, 0.96);
+  border: 1px solid #b9733a;
+  border-left: 4px solid #ff9829;
+  box-shadow: 0 0 0 2px #000, 0 6px 22px rgba(0, 0, 0, 0.6);
+}
+.fl-atk-tip img.ui-icon,
+.fl-atk-tip img.coin-img {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 0;
+  vertical-align: middle;
+  object-fit: contain;
+}
+.fl-atk-tip-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: linear-gradient(90deg, #3a0d0b, #1a0707);
+  border-bottom: 1px solid #b9733a;
+}
+.fl-atk-tip-name {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.fl-atk-tip-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 15px;
+  color: #fff;
+}
+.fl-atk-tip-stat b { font-weight: 700; }
+.fl-atk-tip-coins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 6px 10px 2px;
+}
+.fl-atk-tip-desc {
+  padding: 4px 10px 0;
+  font-family: "Signika", "Roboto", sans-serif;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #e6d4b4;
+}
+.fl-atk-tip-triggers { padding: 6px 8px 0 10px; }
+.fl-atk-tip-trigger {
+  margin: 0 0 3px;
+  background: rgba(255, 255, 255, 0.03);
+  border-left: 2px solid rgba(185, 115, 58, 0.55);
+}
+.fl-atk-tip-trname {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  font-size: 15px;
+  line-height: 1.2;
+}
+.fl-atk-tip-trname .n { flex: 1; font-weight: 700; color: #f3dcb2; }
+.fl-atk-tip-trname .c {
+  min-width: 18px;
+  padding: 0 5px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffc90e;
+  background: #000;
+  border: 1px solid #8a6a1e;
+}
+.fl-atk-tip-trname .c::after { content: " п."; font-weight: 400; }
+.fl-atk-tip-trdesc {
+  padding: 0 10px 6px 12px;
+  font-family: "Signika", "Roboto", sans-serif;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #e6d4b4;
+}
+.fl-atk-tip-trdesc p { margin: 0 0 3px; }
+.fl-atk-tip-trdesc b { color: #ffb36b; }
+.fl-atk-tip-hint {
+  margin: 6px 10px 0;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  color: #c9a97e;
+  opacity: 0.75;
+}
+
+/* --- Окно «Приготовить атаку в… скрытую / открытую» --- */
+.fl-atk-vis-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10020;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+}
+.fl-atk-vis {
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 32px));
+  font-family: "Limbus Condensed", "Oswald", "Roboto Condensed", "Arial Narrow", sans-serif;
+  color: #f3dcb2;
+  background: rgba(18, 10, 8, 0.97);
+  border: 1px solid #b9733a;
+  border-left: 4px solid #ff9829;
+  box-shadow: 0 0 0 2px #000, 0 10px 40px rgba(0, 0, 0, 0.75);
+  user-select: none;
+}
+.fl-atk-vis-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 8px 8px 14px;
+  background: linear-gradient(90deg, #3a0d0b, #1a0707);
+  border-bottom: 1px solid #b9733a;
+}
+.fl-atk-vis-title {
+  flex: 1;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+.fl-atk-vis-x {
+  width: 26px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  line-height: 1;
+  color: #f3dcb2;
+  background: #120a08;
+  border: 1px solid #b9733a;
+  border-radius: 0;
+  cursor: pointer;
+}
+.fl-atk-vis-x:hover { background: #4a0f0c; border-color: #ff9829; color: #fff; }
+.fl-atk-vis-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px 4px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #ffb36b;
+}
+.fl-atk-vis-opts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 12px 14px 16px;
+}
+.fl-atk-vis-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 92px;
+  margin: 0;
+  padding: 10px 12px;
+  text-align: left;
+  font-family: inherit;
+  color: #f3dcb2;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid #b9733a;
+  border-left: 3px solid rgba(185, 115, 58, 0.7);
+  border-radius: 0;
+  cursor: pointer;
+  line-height: 1.2;
+  transition: background 0.1s, border-color 0.1s;
+}
+.fl-atk-vis-opt:hover,
+.fl-atk-vis-opt:focus-visible {
+  background: rgba(208, 69, 42, 0.18);
+  border-color: #ff9829;
+  outline: none;
+  box-shadow: 0 0 10px rgba(255, 152, 41, 0.35);
+}
+.fl-atk-vis-optt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.fl-atk-vis-optt img {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  object-fit: contain;
+}
+.fl-atk-vis-opt small {
+  font-family: "Signika", "Roboto", sans-serif;
+  font-size: 13px;
+  color: #e6d4b4;
+  opacity: 0.9;
+}
+
+/* Окно проверки и кнопки на панели сцены. Оформление — как у панели информации о токене. */
+
+/* Кнопки панели: картинка вместо значка */
+#scene-controls button.tool.fl-tool-coin,
+#scene-controls button.tool.fl-tool-arrows {
+  background-color: transparent;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 150%;
+  border: 0;
+  box-shadow: none;
+}
+#scene-controls button.tool.fl-tool-coin { background-image: url("../assets/ui_icons/coins_related/BattleUI_UpperLeft_1_02.png"); }
+#scene-controls button.tool.fl-tool-coin:hover,
+#scene-controls button.tool.fl-tool-coin.fl-open { background-image: url("../assets/ui_icons/coins_related/BattleUI_UpperLeft_1_10.png"); }
+#scene-controls button.tool.fl-tool-arrows { background-image: url("../assets/ui_icons/coins_related/BattleUI_UpperLeft_1_03.png"); }
+#scene-controls button.tool.fl-tool-arrows:hover { background-image: url("../assets/ui_icons/coins_related/BattleUI_UpperLeft_1_11.png"); }
+
+.fl-coin-check {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-family: "Limbus Condensed", "Oswald", "Roboto Condensed", "Arial Narrow", sans-serif;
+  color: #f3dcb2;
+  pointer-events: auto;
+  user-select: none;
+}
+
+.fl-coin-check button {
+  margin: 0;
+  min-height: 0;
+  border-radius: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.fl-coin-check .fl-cc-frame {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 210px;
+  box-sizing: border-box;
+  padding: 8px;
+  background: rgba(18, 10, 8, 0.94);
+  border: 1px solid #b9733a;
+  border-left: 4px solid #ff9829;
+  box-shadow: 0 0 0 2px #000, 0 6px 22px rgba(0, 0, 0, 0.6);
+}
+
+.fl-coin-check .fl-cc-pool,
+.fl-coin-check .fl-cc-log {
+  box-sizing: border-box;
+  border: 1px solid rgba(185, 115, 58, 0.6);
+  background: #000;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #b9733a #120a08;
+}
+
+.fl-coin-check .fl-cc-pool {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 3px;
+  min-height: 46px;
+  max-height: 112px;
+  padding: 5px;
+}
+
+.fl-coin-check .fl-cc-coin {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.fl-coin-check .fl-cc-coin img,
+.fl-cc-ghost { display: block; width: 100%; height: 100%; object-fit: contain; border: 0; }
+.fl-coin-check .fl-cc-coin:hover img { filter: brightness(1.35); }
+.fl-coin-check .fl-cc-coin:focus-visible,
+.fl-coin-check .fl-cc-coin.editing { outline: 1px solid #ff9829; }
+
+.fl-cc-ghost { position: fixed; z-index: 61; pointer-events: none; }
+
+.fl-coin-check .fl-cc-edit {
+  width: 100%;
+  height: 26px;
+  font-family: inherit;
+  font-size: 13px;
+  color: #f3dcb2;
+  background: #000;
+  border: 1px solid #ff9829;
+  border-radius: 0;
+}
+
+.fl-coin-check h4 {
+  margin: 0;
+  padding: 2px 6px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-align: center;
+  text-transform: uppercase;
+  color: #ffb36b;
+  background: linear-gradient(90deg, transparent, rgba(185, 115, 58, 0.28), transparent);
+  border: 0;
+  border-bottom: 1px solid rgba(185, 115, 58, 0.6);
+}
+
+.fl-coin-check .fl-cc-log {
+  height: 110px;
+  margin: 0;
+  padding: 4px 6px;
+  list-style: none;
+}
+.fl-coin-check .fl-cc-log li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0 0 3px;
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+.fl-coin-check .fl-cc-log img { flex: 0 0 18px; width: 18px; height: 18px; border: 0; }
+
+.fl-coin-check .fl-cc-draw {
+  height: 28px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: #f3dcb2;
+  background: linear-gradient(90deg, #3a0d0b, #1a0707);
+  border: 1px solid #b9733a;
+}
+.fl-coin-check .fl-cc-draw:hover:not(:disabled) { background: #4a0f0c; border-color: #ff9829; color: #fff; }
+.fl-coin-check .fl-cc-draw:disabled { opacity: 0.45; cursor: default; }
+
+.fl-coin-check .fl-cc-palette { display: flex; flex-direction: column; gap: 3px; }
+
+/* Сообщение в чате */
+.fl-cc-chat ul { margin: 4px 0; padding: 0; list-style: none; }
+.fl-cc-chat li { display: flex; align-items: center; gap: 6px; list-style: none; }
+.fixers-losers-chat.fl-cc-chat li::before { content: none; }
+.fl-cc-chat .coin-img { width: 20px; height: 20px; flex: 0 0 20px; border: 0; vertical-align: middle; }
+.fl-cc-chat .fl-cc-result { margin: 6px 0 0; padding-top: 6px; border-top: 1px solid #b9733a; }
+
+/* ==========================================================================
+   Бой: окно боя и окно столкновения
+   ========================================================================== */
+#scene-controls button.tool.fl-tool-arrows.fl-open { background-image: url("../assets/ui_icons/coins_related/BattleUI_UpperLeft_1_11.png"); }
+
+.fl-hdr-stat.speed input { width: 34px; height: 20px; padding: 0 2px; text-align: center; }
+
+.fl-combat, .fl-clash-win {
+  position: fixed;
+  font-family: "Limbus Condensed", "Oswald", "Roboto Condensed", "Arial Narrow", sans-serif;
+  color: #f3dcb2;
+  user-select: none;
+  pointer-events: auto;
+}
+.fl-combat, .fl-cl-frame {
+  background: rgba(18, 10, 8, 0.96);
+  border: 1px solid #b9733a;
+  border-left: 4px solid #ff9829;
+  box-shadow: 0 0 0 2px #000, 0 6px 22px rgba(0, 0, 0, 0.6);
+}
+.fl-combat { z-index: 61; width: 380px; display: flex; flex-direction: column; max-height: calc(100vh - 100px); }
+.fl-clash-win { z-index: 62; top: 24px; left: 50%; transform: translateX(-50%); width: 660px; }
+
+.fl-combat button, .fl-clash-win button {
+  margin: 0;
+  min-height: 28px;
+  font-family: inherit;
+  font-size: 14px;
+  text-transform: uppercase;
+  color: #f3dcb2;
+  background: linear-gradient(90deg, #3a0d0b, #1a0707);
+  border: 1px solid #b9733a;
+  border-radius: 0;
+  cursor: pointer;
+}
+.fl-combat button:hover:not(:disabled), .fl-clash-win button:hover:not(:disabled) { border-color: #ff9829; color: #fff; }
+.fl-combat button:disabled, .fl-clash-win button:disabled { opacity: 0.4; cursor: default; }
+
+.fl-combat header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 4px 8px 4px 12px; cursor: move; text-transform: uppercase; font-weight: 700;
+  background: linear-gradient(90deg, #3a0d0b, #1a0707); border-bottom: 1px solid #b9733a;
+}
+.fl-combat header button { width: 26px; min-height: 22px; }
+.fl-cb-body { display: flex; flex-direction: column; gap: 6px; padding: 8px; min-height: 0; overflow-y: auto; }
+.fl-combat h3, .fl-combat h4, .fl-clash-win h3, .fl-clash-win h4 {
+  margin: 0; font-family: inherit; text-align: center; text-transform: uppercase; color: #ffb36b; border: 0;
+}
+.fl-combat h3 { font-size: 18px; }
+.fl-combat h3 small { font-size: 12px; color: #f3dcb2; }
+.fl-cb-lead { margin: 0; text-align: center; font-size: 13px; }
+
+.fl-cb-drop, .fl-cb-row, .fl-cb-log { border: 1px solid rgba(185, 115, 58, 0.6); background: #000; padding: 6px; }
+.fl-cb-drop { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; min-height: 180px; }
+.fl-cb-row { display: flex; flex: 0 0 auto; gap: 8px; min-height: 66px; overflow-x: auto; }
+.fl-cb-init { display: flex; align-items: center; gap: 3px; }
+.fl-cb-log { min-height: 90px; max-height: 200px; overflow-y: auto; font-size: 13px; }
+.fl-cb-log p { margin: 0 0 4px; }
+.fl-cb-actions { max-height: 42vh; min-height: 140px; text-align: center; }
+.fl-cb-picker, .fl-cb-buttons { display: flex; gap: 6px; }
+.fl-cb-picker { flex-direction: column; }
+
+.fl-cb-tile {
+  position: relative; flex: 0 0 52px; width: 52px; height: 52px; box-sizing: border-box;
+  border: 2px solid #b9733a; background: #120a08;
+}
+.fl-cb-tile img { width: 100%; height: 100%; object-fit: contain; border: 0; }
+.fl-cb-tile span {
+  position: absolute; left: 0; right: 0; bottom: 0; font-size: 10px; line-height: 12px; text-align: center;
+  white-space: nowrap; overflow: hidden; background: rgba(0, 0, 0, 0.8);
+}
+.fl-cb-tile.clickable { cursor: pointer; }
+.fl-cb-tile.clickable:hover { border-color: #fff; }
+.fl-cb-tile.current { border-color: #ff2f2f; box-shadow: 0 0 6px #ff2f2f; }
+.fl-cb-tile.declared, .fl-cb-tile.skipped { border-color: #ffd23f; }
+.fl-cb-tile.declared::after, .fl-cb-tile.skipped::after {
+  content: ""; position: absolute; inset: 0;
+  background: repeating-linear-gradient(115deg, rgba(255, 210, 63, 0.45) 0 5px, rgba(90, 90, 90, 0.45) 5px 14px);
+}
+
+.fl-cb-action { display: flex; justify-content: center; align-items: flex-start; gap: 14px; }
+.fl-cb-action.done { opacity: 0.35; }
+.fl-cb-action > div:not(.fl-cb-verb) { display: flex; flex-direction: column; align-items: center; min-width: 60px; }
+.fl-cb-verb { display: flex; flex-direction: column; min-width: 96px; padding-top: 10px; font-size: 18px; text-transform: uppercase; }
+.fl-cb-verb small { font-size: 12px; text-transform: none; }
+.fl-cb-verb .clash { color: #5ec26a; }
+.fl-cb-verb .solo { color: #ff5a45; }
+.fl-combat .fl-cb-sword { width: 34px; height: 34px; padding: 3px; margin: 4px auto 0; display: block; }
+.fl-cb-sword img { width: 100%; height: 100%; object-fit: contain; border: 0; }
+.fl-cb-down { color: #b9733a; line-height: 18px; }
+.fl-cb-shield { display: flex; flex-direction: column; align-items: center; font-size: 11px; color: #ffd23f; cursor: help; }
+.fl-cb-shield img { width: 30px; height: 30px; border: 0; }
+
+.fl-cl-frame { padding: 8px; }
+.fl-clash-win h3 { font-size: 22px; margin-bottom: 6px; }
+.fl-cl-grid { display: grid; grid-template-columns: 1fr 180px 1fr; gap: 8px; }
+.fl-cl-side { display: flex; align-items: flex-start; gap: 6px; grid-row: 1; }
+.fl-cl-side.s0 { grid-column: 1; }
+.fl-cl-side.s1 { grid-column: 3; flex-direction: row-reverse; }
+.fl-cl-info { flex: 1; min-width: 0; }
+.fl-cl-name { padding: 2px 8px; background: linear-gradient(90deg, #2a1710, #8a5530); text-align: right; font-size: 15px; overflow-wrap: anywhere; }
+.s1 .fl-cl-name { background: linear-gradient(90deg, #8a5530, #2a1710); text-align: left; }
+.fl-cl-line { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 3px; padding-top: 4px; }
+.s1 .fl-cl-line { justify-content: flex-start; }
+.fl-cl-hex { position: relative; flex: 0 0 96px; min-height: 96px; }
+.fl-cl-hex .fl-cb-shield { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); z-index: 2; }
+.fl-cl-hex .fl-cb-shield span { display: none; }
+.fl-cl-center { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; gap: 6px; }
+.fl-clash-win .fl-cl-center button { min-height: 40px; font-size: 18px; }
+.fl-clash-win .fl-cl-center .fl-cl-coin { min-height: 0; }
+.fl-clash-win .fl-cl-center .fl-cl-abort { min-height: 22px; font-size: 11px; }
+.fl-cl-result { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 26px; font-size: 17px; }
+.fl-cl-damage { display: flex; }
+.fl-clash-win input { min-width: 0; height: 30px; font-family: inherit; color: #f3dcb2; background: #000; border: 1px solid #b9733a; border-radius: 0; }
+.fl-cl-damage input { flex: 1; }
+.fl-cl-damage select { width: 66px; height: 30px; color: #f3dcb2; background: #120a08; border: 1px solid #b9733a; border-radius: 0; }
+.fl-cl-finish { display: flex; flex-direction: column; gap: 5px; text-align: center; }
+.fl-cl-finish label { display: flex; align-items: center; gap: 4px; font-size: 13px; }
+.fl-cl-finish label span { flex: 1; text-align: left; overflow-wrap: anywhere; }
+.fl-cl-finish input { width: 52px; }
+.fl-cl-triggers { grid-row: 2; height: 160px; overflow-y: auto; border: 1px solid rgba(185, 115, 58, 0.6); background: #000; padding: 4px 6px; font-size: 13px; }
+.fl-cl-triggers.s0 { grid-column: 1; }
+.fl-cl-triggers.s1 { grid-column: 3; }
+.fl-cl-triggers summary { cursor: pointer; }
+.fl-cl-triggers small { margin-left: 6px; color: #b9733a; }
+.fl-cl-triggers p { margin: 2px 0 4px 10px; }
+.fl-clash-win .fl-cl-edit { width: 100%; margin-top: 6px; }
+
+.fl-clash-win .fl-cl-coin { flex: 0 0 auto; width: 26px; height: 26px; min-height: 0; padding: 0; background: none; border: 0; }
+.fl-cl-coin img { display: block; width: 100%; height: 100%; object-fit: contain; border: 0; }
+.fl-cl-coin.broken img { opacity: 0.25; filter: grayscale(0.8); }
+.fl-cl-coin.editing { outline: 1px solid #ff9829; }
+.fl-cl-palette { display: flex; justify-content: space-between; padding: 6px 4px 0; }
+.fl-cl-palette span { display: flex; gap: 8px; margin: 0 auto; }
+.fl-clash-win.readonly .fl-cl-palette { display: none; }
+.fl-cl-tip { z-index: 70; }
+.fl-coin-fx { position: fixed; z-index: 80; border: 0; object-fit: contain; pointer-events: none; }
+
+/* Карточки триггеров и противодействий — в стиле листов персонажей */
+.fl-card-x {
+  display: block;
+  box-sizing: border-box;
+  margin: 0 0 6px;
+  padding: 0;
+  text-align: left;
+  color: var(--lb-cream);
+  background: var(--lb-scan), linear-gradient(180deg, #0a0705, #17100b);
+  border: 2px solid #000;
+  border-left: 5px solid var(--lb-orange);
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px var(--lb-bronze-lo), inset 0 2px 6px rgba(0, 0, 0, 0.8);
+}
+.fl-card-x.attack { border-left-color: var(--lb-red-hi); }
+.fl-card-x.race { border-left-color: var(--lb-blue); }
+.fl-card-x.counter { border-left-color: var(--lb-blue); }
+.fl-card-head { display: flex; align-items: center; gap: 6px; padding: 3px 7px; list-style: none; cursor: pointer; }
+.fl-card-head::-webkit-details-marker { display: none; }
+.fl-card-head img { flex: 0 0 26px; width: 26px; height: 26px; border: 0; object-fit: contain; }
+.fl-card-head b { flex: 1; min-width: 0; font-size: 13px; letter-spacing: 0.6px; text-transform: uppercase; overflow-wrap: anywhere; }
+.fl-card-head i { font-style: normal; font-weight: 700; color: var(--lb-orange-hi); }
+.fl-card-head em {
+  flex: 0 0 auto; max-width: 45%; padding: 0 5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-size: 10px; font-style: normal; text-transform: uppercase; color: var(--lb-cream-dim);
+  background: var(--lb-dark-3); border: 1px solid var(--lb-bronze-lo);
+}
+details.fl-card-x[open] > .fl-card-head { border-bottom: 2px solid var(--lb-bronze); }
+.fl-card-row { display: flex; align-items: flex-start; gap: 6px; padding: 4px 7px; }
+.fl-card-row label {
+  flex: 0 0 62px; padding: 1px 3px; font-size: 10px; font-weight: 700; text-align: center; text-transform: uppercase;
+  color: var(--lb-orange-hi); background: var(--lb-dark-3); border: 1px solid var(--lb-bronze-lo);
+}
+.fl-card-row span { flex: 1; min-width: 0; font-size: 13px; line-height: 16px; white-space: pre-line; overflow-wrap: anywhere; }
+.fl-card-note, .fl-card-text { display: block; padding: 3px 8px; font-size: 12px; line-height: 15px; text-transform: none; }
+.fl-card-note { color: var(--lb-cream-dim); border-top: 1px solid var(--lb-bronze-lo); }
+.fl-card-text { white-space: pre-line; overflow-wrap: anywhere; border-top: 1px solid var(--lb-bronze-lo); }
+.fl-card-empty { margin: 8px 0; text-align: center; color: var(--lb-cream-dim); }
+
+.fl-combat button.fl-card-x { width: 100%; height: auto; padding: 0; font-size: 13px; text-transform: none;
+  background: linear-gradient(180deg, #0a0705, #17100b); border: 2px solid #000; border-left: 5px solid var(--lb-blue); }
+.fl-combat button.fl-card-x:hover { border-color: var(--lb-orange); }
+.fl-cb-picker { flex: 0 0 auto; max-height: 240px; overflow-y: auto; }
+.fl-combat .fl-cb-picker { gap: 0; }
+.fl-cb-targets { display: flex; justify-content: center; gap: 10px; padding: 4px; }
+
+.fl-cl-tip.fl-atk-tip .fl-card-x, .fl-cl-tip .fl-card-x { margin: 0; min-width: 220px; }
+.fl-clash-win { width: 760px; }
+.fl-clash-win .fl-cl-triggers { height: 230px; padding: 0 5px 5px; }
+.fl-clash-win h5 { margin: 6px 0 4px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--lb-bronze-hi); border-bottom: 1px solid var(--lb-bronze-lo); }
+
+/* заголовки, выбор цели урона, номера действий, строка хода */
+.fl-combat h4, .fl-clash-win h4 { font-size: 14px; line-height: 20px; }
+.fl-cl-damage input { flex: 0 0 62px; width: 62px; }
+.fl-clash-win .fl-cl-damage select { flex: 1; min-width: 0; width: auto; }
+.fl-cb-tile i {
+  position: absolute; top: 0; left: 0; min-width: 14px; padding: 0 2px; font-style: normal; font-size: 11px; line-height: 13px;
+  text-align: center; color: #000; background: var(--lb-orange-hi); z-index: 1;
+}
+.fl-cb-turn { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
+.fl-combat .fl-cb-turn button { padding: 0 14px; border-color: var(--lb-orange); }
+
+/* выбор атаки для слота */
+.fl-pick {
+  position: fixed; z-index: 75; width: 260px; max-height: 60vh; overflow-y: auto; padding: 8px;
+  font-family: var(--lb-font); color: var(--lb-cream); background: rgba(18, 10, 8, 0.97);
+  border: 1px solid var(--lb-bronze); border-left: 4px solid var(--lb-orange); box-shadow: 0 0 0 2px #000, 0 6px 22px rgba(0, 0, 0, 0.6);
+}
+.fl-pick h4 { margin: 0 0 6px; font-family: inherit; font-size: 13px; text-align: center; text-transform: uppercase; color: #ffb36b; border: 0; }
+.fl-pick button {
+  display: flex; align-items: center; gap: 8px; width: 100%; height: auto; margin: 0 0 5px; padding: 4px 6px; text-align: left;
+  font-family: inherit; color: var(--lb-cream); background: linear-gradient(180deg, #0a0705, #17100b);
+  border: 2px solid #000; border-left: 5px solid var(--lb-red-hi); border-radius: 2px; box-shadow: inset 0 0 0 1px var(--lb-bronze-lo);
+}
+.fl-pick button:hover, .fl-pick button.chosen { box-shadow: inset 0 0 0 2px var(--lb-orange); }
+.fl-pick button.fl-pick-default { justify-content: center; border-left-width: 2px; }
+.fl-pick-card span:last-child { display: flex; flex-direction: column; min-width: 0; line-height: 15px; }
+.fl-pick b { font-size: 13px; text-transform: uppercase; }
+.fl-pick small { color: var(--lb-cream-dim); }
+.fl-pick em { display: flex; gap: 4px; font-style: normal; font-size: 12px; }
+.fl-pick .coin-img { width: 14px; height: 14px; border: 0; vertical-align: middle; }

@@ -209,6 +209,25 @@ export class ClashBroadcast {
   }
 
   /**
+   * Попросить активного мастера списать свет у оппонента, на которого у ведущего нет прав.
+   */
+  static requestLight(dialog, actor, amount) {
+    if (!game.users.activeGM) {
+      ui.notifications.warn(`Нет активного мастера: свет у ${actor.name} (−${amount}) нужно списать вручную.`);
+      return false;
+    }
+
+    const sent = emitSocketMessage("bcast:light", {
+      id: dialog.broadcastId,
+      actorUuid: actor.uuid,
+      amount
+    });
+
+    if (!sent) ui.notifications.warn(`Не удалось передать мастеру списание света у ${actor.name} (${amount}).`);
+    return sent;
+  }
+
+  /**
    * Нажатие на кнопку столкновения в панели сцены: если уже идёт глобальное столкновение,
    * переоткрываем его окно (например, если оно было случайно закрыто).
    * @returns {boolean} true, если столкновение активно и запрос обработан
@@ -267,6 +286,10 @@ export class ClashBroadcast {
 
       case "bcast:damage":
         this._handleDamageRequest(data, senderId);
+        break;
+
+      case "bcast:light":
+        this._handleLightRequest(data, senderId);
         break;
     }
   }
@@ -359,5 +382,31 @@ export class ClashBroadcast {
     if (!actor || typeof actor.takeDamage !== "function") return;
 
     await actor.takeDamage(amount, String(data.reason ?? "Столкновение").slice(0, 80));
+  }
+
+  /** Списание света по запросу ведущего (те же проверки, что и у урона) */
+  static async _handleLightRequest(data, senderId) {
+    if (!game.user.isGM || game.users.activeGM?.id !== game.user.id) return;
+
+    const info = this.registry.get(data.id);
+    if (!info || info.controllerUserId !== senderId) return;
+    if (!data.actorUuid || data.actorUuid !== info.targetUuid) return;
+
+    const amount = Math.floor(Number(data.amount) || 0);
+    if (amount <= 0 || amount > 99) return;
+
+    let actor = null;
+    try {
+      actor = await fromUuid(data.actorUuid);
+    } catch (error) {
+      actor = null;
+    }
+    if (!actor) {
+      actor = canvas?.scene?.tokens?.find((token) => token.actor?.uuid === data.actorUuid)?.actor ?? null;
+    }
+    if (!actor?.system?.light) return;
+
+    const current = Number(actor.system.light.value) || 0;
+    await actor.update({ "system.light.value": Math.max(0, current - amount) });
   }
 }

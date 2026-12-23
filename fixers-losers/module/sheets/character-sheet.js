@@ -154,15 +154,6 @@ export class FixersLosersCharacterSheet extends ActorSheet {
     html.find('.item-delete').click(this._onItemDelete.bind(this));
     html.find('.item-use').click(this._onItemUse.bind(this));
 
-    // Атаки
-    html.find('.attack-roll').click(this._onAttackRoll.bind(this));
-
-    // Проверки
-    html.find('.make-check').click(this._onMakeCheck.bind(this));
-
-    // Столкновения
-    html.find('.start-clash').click(this._onStartClash.bind(this));
-
     // Отдых
     html.find('.take-rest').click(this._onTakeRest.bind(this));
 
@@ -389,39 +380,6 @@ export class FixersLosersCharacterSheet extends ActorSheet {
     if (item) {
       item.use();
     }
-  }
-
-  /**
-   * Бросок атаки
-   */
-  _onAttackRoll(event) {
-    event.preventDefault();
-    const li = $(event.currentTarget).parents(".item");
-    const item = this.actor.items.get(li.data("itemId"));
-
-    if (item) {
-      item.performAttack();
-    }
-  }
-
-  /**
-   * Выполнить проверку
-   */
-  _onMakeCheck(event) {
-    event.preventDefault();
-
-    const CoinPoolDialog = game.fixerslosers.CoinPoolDialog;
-    new CoinPoolDialog(this.actor, { type: 'check' }).render(true);
-  }
-
-  /**
-   * Начать столкновение
-   */
-  _onStartClash(event) {
-    event.preventDefault();
-
-    const CoinPoolDialog = game.fixerslosers.CoinPoolDialog;
-    new CoinPoolDialog(this.actor, { type: 'clash' }).render(true);
   }
 
   /**

@@ -44,6 +44,9 @@ export function registerActionBridge(bridge) {
   actionBridge = bridge;
 }
 
+/** Идёт ли сейчас прицеливание действия (клики по канве тогда обрабатывает token-actions.js) */
+export const isActionBusy = () => !!actionBridge?.isBusy?.();
+
 const COLOR_LIGHT = 0xffc90e;
 const COLOR_LIGHT_HI = 0xfff3a0;
 const COLOR_HEALTH = 0xd32f2f;
@@ -145,6 +148,23 @@ export function actionSlotsLayout(token, count = 1) {
     const cx = startX + size / 2 + index * (size + gapX);
     return { x: cx - size / 2, y, size, cx, cy: y + size / 2 };
   });
+}
+
+/**
+ * Скорость действия рядом со значком слота. У одного слота — за спиной персонажа (слева, если он смотрит вправо,
+ * и наоборот), у нескольких — над каждым. Спрайты по умолчанию смотрят влево, отражение разворачивает их вправо.
+ */
+function speedLabel(token, speed, size, count) {
+  const label = new PIXI.Text(String(speed), {
+    fontFamily: "Limbus Condensed, Oswald, sans-serif", fontWeight: "700", fontSize: Math.round(size * (count > 1 ? 0.75 : 0.9)),
+    fill: 0xffd45a, stroke: 0x3a1c00, strokeThickness: Math.max(4, Math.round(size * 0.12)),
+    dropShadow: true, dropShadowColor: 0xff9b1f, dropShadowBlur: 6, dropShadowDistance: 0, dropShadowAlpha: 0.8
+  });
+  label.resolution = 2;
+  label.anchor.set(0.5);
+  if (count > 1) label.position.set(0, -size * 0.82);
+  else label.position.set((token.document.texture.scaleX < 0 ? -1 : 1) * size * 0.82, 0);
+  return label;
 }
 
 /** Данные для отрисовки */
@@ -484,7 +504,9 @@ function isWanted(token) {
 
 /** Идёт ли у токена действие (прицеливание или выбранное действие): значок должен оставаться видимым */
 function actionIsActive(token) {
-  return !!actionBridge && canEdit(token.actor) && !!actionBridge.isActive?.(token);
+  if (!actionBridge || !canView(token.actor)) return false;
+  // В бою слоты участников со Скоростью видны всем, не только владельцам
+  return (canEdit(token.actor) && !!actionBridge.isActive?.(token)) || !!actionBridge.inCombat?.(token);
 }
 
 async function drawHud(token) {
@@ -500,7 +522,7 @@ async function drawHud(token) {
   const data = collect(actor);
 
   // Слоты действий: у выделенного токена или пока есть действие/разбитый слот, и только владельцу
-  const actionState = (actionBridge && canEdit(actor) && (token.controlled || actionIsActive(token)))
+  const actionState = (actionBridge && ((canEdit(actor) && (token.controlled || actionIsActive(token))) || actionBridge.inCombat?.(token)))
     ? (actionBridge.getState(token) ?? { slots: [{ overlay: null, broken: false, aiming: false, active: false }] })
     : null;
 
@@ -582,6 +604,8 @@ async function drawHud(token) {
         overlay.anchor.set(0.5);
         box.addChild(overlay);
       }
+
+      if (slot.speed !== undefined) box.addChild(speedLabel(token, slot.speed, layout.size, layouts.length));
 
       hud.addChild(box);
       register("action", `action:${index}`, box,
@@ -1158,7 +1182,7 @@ function onPointerDown(event) {
   // Слот действия: ЛКМ — выбрать/снять действие, Alt+ЛКМ — разбить/восстановить,
   // СКМ — добавить слот, Alt+СКМ — убрать слот. ПКМ ничего не делает
   if (isAction) {
-    if (event.button === 0 || event.button === 1) {
+    if ([0, 1, 2].includes(event.button)) {
       const slotIndex = Number(String(hit.region.cell).split(":")[1]) || 0;
       playClickEffect(hit.token, hit.region, true, false, true, true);
       actionBridge?.onIconClick?.(hit.token, slotIndex, event);
