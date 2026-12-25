@@ -15,6 +15,7 @@ import {
 import { getChosenAttack, iconOf, registerSlotDrop } from "./token-attacks.js";
 import { openAttackPicker } from "./combat/picker.js";
 import { getCombat, currentEntry, arrowPairs } from "./combat/state.js";
+import { compareRank } from "./combat/logic.js";
 
 const ASSET_PATH = "systems/fixers-losers/assets";
 const OVERLAY = `${ASSET_PATH}/ui_icons/SkillAttack.png`;
@@ -259,8 +260,8 @@ function drawSlotArrow(g, source, slot, index, count, pairs, time) {
   const rivalIndex = rivalSlots.findIndex((s) => s.id === pair?.other.slotId);
   if (rival?.visible && rivalIndex >= 0) {
     const goal = iconPoint(rival, rivalIndex, rivalSlots.length);
-    const dominant = pair.self.speed > pair.other.speed
-      || (pair.self.speed === pair.other.speed && pair.self.order < pair.other.order);
+    const rank = compareRank(pair.self, pair.other);
+    const dominant = rank > 0 || (rank === 0 && pair.self.order < pair.other.order);
     const share = dominant ? 0.7 : 0.3;
     const meet = { x: icon.x + (goal.x - icon.x) * share, y: icon.y + (goal.y - icon.y) * share };
     drawArrow(g, arrowStart(icon, goal), meet, COLOR_ARROW, time, dominant ? 1.3 : 0.9);
@@ -428,6 +429,8 @@ function handleIconClick(token, slotIndex, event) {
 
   const combat = combatOf(token);
   if (slot.target) {
+    // В фазе разрешения стрелку заново не навести, поэтому её не снимает никто, включая мастера
+    if (combat?.phase === "resolve") return ui.notifications.warn("Идёт фаза разрешения: заявленное действие снять нельзя.");
     if (combat && !game.user.isGM) return ui.notifications.warn("Заявленное действие в бою может отменить только мастер.");
     patchSlot(token.document, slot.id, CLEAR);
     return;

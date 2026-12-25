@@ -9,14 +9,16 @@ import {
 import { pairDeclarations, combatKey } from "./logic.js";
 import { readSlots } from "../token-actions.js";
 import { domIcon, iconOf, attackTipHtml } from "../token-attacks.js";
+import { animateDraw } from "./coin-draw.js";
 import { findRace } from "../sheets/races.js";
+import { statusIcon } from "../sheets/statuses.js";
 import { popIn, shatter, vanish } from "../apps/coin-fx.js";
 
 const ASSET = "systems/fixers-losers/assets";
 const SHIELD = `${ASSET}/effects/Clashable_Guard.png`;
 const SWORD = `${ASSET}/ui_icons/SkillAttack.png`;
 const UNKNOWN = { path: `${ASSET}/ui_icons/Event_Encounter_Icon.png`, contain: true };
-const PALETTE = ["lightblue", "blue", "green", "white", "red", "yellow", "black"];
+const PALETTE = ["orange", "blue", "green", "white", "red", "yellow", "black"];
 const ORDINALS = ["первое", "второе", "третье", "четвёртое", "пятое", "шестое"];
 
 const esc = (value) => foundry.utils.escapeHTML(String(value ?? ""));
@@ -32,6 +34,9 @@ const ui_ = {
   /** Выбор противодействия: кто тратит и на кого */
   picking: null,
   queued: false,
+  /** Свёрнутость окон — у каждого пользователя своя */
+  collapsed: false,
+  clashCollapsed: false,
   /** Локальное состояние окна столкновения */
   clash: null,
   dragged: null
@@ -157,14 +162,21 @@ function initiativeHtml(state) {
     <h4>Логи действий</h4>
     <div class="fl-cb-log">${logLines(state).map((line) => `<p>${line}</p>`).join("")}</div>
     ${game.user.isGM ? `<button type="button" data-do="toResolve">Перейти к фазе разрешения</button>
-      <button type="button" data-do="end">Завершить бой</button>` : ""}`;
+      <button type="button" data-do="end">Завершить бой</button>` : ""}
+    ${rosterHtml(state)}`;
 }
+
+/** Состав боя с кнопками удаления (только мастер) */
+const rosterHtml = (state) => (game.user.isGM
+  ? `<h4>Участники</h4><div class="fl-cb-roster">${state.participants.map((id) => `<div>${tile(id)}
+      <button type="button" data-kick="${id}" title="Убрать из боя" aria-label="Убрать из боя">✕</button></div>`).join("")}</div>`
+  : "");
 
 /** Противодействия актёра; без карточек — три базовых типа */
 function countersOf(tokenId) {
   const types = CONFIG.FIXERSLOSERS.counterTypes;
   const owned = doc(tokenId)?.actor?.items.filter((i) => i.type === "counter") ?? [];
-  if (owned.length) return owned.map((i) => ({ name: i.name, type: types[i.system.counterType] ? i.system.counterType : "dodge", text: i.system.description ?? "" }));
+  if (owned.length) return owned.map((i) => ({ itemId: i.id, name: i.name, type: types[i.system.counterType] ? i.system.counterType : "dodge", text: i.system.description ?? "" }));
   return Object.entries(types).map(([type, name]) => ({ name, type, text: "" }));
 }
 
@@ -233,7 +245,8 @@ function resolveHtml(state) {
       <div class="fl-cb-verb">Атакует<small class="${action.b ? "clash" : "solo"}">${action.b ? "Столкновение" : "Односторонне"}</small></div>
       <div>${tile(right, "", "", rightNumber)}${right === left ? "" : under(right)}</div>
     </div>
-    <button type="button" class="fl-cb-sword" data-do="resolve" ${may ? "" : "disabled"} aria-label="Разрешить действие"><img src="${SWORD}" alt=""></button>`;
+    <button type="button" class="fl-cb-sword" data-do="resolve" ${may ? "" : "disabled"} aria-label="Разрешить действие"><img src="${SWORD}" alt=""></button>
+    ${action === current && game.user.isGM ? `<button type="button" class="fl-cb-pass" data-do="skipAction" data-action="${action.id}">Пропустить</button>` : ""}`;
   }).join(`<div class="fl-cb-down">▼</div>`);
 
   return `
@@ -244,7 +257,8 @@ function resolveHtml(state) {
     <h4>Действия</h4>
     <div class="fl-cb-log fl-cb-actions">${actions || "<p>Ни одного действия не заявлено</p>"}</div>
     ${game.user.isGM ? `<div class="fl-cb-buttons"><button type="button" data-do="end">Завершить бой</button>
-      <button type="button" data-do="newRound">Новый круг</button></div>` : ""}`;
+      <button type="button" data-do="newRound">Новый круг</button></div>` : ""}
+    ${rosterHtml(state)}`;
 }
 
 function renderCombat(state) {
@@ -258,7 +272,10 @@ function renderCombat(state) {
   const body = !state ? `<p class="fl-cb-lead">Бой не начат</p>`
     : state.phase === "setup" ? setupHtml(state)
       : state.phase === "init" ? initiativeHtml(state) : resolveHtml(state);
-  el.innerHTML = `<header><span>Бой</span><button type="button" data-do="close" aria-label="Свернуть">✕</button></header><div class="fl-cb-body">${body}</div>`;
+  el.innerHTML = `<header><span>Бой</span><span>
+      <button type="button" data-do="collapse" aria-label="${ui_.collapsed ? "Развернуть" : "Свернуть"}">${ui_.collapsed ? "▢" : "—"}</button>
+      <button type="button" data-do="close" aria-label="Закрыть">✕</button></span></header>
+    ${ui_.collapsed ? "" : `<div class="fl-cb-body">${body}</div>`}`;
   const log = el.querySelector(".fl-cb-log");
   if (log && scroll !== undefined) log.scrollTop = scroll;
 
@@ -295,6 +312,12 @@ function onCombatClick(event) {
   const state = getCombat();
   const remove = event.target.closest("[data-remove]");
   if (remove && game.user.isGM) return send("remove", { tokenIds: [remove.dataset.remove] });
+  const kick = event.target.closest("[data-kick]");
+  if (kick) {
+    const tokenId = kick.dataset.kick;
+    return foundry.applications.api.DialogV2.confirm({ window: { title: "Бой" }, content: `<p>Убрать «${esc(nameOf(tokenId))}» из боя вместе с его действиями?</p>` })
+      .then((yes) => yes && send("kick", { tokenId }));
+  }
   const unskip = event.target.closest("[data-unskip]");
   if (unskip) return send("unskip", { key: unskip.dataset.unskip });
   const pick = event.target.closest("[data-pick].clickable");
@@ -311,6 +334,10 @@ function onCombatClick(event) {
   if (!button || button.disabled) return;
   switch (button.dataset.do) {
     case "close": return toggleCombat();
+    case "collapse":
+      ui_.collapsed = !ui_.collapsed;
+      return scheduleRender();
+    case "skipAction": return send("skipAction", { actionId: button.dataset.action });
     case "addSelected": return send("add", { tokenIds: canvas.tokens.controlled.map((t) => t.id) });
     case "skip": return send("skip", { key: button.dataset.key });
     case "counter": {
@@ -361,6 +388,7 @@ const attackOf = (side) => (side.attackId ? doc(side.tokenId)?.actor?.items.get(
 function initClashUi(state) {
   const clash = state.clash;
   const action = state.actions.find((a) => a.id === clash.actionId);
+  ui_.clashCollapsed = false; // новое столкновение показывается развёрнутым
   const oneSided = !action.b;
   const attackerIndex = clash.sides.findIndex((s) => s.tokenId === action.a.tokenId);
   const attack = attackOf(clash.sides[attackerIndex]);
@@ -389,7 +417,7 @@ function suggestedLight(state, tokenId) {
 /** Карточка триггера в стиле листа персонажа: заголовок, по нажатию — условие и эффект */
 function triggerCard(kind, source, name, rows, cost = "") {
   const body = rows.filter(([, text]) => String(text ?? "").trim())
-    .map(([label, text]) => `<div class="fl-card-row">${label ? `<label>${label}</label>` : ""}<span>${esc(String(text).trim())}</span></div>`).join("");
+    .map(([label, text]) => `<div class="fl-card-row">${label ? `<label class="${label === "Условие" ? "cond" : label === "Эффект" ? "eff" : ""}">${label}</label>` : ""}<span>${esc(String(text).trim())}</span></div>`).join("");
   return `<details class="fl-card-x ${kind}" data-key="${esc(`${source}:${name}`)}">
     <summary class="fl-card-head"><b>${esc(name)}</b>${String(cost ?? "").trim() ? `<i title="Стоимость">${esc(cost)}</i>` : ""}<em>${esc(source)}</em></summary>
     ${body || `<div class="fl-card-row"><span>Без описания</span></div>`}
@@ -407,6 +435,34 @@ function triggersHtml(tokenId, attack) {
     group("Снаряжение", actor.items.filter((i) => i.type === "equipment").flatMap((i) => (i.system.triggers ?? []).map(fromTrigger("gear", i.name)))),
     group("Вид", (findRace(actor)?.system?.traits ?? []).map((t) => triggerCard("race", "Особенность", t?.name || "Особенность", [["", t?.description]])))
   ].join("") || `<p class="fl-card-empty">Нет триггеров</p>`;
+}
+
+/** Противодействие, потраченное на участника в этом столкновении: триггеры его карточки */
+function counterTriggers(state, tokenId) {
+  return Object.entries(state.counters ?? {})
+    .filter(([, c]) => c.actionId === state.clash.actionId && c.targetId === tokenId)
+    .map(([userId, c]) => {
+      const triggers = doc(userId)?.actor?.items.get(c.itemId)?.system?.triggers ?? [];
+      const cards = triggers.map((t) => triggerCard("counter", c.name, t?.name || "Триггер",
+        [["Условие", t?.condition], ["Эффект", t?.effect]], t?.cost)).join("");
+      return `<h5>Противодействие</h5>${cards || counterCard(c)}`;
+    }).join("");
+}
+
+const statusesOf = (tokenId) => (doc(tokenId)?.actor?.items.filter((i) => i.type === "status" && Number(i.system.count) > 0) ?? [])
+  .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
+
+const statusesHtml = (tokenId) => statusesOf(tokenId).map((item) => `
+  <span class="fl-cl-status" data-status="${item.id}" data-token="${tokenId}">
+    <b>${Number(item.system.count)}</b><img src="${esc(statusIcon(item))}" alt="${esc(item.name)}"></span>`).join("");
+
+/** Подсказка статус-эффекта: название, количество, описание */
+function statusTip(tokenId, itemId) {
+  const item = doc(tokenId)?.actor?.items.get(itemId);
+  if (!item) return "";
+  const text = String(item.system.description ?? "").replace(/<br\s*\/?>|<\/p>/gi, "\n").replace(/<[^>]*>/g, "").trim();
+  return `<div class="fl-card-x status"><span class="fl-card-head"><img src="${esc(statusIcon(item))}" alt=""><b>${esc(item.name)}</b>
+    <i>×${Number(item.system.count)}</i></span><span class="fl-card-text">${esc(text || "Без описания")}</span></div>`;
 }
 
 const coinButton = (c, side, editing) => `
@@ -460,8 +516,8 @@ function renderClash(state) {
         <button type="button" data-do="apply">Применить и закрыть</button>
         <button type="button" data-do="back">Назад</button></div>`
     : `<button type="button" data-do="round" ${may && canRound ? "" : "disabled"}>Раунд</button>
-      <div class="fl-cl-result">Вытащена: ${shown(clash.drawn)}</div>
-      <div class="fl-cl-result">Разбита: ${shown(clash.suggest)}</div>
+      <div class="fl-cl-result" data-result="drawn">Вытащена: ${shown(clash.drawn)}</div>
+      <div class="fl-cl-result" data-result="broken">Разбита: ${shown(clash.suggest)}</div>
       <div class="fl-cl-damage">
         <input type="number" min="0" placeholder="Урон" data-focus="amount" value="${esc(local.amount)}" ${off}>
         <select data-focus="target" ${off} aria-label="Кому нанести урон">${controllers.map((id) => `<option value="${id}" ${id === local.target ? "selected" : ""}>${esc(nameOf(id))}</option>`).join("")}</select>
@@ -473,26 +529,40 @@ function renderClash(state) {
     data-tooltip-text="${esc(`${coinCfg(color).label}: ЛКМ — налево, ПКМ — направо`)}"><img src="${coinCfg(color).icon}" alt="${esc(coinCfg(color).label)}"></button>`;
 
   el.classList.toggle("readonly", !may);
+  const wasCollapsed = el.classList.contains("collapsed");
+  el.classList.toggle("collapsed", ui_.clashCollapsed);
   const before = coinSnapshot(el);
+  const roll = `${clash.actionId}:${clash.draws ?? 0}`;
+  const rolled = !fresh && el.dataset.draws !== roll && !!clash.drawn;
+  el.dataset.draws = roll;
+  // Результат прячется до вставки разметки, чтобы он не показался раньше анимации
+  if (rolled && !ui_.clashCollapsed && !el.classList.contains("collapsed")) el.dataset.roll = "spin";
+  // Вращение лучей продолжается с того же угла после перерисовки (период как в CSS)
+  el.style.setProperty("--fl-spin", `-${Math.round(performance.now() % 30000)}ms`);
   el.innerHTML = `
     <div class="fl-cl-frame">
-      <h3>Столкновение</h3>
+      <h3>Столкновение${ui_.clashCollapsed ? `: ${clash.sides.map((side) => esc(nameOf(side.tokenId))).join(" — ")}` : ""}
+        <button type="button" class="fl-cl-collapse" data-collapse aria-label="${ui_.clashCollapsed ? "Развернуть" : "Свернуть"}">${ui_.clashCollapsed ? "▢" : "—"}</button></h3>
       <div class="fl-cl-grid">
         ${sideHtml(clash.sides[0], 0)}
         <div class="fl-cl-center">${center}</div>
         ${sideHtml(clash.sides[1], 1)}
-        ${clash.sides.map((side, index) => `<div class="fl-cl-triggers s${index}" data-col="${index}"><h4>Триггеры</h4>${triggersHtml(side.tokenId, attackOf(side))}</div>`).join("")}
+        ${clash.sides.map((side, index) => `<div class="fl-cl-statuses s${index}">${statusesHtml(side.tokenId)}</div>`).join("")}
+        ${clash.sides.map((side, index) => `<div class="fl-cl-triggers s${index}" data-col="${index}"><h4>Триггеры</h4>${counterTriggers(state, side.tokenId)}${triggersHtml(side.tokenId, attackOf(side))}</div>`).join("")}
       </div>
       ${local.editing ? `<input type="text" class="fl-cl-edit" data-focus="edit" maxlength="200" placeholder="Описание монеты (Enter — сохранить)" value="${esc(local.editing.draft)}">` : ""}
     </div>
-    <div class="fl-cl-palette">${palette("orange")}<span>${PALETTE.map(palette).join("")}</span></div>`;
+    <div class="fl-cl-palette"><span>${PALETTE.map(palette).join("")}</span></div>`;
 
   for (const details of el.querySelectorAll("details")) {
     details.open = open.has(`${details.closest("[data-col]").dataset.col}:${details.dataset.key}`);
   }
   if (focused) el.querySelector(`[data-focus="${focused}"]`)?.focus();
   if (fresh) bindClash(el);
-  else animateCoins(el, before);
+  else if (!wasCollapsed && !ui_.clashCollapsed) {
+    animateCoins(el, before);
+    if (rolled) animateDraw(el, clash.drawn, clash.suggest);
+  }
 }
 
 /** Положение и состояние монет в линиях сторон до перерисовки */
@@ -528,6 +598,12 @@ function bindClash(el) {
   };
 
   el.addEventListener("click", (event) => {
+    // Свернуть окно может любой зритель, не только участник
+    if (event.target.closest("[data-collapse]")) {
+      ui_.clashCollapsed = !ui_.clashCollapsed;
+      hideTip();
+      return scheduleRender();
+    }
     if (!allowed()) return;
     const color = event.target.closest("[data-palette]")?.dataset.palette;
     if (color) return send("coinAdd", { side: 0, color });
@@ -596,6 +672,8 @@ function bindClash(el) {
     const hex = event.target.closest("[data-attack]");
     const shield = event.target.closest("[data-uncounter]");
     if (shield) return showTip(shieldTip(shield.dataset.uncounter), shield.getBoundingClientRect());
+    const status = event.target.closest("[data-status]");
+    if (status) return showTip(statusTip(status.dataset.token, status.dataset.status), status.getBoundingClientRect());
     if (!hex) return hideTip();
     const attack = attackOf(getCombat()?.clash?.sides[Number(hex.dataset.attack)] ?? {});
     if (attack) showTip(attackTipHtml(attack, "", { brief: true }), hex.getBoundingClientRect());

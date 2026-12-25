@@ -80,9 +80,9 @@ function collectInfo(actor) {
 /*  Разметка                                    */
 /* -------------------------------------------- */
 
-function entry(key, open, summaryHtml, bodyHtml) {
-  if (!bodyHtml) return `<div class="fl-ti-item no-body">${summaryHtml}</div>`;
-  return `<details class="fl-ti-item" data-key="${esc(key)}"${open.has(key) ? " open" : ""}>
+function entry(key, open, summaryHtml, bodyHtml, cls = "") {
+  if (!bodyHtml) return `<div class="fl-ti-item no-body ${cls}">${summaryHtml}</div>`;
+  return `<details class="fl-ti-item ${cls}" data-key="${esc(key)}"${open.has(key) ? " open" : ""}>
     <summary>${summaryHtml}</summary><div class="fl-ti-desc">${bodyHtml}</div></details>`;
 }
 
@@ -109,13 +109,14 @@ function buildBody(actor, open) {
 
   const triggers = info.triggers.map((t) => {
     const parts = [];
-    if (String(t.condition).trim()) parts.push(`<p><b>Условие:</b> ${br(t.condition)}</p>`);
-    if (String(t.effect).trim()) parts.push(`<p><b>Эффект:</b> ${br(t.effect)}</p>`);
+    if (String(t.condition).trim()) parts.push(`<p><b class="cond">Условие:</b> ${br(t.condition)}</p>`);
+    if (String(t.effect).trim()) parts.push(`<p><b class="eff">Эффект:</b> ${br(t.effect)}</p>`);
     return entry(
       t.key, open,
       `<span class="fl-ti-name">${esc(t.name)}</span><span class="fl-ti-cost">${t.cost}</span>`
         + `<span class="fl-ti-src">${esc(t.sourceLabel)}: ${esc(t.source)}</span>`,
-      parts.join("")
+      parts.join(""),
+      t.sourceLabel === "Атака" ? "src-attack" : t.sourceLabel === "Противодействие" ? "src-counter" : "src-gear"
     );
   }).join("");
 

@@ -3131,3 +3131,317 @@ details.fl-card-x[open] > .fl-card-head { border-bottom: 2px solid var(--lb-bron
 .fl-pick small { color: var(--lb-cream-dim); }
 .fl-pick em { display: flex; gap: 4px; font-style: normal; font-size: 12px; }
 .fl-pick .coin-img { width: 14px; height: 14px; border: 0; vertical-align: middle; }
+
+/* Свёртывание, состав боя, пропуск действия, статусы в столкновении */
+.fl-combat header > span:last-child { display: flex; gap: 4px; }
+.fl-cb-roster { display: flex; flex: 0 0 auto; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.fl-cb-roster > div { position: relative; }
+.fl-combat .fl-cb-roster button { position: absolute; top: -6px; right: -6px; z-index: 2; width: 18px; height: 18px; min-height: 0; padding: 0; font-size: 11px; line-height: 16px; }
+.fl-combat .fl-cb-pass { display: block; flex: 0 0 auto; min-height: 22px; margin: 3px auto 0; padding: 0 12px; font-size: 12px; }
+.fl-clash-win h3 { position: relative; padding: 0 34px; }
+.fl-clash-win .fl-cl-collapse { position: absolute; top: 0; right: 0; width: 28px; min-height: 22px; }
+.fl-clash-win.collapsed { width: 420px; }
+.fl-clash-win.collapsed h3 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+.fl-clash-win.collapsed .fl-cl-grid, .fl-clash-win.collapsed .fl-cl-palette, .fl-clash-win.collapsed .fl-cl-edit { display: none; }
+.fl-cl-statuses { grid-row: 2; display: flex; flex-wrap: wrap; align-content: flex-end; gap: 4px 10px; }
+.fl-cl-statuses.s0 { grid-column: 1; }
+.fl-cl-statuses.s1 { grid-column: 3; justify-content: flex-end; }
+.fl-clash-win .fl-cl-center { grid-row: 1 / span 3; }
+.fl-clash-win .fl-cl-triggers { grid-row: 3; }
+.fl-cl-status { display: inline-flex; align-items: center; gap: 2px; cursor: help; }
+.fl-cl-status b { font-size: 18px; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.fl-cl-status img { width: 28px; height: 28px; border: 0; object-fit: contain; }
+.fl-card-x.status { max-width: 280px; }
+
+/* ============================================================
+   Окно столкновения в духе Limbus Company (только оформление)
+   ============================================================ */
+.fl-clash-win:not(.collapsed) { width: min(900px, 96vw); }
+.fl-clash-win .s0 { --side: #ffc52e; --side-dark: #5a3b05; }
+.fl-clash-win .s1 { --side: #ff4a36; --side-dark: #4d0d08; }
+.fl-clash-win .fl-cl-frame {
+  padding-bottom: 8px;
+  border: 0; border-top: 2px solid var(--lb-bronze); border-bottom: 2px solid var(--lb-bronze);
+  background: var(--lb-scan), radial-gradient(ellipse at 50% 18%, rgba(110, 38, 10, 0.55), transparent 55%), rgba(7, 5, 4, 0.94);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.75);
+}
+.fl-clash-win h3 { color: #ffd21f; font-size: 26px; font-weight: 700; letter-spacing: 2px; text-shadow: 2px 2px 0 #000, 0 0 12px rgba(255, 170, 0, 0.6); }
+.fl-clash-win .fl-cl-grid { grid-template-columns: minmax(0, 1fr) 170px minmax(0, 1fr); gap: 8px 6px; }
+
+/* Стороны: монеты ведут к значку, под ним наклонная лента с названием */
+.fl-clash-win .fl-cl-side { display: grid; align-content: start; align-items: center; gap: 0; padding-top: 14px; }
+.fl-clash-win .fl-cl-side.s0 { grid-template-columns: minmax(0, 1fr) 118px; grid-template-areas: "line hex" "name name"; }
+.fl-clash-win .fl-cl-side.s1 { grid-template-columns: 118px minmax(0, 1fr); grid-template-areas: "hex line" "name name"; }
+.fl-clash-win .fl-cl-info { display: contents; }
+.fl-clash-win .fl-cl-hex { grid-area: hex; display: flex; align-items: center; justify-content: center; min-height: 112px; }
+.fl-clash-win .fl-cl-hex .fl-atk-ico { --s: 104px !important; filter: drop-shadow(0 0 3px var(--side)) drop-shadow(0 0 12px var(--side)); }
+.fl-clash-win .fl-cl-line {
+  grid-area: line; align-self: center; gap: 2px; min-height: 38px; padding: 4px 8px; align-items: center;
+  background: linear-gradient(90deg, transparent, var(--side-dark));
+  border-bottom: 3px solid var(--side);
+}
+.fl-clash-win .s1 .fl-cl-line { background: linear-gradient(270deg, transparent, var(--side-dark)); }
+.fl-clash-win .fl-cl-line .fl-cl-coin { width: 34px; height: 34px; filter: drop-shadow(0 2px 2px #000); }
+.fl-clash-win .fl-cl-name {
+  grid-area: name; justify-self: end; width: 78%; box-sizing: border-box; margin: 6px 0 16px;
+  padding: 3px 18px; font-size: 19px; font-weight: 700; line-height: 1.15; text-align: center; color: #140c02;
+  background: linear-gradient(90deg, transparent, var(--side) 30%);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  transform: rotate(-6deg);
+}
+.fl-clash-win .s1 .fl-cl-name {
+  justify-self: start; text-align: center; color: #fff; text-shadow: 0 1px 2px #000;
+  background: linear-gradient(270deg, transparent, var(--side) 30%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 14px 100%);
+  transform: rotate(6deg);
+}
+
+/* Центр: вспышка удара, кнопка раунда и результат */
+.fl-clash-win .fl-cl-center { position: relative; isolation: isolate; padding-top: 40px; }
+.fl-clash-win .fl-cl-center::before {
+  content: ""; position: absolute; z-index: -1; top: -6px; left: 50%; width: 190px; height: 140px;
+  transform: translateX(-50%); pointer-events: none;
+  background: radial-gradient(circle, #fff 0 4%, #ffd34d 12%, rgba(255, 98, 0, 0.55) 30%, transparent 62%),
+    repeating-conic-gradient(from 8deg, rgba(255, 140, 20, 0.9) 0 5deg, transparent 5deg 31deg);
+  -webkit-mask-image: radial-gradient(closest-side, #000 25%, transparent);
+  mask-image: radial-gradient(closest-side, #000 25%, transparent);
+}
+.fl-clash-win .fl-cl-center button[data-do="round"] {
+  min-height: 48px; font-size: 26px; font-weight: 700; letter-spacing: 2px; color: #160d02;
+  background: linear-gradient(180deg, #ffe27a, #f0a11a 60%, #a85d08); border: 0;
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%);
+}
+.fl-clash-win .fl-cl-center button[data-do="round"]:hover:not(:disabled) { color: #000; filter: brightness(1.18); }
+.fl-clash-win .fl-cl-result { min-height: 40px; font-size: 18px; font-weight: 700; text-transform: uppercase; color: #ffd98a; text-shadow: 1px 1px 0 #000; }
+.fl-clash-win .fl-cl-result .fl-cl-coin { width: 38px; height: 38px; }
+.fl-clash-win .fl-cl-center button[data-do="finish"] { border: 2px solid #ffc52e; letter-spacing: 2px; }
+
+/* Полоса статус-эффектов */
+.fl-clash-win .fl-cl-statuses { min-height: 34px; align-content: center; align-items: center; padding: 2px 8px; background: linear-gradient(90deg, transparent, #1c130c 25%, #1c130c 75%, transparent); border-top: 1px solid var(--side-dark); border-bottom: 1px solid var(--side-dark); }
+
+/* Триггеры как блок «Skill Effects» */
+.fl-clash-win .fl-cl-triggers { border: 0; border-top: 2px solid var(--side); background: linear-gradient(180deg, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.55)); scrollbar-color: var(--side) transparent; }
+.fl-clash-win .fl-cl-triggers h4 {
+  width: 62%; margin: 0 0 4px; padding: 2px 14px; font-size: 17px; letter-spacing: 1px; text-align: left; color: #fff;
+  background: linear-gradient(90deg, var(--side-dark), transparent); border-left: 5px solid var(--side);
+}
+.fl-clash-win .fl-cl-triggers.s1 h4 { margin-left: auto; text-align: right; background: linear-gradient(270deg, var(--side-dark), transparent); border-left: 0; border-right: 5px solid var(--side); }
+
+/* Медленное вращение лучей за кнопкой «Раунд» (квадрат, чтобы круг не «гулял») */
+.fl-clash-win .fl-cl-center::before {
+  top: -26px; width: 180px; height: 180px;
+  animation: fl-rays-spin 30s linear infinite;
+  animation-delay: var(--fl-spin, 0ms);
+}
+@keyframes fl-rays-spin {
+  from { transform: translateX(-50%) rotate(0deg); }
+  to { transform: translateX(-50%) rotate(360deg); }
+}
+
+/* Вытаскивание монеты (module/combat/coin-draw.js) */
+.fl-clash-win .fl-cl-line .fl-cl-coin.picking {
+  position: relative; z-index: 3; transform: scale(1.45);
+  filter: brightness(1.7) drop-shadow(0 0 4px #fff) drop-shadow(0 0 10px #ffd34d);
+}
+.fl-clash-win[data-roll="spin"] .fl-cl-result .fl-cl-coin,
+.fl-clash-win[data-roll="drawn"] [data-result="broken"] .fl-cl-coin { visibility: hidden; }
+.fl-coin-draw { z-index: 90; filter: drop-shadow(0 0 10px #ffd34d); }
+
+/* Общий transition кнопок Foundry (0.5s) задерживал скрытие результата и смазывал перебор монет */
+.fl-clash-win button.fl-cl-coin { transition: none; }
+
+/* ============================================================
+   Окна боя и столкновения в стиле листов персонажей:
+   те же фон, рамка окна, пластины заголовков, кнопки и панели
+   ============================================================ */
+.fl-combat, .fl-clash-win .fl-cl-frame {
+  background: var(--lb-scan), radial-gradient(ellipse at 50% 0%, rgba(120, 60, 20, 0.22), transparent 60%), var(--lb-img-bg) center / cover, var(--lb-dark);
+  border: 20px solid transparent; border-image: var(--lb-img-window) 44 / 20px stretch;
+  border-radius: 6px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.85);
+}
+.fl-clash-win .fl-cl-frame { padding: 2px 4px 4px; }
+.fl-combat { width: 400px; }
+
+/* Заголовки: пластина для главных, бронзовая полоса для разделов */
+.fl-combat header, .fl-combat h3, .fl-clash-win h3 {
+  border: 8px solid transparent; border-image: var(--lb-img-plate) 44 fill / 8px stretch;
+  background: none; color: var(--lb-cream); text-shadow: var(--lb-text-outline);
+}
+.fl-combat header { padding: 0 2px 0 8px; font-size: 16px; letter-spacing: 1.2px; }
+.fl-combat h3 { padding: 1px 8px; }
+.fl-clash-win h3 { padding: 2px 40px; font-size: 22px; }
+.fl-combat h4, .fl-clash-win .fl-cl-triggers h4, .fl-clash-win .fl-cl-triggers.s1 h4 {
+  width: auto; margin: 0 0 4px; padding: 1px 8px; text-align: left; color: var(--lb-cream); text-shadow: var(--lb-text-outline);
+  background: linear-gradient(90deg, var(--lb-bronze-lo), rgba(110, 65, 34, 0.15)); border: 0; border-bottom: 2px solid var(--lb-bronze);
+}
+
+/* Панели: рамка даёт отступ, поэтому текст на неё не заезжает */
+.fl-combat .fl-cb-row, .fl-combat .fl-cb-log, .fl-combat .fl-cb-drop, .fl-clash-win .fl-cl-triggers, .fl-clash-win .fl-cl-finish {
+  background: none; border: 12px solid transparent; border-image: var(--lb-img-panel) 44 fill / 12px stretch; padding: 4px 6px; overflow-wrap: anywhere;
+}
+.fl-clash-win .fl-cl-statuses { min-height: 34px; padding: 2px 10px; background: rgba(12, 8, 6, 0.85); border: 1px solid var(--lb-bronze-lo); }
+
+/* Кнопки как в листах; высота растёт вместе с текстом */
+.fl-combat .fl-cb-body button:not(.fl-card-x):not(.fl-cb-pass), .fl-clash-win .fl-cl-center button:not(.fl-cl-coin) {
+  height: auto; padding: 1px 6px; line-height: 1.15; white-space: normal; background: none;
+  border: 8px solid transparent; border-image: var(--lb-img-plate) 44 fill / 8px stretch;
+  color: var(--lb-cream); text-shadow: var(--lb-text-outline);
+}
+.fl-combat .fl-cb-body button:not(.fl-card-x):not(.fl-cb-pass):hover:not(:disabled), .fl-clash-win .fl-cl-center button:not(.fl-cl-coin):hover:not(:disabled),
+.fl-clash-win .fl-cl-center button[data-do="round"] { border-image: var(--lb-img-active) 40 fill / 8px stretch; color: #fff; }
+.fl-clash-win .fl-cl-center button[data-do="round"] { clip-path: none; }
+.fl-clash-win .fl-cl-center button[data-do="round"]:hover:not(:disabled) { color: #fff; }
+.fl-combat .fl-cb-body .fl-cb-roster button:not(.fl-card-x):not(.fl-cb-pass) { padding: 0; border: 1px solid var(--lb-bronze); border-image: none; background: #2a0b09; }
+
+/* «Списать свет»: без лучей за текстом */
+.fl-clash-win .fl-cl-center:has(.fl-cl-finish) { padding-top: 0; }
+.fl-clash-win .fl-cl-center:has(.fl-cl-finish)::before { display: none; }
+
+/* Значки и гнёзда */
+.fl-clash-win .fl-cl-hex { isolation: isolate; }
+.fl-clash-win .fl-cl-hex::before { content: ""; position: absolute; z-index: -1; top: 50%; left: 50%; width: 158px; height: 156px; transform: translate(-50%, -50%); background: url("../assets/ui_icons/clash_ui/BattleUI_Choice_8_03.png") center / contain no-repeat; pointer-events: none; }
+.fl-clash-win .s1 .fl-cl-hex::before { filter: hue-rotate(-32deg) saturate(1.4); }
+.fl-clash-win .fl-cl-result button.fl-cl-coin { width: 50px; height: 50px; padding: 7px; box-sizing: border-box; background: url("../assets/ui_icons/clash_ui/BattleUI_Choice_8_05.png") center / contain no-repeat; }
+.fl-combat .fl-cb-init > b { display: flex; flex-direction: column; align-items: center; font-size: 18px; color: var(--lb-orange-hi); text-shadow: 1px 1px 0 #000; }
+.fl-combat .fl-cb-init > b::before { content: ""; width: 18px; height: 18px; background: url("../assets/ui_icons/SPEED.png") center / contain no-repeat; }
+.fl-combat .fl-cb-tile.current::after { content: ""; position: absolute; inset: -6px; background: url("../assets/ui_icons/clash_ui/BattleUI_Choice_5_27.png") center / 100% 100% no-repeat; pointer-events: none; mix-blend-mode: screen; }
+
+/* Кнопка-меч «Разрешить действие»: общая рамка кнопок сжимала значок почти до нуля */
+.fl-combat .fl-cb-body button.fl-cb-sword:not(.fl-card-x):not(.fl-cb-pass) {
+  display: block; flex: 0 0 auto; width: 52px; height: 52px; margin: 4px auto 0; padding: 5px;
+  background: radial-gradient(circle, rgba(255, 194, 77, 0.28), rgba(12, 8, 6, 0.9) 72%);
+  border: 2px solid var(--lb-orange); border-image: none; border-radius: 50%;
+}
+.fl-combat .fl-cb-sword img { filter: brightness(1.7) drop-shadow(0 0 2px #000); }
+.fl-combat .fl-cb-body button.fl-cb-sword:not(.fl-card-x):not(.fl-cb-pass):hover:not(:disabled) { border: 2px solid #fff; border-image: none; box-shadow: 0 0 10px var(--lb-orange); }
+.fl-combat .fl-cb-body button.fl-cb-sword:not(.fl-card-x):not(.fl-cb-pass):disabled { opacity: 0.65; border-color: var(--lb-bronze-lo); }
+
+/* ============================================================
+   Информация о токене и всплывающие подсказки в стиле листов
+   ============================================================ */
+.fl-token-info, .fl-atk-tip {
+  background: var(--lb-scan), radial-gradient(ellipse at 50% 0%, rgba(120, 60, 20, 0.22), transparent 60%), var(--lb-img-bg) center / cover, var(--lb-dark);
+  border: 14px solid transparent; border-image: var(--lb-img-window) 44 / 14px stretch;
+  border-radius: 6px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.85); font-family: var(--lb-font); color: var(--lb-cream);
+}
+.fl-token-info .fl-ti-head, .fl-atk-tip .fl-atk-tip-head {
+  padding: 0 4px; background: none; border: 8px solid transparent; border-image: var(--lb-img-plate) 44 fill / 8px stretch; text-shadow: var(--lb-text-outline);
+}
+.fl-token-info .fl-ti-btn { height: auto; min-height: 24px; background: none; border: 6px solid transparent; border-image: var(--lb-img-plate) 44 fill / 6px stretch; color: var(--lb-cream); }
+.fl-token-info .fl-ti-btn:hover { background: none; border-image: var(--lb-img-active) 40 fill / 6px stretch; color: #fff; }
+.fl-token-info .fl-ti-body { padding: 4px 4px 4px 2px; }
+.fl-token-info .fl-ti-sec h4 {
+  color: var(--lb-cream); text-shadow: var(--lb-text-outline); border: 0; border-bottom: 2px solid var(--lb-bronze);
+  background: linear-gradient(90deg, var(--lb-bronze-lo), rgba(110, 65, 34, 0.15));
+}
+/* Записи — такие же карточки, как в листах */
+.fl-token-info .fl-ti-item, .fl-token-info details.fl-ti-item[open], .fl-atk-tip .fl-atk-tip-trigger {
+  margin-bottom: 4px; background: var(--lb-scan), linear-gradient(180deg, #0a0705, #17100b);
+  border: 2px solid #000; border-left: 5px solid var(--lb-orange); border-radius: 2px; box-shadow: inset 0 0 0 1px var(--lb-bronze-lo);
+}
+.fl-token-info details.fl-ti-item[open] { border-left-color: var(--lb-red-hi); }
+/* Длинное название переносится, а стоимость остаётся справа от него */
+.fl-token-info .fl-ti-name { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.fl-atk-tip .fl-atk-tip-trname .n { min-width: 0; overflow-wrap: anywhere; }
+
+.fl-atk-tip { padding: 0; max-width: 360px; overflow-wrap: anywhere; }
+.fl-atk-tip .fl-atk-tip-trigger { margin: 4px 4px 0; }
+.fl-atk-tip .fl-atk-tip-desc { margin: 4px; padding: 4px 6px; background: rgba(0, 0, 0, 0.6); border: 1px solid var(--lb-bronze-lo); }
+
+/* Короткие подсказки над значками токена и монетами */
+.fl-hud-tip, #tooltip {
+  color: var(--lb-cream); font-family: var(--lb-font); background: var(--lb-scan), linear-gradient(180deg, #2a1d13, #120c08);
+  border: 2px solid var(--lb-bronze); border-radius: 3px; box-shadow: 0 0 0 2px #000, 0 4px 14px rgba(0, 0, 0, 0.8);
+}
+.fl-hud-tip { clip-path: none; }
+
+/* ============================================================
+   Карточки информации по образцу Limbus Company
+   ============================================================ */
+.fl-atk-tip-trdesc .cond, .fl-ti-desc .cond, .fl-card-row label.cond { color: #4db8ff; }
+.fl-atk-tip-trdesc .eff, .fl-ti-desc .eff, .fl-card-row label.eff { color: #8fd14f; }
+
+/* Атака: лента названия цвета типа урона, крупный значок, монеты и числа */
+.fl-atk-tip { --atk: #8a5530; min-width: 270px; }
+.fl-atk-tip:has(> .t-slash) { --atk: #b3261c; }
+.fl-atk-tip:has(> .t-pierce) { --atk: #b07d0a; }
+.fl-atk-tip:has(> .t-blunt) { --atk: #1f66ad; }
+.fl-atk-tip .fl-atk-tip-head {
+  justify-content: center; margin: 2px 10px 0; padding: 3px 14px; border: 2px solid #000; border-image: none;
+  background: var(--lb-scan), var(--atk); box-shadow: inset 0 0 0 2px rgba(255, 220, 160, 0.45), 0 0 10px var(--atk);
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%);
+}
+.fl-atk-tip .fl-atk-tip-name { flex: 0 1 auto; text-align: center; font-size: 18px; color: #fff; }
+.fl-atk-tip-hero { display: flex; align-items: center; gap: 18px; padding: 16px 16px 8px; }
+.fl-atk-tip-hero .fl-atk-ico { filter: drop-shadow(0 0 7px var(--atk)); }
+.fl-atk-tip .fl-atk-tip-coins { gap: 3px; padding: 0 0 4px; }
+.fl-atk-tip .fl-atk-tip-coins img.coin-img { width: 24px; height: 24px; }
+.fl-atk-tip-stats { display: flex; align-items: center; gap: 14px; }
+.fl-atk-tip-stats .fl-atk-tip-stat { font-size: 20px; }
+.fl-atk-tip-stats .fl-atk-tip-stat.dmg b { font-size: 28px; color: #ffd98a; border-bottom: 2px solid #ffd98a; line-height: 1; }
+
+/* Триггеры: стоимость в шестиграннике слева */
+.fl-atk-tip .fl-atk-tip-trname .c, .fl-token-info .fl-ti-cost {
+  display: flex; align-items: center; justify-content: center; flex: 0 0 36px; width: 36px; height: 36px; min-width: 0; padding: 0;
+  color: #ffd21f; background: radial-gradient(circle, #2b1c0c 55%, var(--lb-bronze) 58%); border: 0;
+  clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+}
+.fl-atk-tip .fl-atk-tip-trname .c { order: -1; }
+.fl-token-info .fl-ti-item.src-attack { border-left-color: var(--lb-red-hi); }
+.fl-token-info .fl-ti-item.src-counter { border-left-color: var(--lb-blue); }
+.fl-token-info .fl-ti-item.src-gear { border-left-color: var(--lb-orange); }
+.fl-token-info .fl-ti-sec.tg summary, .fl-token-info .fl-ti-sec.tg .fl-ti-item.no-body {
+  display: grid; grid-template-columns: 36px minmax(0, 1fr) 10px; align-items: center; gap: 0 8px;
+}
+.fl-token-info .fl-ti-sec.tg .fl-ti-cost { grid-column: 1; grid-row: 1 / span 2; }
+.fl-token-info .fl-ti-sec.tg .fl-ti-name { grid-column: 2; grid-row: 1; }
+.fl-token-info .fl-ti-sec.tg .fl-ti-src { grid-column: 2; grid-row: 2; margin: 0; }
+.fl-token-info .fl-ti-sec.tg summary::before { grid-column: 3; grid-row: 1 / span 2; }
+
+/* Статусы: крупный значок и жёлтое число, как на поле боя */
+.fl-token-info .fl-ti-sec.st .fl-ti-icon { flex-basis: 32px; width: 32px; height: 32px; filter: drop-shadow(0 0 4px rgba(255, 170, 40, 0.6)); }
+.fl-token-info .fl-ti-sec.st .fl-ti-count { font-size: 22px; font-weight: 700; color: #ffd21f; background: none; border: 0; text-shadow: 2px 2px 0 #000; }
+.fl-token-info .fl-ti-sec.st .fl-ti-count.zero { opacity: 0.5; }
+
+/* Подсказка над значком: светящаяся табличка */
+.fl-hud-tip { border-color: var(--lb-orange); box-shadow: 0 0 0 2px #000, 0 0 12px var(--lb-glow), inset 0 0 8px rgba(255, 155, 31, 0.35); }
+.fl-token-info details.fl-ti-item.src-attack[open] { border-left-color: var(--lb-red-hi); }
+.fl-token-info details.fl-ti-item.src-counter[open] { border-left-color: var(--lb-blue); }
+.fl-token-info details.fl-ti-item.src-gear[open] { border-left-color: var(--lb-orange); }
+
+/* ============================================================
+   Выбор атаки для слота (picker.js)
+   ============================================================ */
+.fl-pick {
+  width: 320px; max-height: 70vh; padding: 4px 6px; font-family: var(--lb-font);
+  background: var(--lb-scan), radial-gradient(ellipse at 50% 0%, rgba(120, 60, 20, 0.22), transparent 60%), var(--lb-img-bg) center / cover, var(--lb-dark);
+  border: 14px solid transparent; border-image: var(--lb-img-window) 44 / 14px stretch; border-radius: 6px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.85);
+  scrollbar-width: thin; scrollbar-color: var(--lb-bronze) transparent;
+}
+.fl-pick h4 {
+  margin: 0 0 8px; padding: 1px 6px; font-size: 15px; color: var(--lb-cream); text-shadow: var(--lb-text-outline);
+  border: 8px solid transparent; border-image: var(--lb-img-plate) 44 fill / 8px stretch;
+}
+.fl-pick button.fl-pick-card {
+  --atk: #8a5530; flex: 0 0 auto; gap: 14px; min-height: 76px; margin: 0 0 8px; padding: 8px 8px 8px 12px;
+  background: var(--lb-scan), linear-gradient(90deg, color-mix(in srgb, var(--atk) 38%, #0a0705), #0a0705 70%);
+  border: 2px solid #000; border-left: 5px solid var(--atk); box-shadow: inset 0 0 0 1px var(--lb-bronze-lo);
+}
+.fl-pick button.fl-pick-card.t-slash { --atk: #b3261c; }
+.fl-pick button.fl-pick-card.t-pierce { --atk: #b07d0a; }
+.fl-pick button.fl-pick-card.t-blunt { --atk: #1f66ad; }
+.fl-pick button.fl-pick-card:hover { box-shadow: inset 0 0 0 2px var(--lb-orange), 0 0 10px var(--lb-glow); filter: brightness(1.15); }
+.fl-pick button.fl-pick-card.chosen { box-shadow: inset 0 0 0 2px #ffd21f, 0 0 12px rgba(255, 210, 31, 0.6); }
+.fl-pick .fl-atk-ico { filter: drop-shadow(0 0 6px var(--atk)); }
+.fl-pick .fl-pick-card span.fl-pick-info { display: flex; flex: 1; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0; }
+.fl-pick .fl-pick-info b {
+  padding: 2px 16px 2px 8px; font-size: 15px; line-height: 1.15; color: #fff; text-shadow: 0 1px 2px #000; overflow-wrap: anywhere;
+  background: var(--atk); clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+.fl-pick .fl-pick-card span.fl-pick-stats { display: flex; flex-direction: row; gap: 14px; }
+.fl-pick .fl-pick-card .fl-pick-stats > span { display: inline-flex; flex-direction: row; align-items: center; gap: 3px; font-size: 16px; font-weight: 700; }
+.fl-pick .fl-pick-stats .dmg { font-size: 21px; color: #ffd98a; }
+.fl-pick .fl-pick-stats img { width: 18px; height: 18px; margin: 0; border: 0; }
+.fl-pick em { flex-wrap: wrap; gap: 2px; }
+.fl-pick em img.coin-img { width: 19px; height: 19px; margin: 0; }
+.fl-pick button.fl-pick-default { min-height: 30px; margin: 0; padding: 0 8px; color: var(--lb-cream); background: none; border: 8px solid transparent; border-image: var(--lb-img-plate) 44 fill / 8px stretch; box-shadow: none; }

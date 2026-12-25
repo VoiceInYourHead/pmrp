@@ -47,6 +47,9 @@ export class FixersLosersItem extends Item {
   _prepareAttackData(itemData) {
     const system = itemData.system;
 
+    // Голубая монета убрана из системы: сохранённая в старых атаках не учитывается нигде
+    delete system.coins?.lightblue;
+
     // Расчёт стоимости атаки
     if (system.autoCalculateCost !== false) {
       let coinCount = 0;

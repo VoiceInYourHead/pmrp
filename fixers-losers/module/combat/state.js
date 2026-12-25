@@ -7,7 +7,7 @@
  */
 import { emitSocketMessage, SOCKET_NAMESPACE } from "../socket.js";
 import { readSlots, writeSlots } from "../token-actions.js";
-import { buildActions, pairDeclarations, suggestBroken } from "./logic.js";
+import { buildActions, pairDeclarations, suggestBroken, removeFromActions, compareRank } from "./logic.js";
 
 const FLAG = "combat";
 let cache = { raw: null, value: null };
@@ -16,7 +16,12 @@ let queue = Promise.resolve();
 export function getCombat(scene = canvas?.scene) {
   const raw = scene?.getFlag(game.system.id, FLAG);
   if (!raw) return null;
-  if (cache.raw !== raw) cache = { raw, value: JSON.parse(raw) };
+  if (cache.raw !== raw) {
+    const value = JSON.parse(raw);
+    // Столкновение, сохранённое до удаления голубой монеты
+    for (const side of value.clash?.sides ?? []) side.coins = side.coins.filter((c) => c.color !== "lightblue");
+    cache = { raw, value };
+  }
   return cache.value;
 }
 
@@ -114,6 +119,28 @@ async function spendActions(scene, state, used) {
   }
 }
 
+/** Убрать участника посреди боя вместе с его действиями */
+async function removeParticipant(scene, state, tokenId) {
+  const actions = removeFromActions(state.actions, state.done, tokenId);
+  const kept = new Set(actions.flatMap((a) => (a.b ? [a.a.key, a.b.key] : [])));
+  // Его стрелки и чужие стрелки в него; в уцелевших столкновениях стрелки остаются
+  await clearArrows(scene, state.entries.filter((entry) => entry.tokenId === tokenId
+    || (!kept.has(entry.key) && readSlots(scene.tokens.get(entry.tokenId)).find((s) => s.id === entry.slotId)?.target === tokenId)));
+
+  const clashSurvives = state.clash && actions.some((a) => a.id === state.clash.actionId && !a.from);
+  if (!clashSurvives) state.clash = null;
+  for (const [userId, counter] of Object.entries(state.counters)) {
+    const action = actions.find((a) => a.id === counter.actionId || a.from === counter.actionId);
+    if (userId === tokenId || counter.targetId === tokenId || !action) delete state.counters[userId];
+    else counter.actionId = action.id;
+  }
+  state.actions = actions.map(({ from, ...action }) => action);
+  state.done = state.done.filter((id) => actions.some((a) => a.id === id));
+  state.participants = state.participants.filter((id) => id !== tokenId);
+  state.entries = state.entries.filter((entry) => entry.tokenId !== tokenId);
+  state.skipped = state.skipped.filter((key) => !key.startsWith(`${tokenId}.`));
+}
+
 /** Бросить Скорость для каждого слота каждого участника */
 async function rollRound(scene, state) {
   const entries = [];
@@ -123,10 +150,11 @@ async function rollRound(scene, state) {
     const [min, max] = speedRange(doc.actor);
     for (const slot of readSlots(doc)) {
       const speed = min + Math.floor(Math.random() * (max - min + 1));
-      entries.push({ key: `${tokenId}.${slot.id}`, tokenId, slotId: slot.id, speed, tie: Math.random() });
+      const player = !!doc.actor?.hasPlayerOwner;
+      entries.push({ key: `${tokenId}.${slot.id}`, tokenId, slotId: slot.id, speed, player, tie: Math.random() });
     }
   }
-  entries.sort((a, b) => a.speed - b.speed || a.tie - b.tie);
+  entries.sort((a, b) => compareRank(a, b) || a.tie - b.tie);
   await clearArrows(scene, entries);
   Object.assign(state, { phase: "init", round: (state.round ?? 0) + 1, entries, skipped: [], actions: [], done: [], counters: {}, clash: null });
 }
@@ -192,6 +220,17 @@ async function execute({ name, data, sceneId }, userId) {
   } else if (name === "unskip") {
     if (!user.isGM || state.phase !== "init") return;
     state.skipped = state.skipped.filter((key) => key !== data.key);
+  } else if (name === "kick") {
+    if (!user.isGM || state.phase === "setup" || !state.participants.includes(data.tokenId)) return;
+    await removeParticipant(scene, state, data.tokenId);
+  } else if (name === "skipAction") {
+    const action = currentAction(state);
+    if (!user.isGM || !action || action.id !== data.actionId) return;
+    // Пропуск: действие не разыгрывается, противодействия на него возвращаются, атаки остаются в слотах
+    state.done.push(action.id);
+    state.clash = null;
+    for (const [id, counter] of Object.entries(state.counters)) if (counter.actionId === action.id) delete state.counters[id];
+    await clearArrows(scene, [action.a, action.b].filter(Boolean));
   } else if (name === "toResolve") {
     if (!user.isGM || state.phase !== "init") return;
     state.actions = buildActions(declarations(state, scene));
@@ -253,6 +292,8 @@ async function clashCommand(scene, state, user, name, data) {
       if (clash.sides.some((s) => !s.coins.some((c) => !c.broken))) return false;
       const pick = bag[Math.floor(Math.random() * bag.length)];
       clash.drawn = pick.c.id;
+      // Счётчик нажатий: одна и та же монета может выпасть подряд, а анимация нужна каждый раз
+      clash.draws = (clash.draws ?? 0) + 1;
       clash.suggest = suggestBroken(clash.sides, pick.c, pick.index);
       return true;
     }

@@ -16,7 +16,7 @@ const COIN_TOOL = "flCoinCheck";
 const SECOND_TOOL = "flSecondAction";
 const NO_REASON = "Без причины";
 /** Порядок монет в палитре */
-const PALETTE = ["green", "red", "blue", "yellow", "black", "white", "lightblue", "orange"];
+const PALETTE = ["green", "red", "blue", "yellow", "black", "white", "orange"];
 const FLIGHT_MS = 280;
 
 const esc = (value) => foundry.utils.escapeHTML(String(value ?? ""));

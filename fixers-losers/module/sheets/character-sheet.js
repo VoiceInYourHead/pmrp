@@ -129,6 +129,9 @@ export class FixersLosersCharacterSheet extends ActorSheet {
     activateRaceListeners(this, html, resolveItem);
 
     // Всё редактируемо по умолчанию
+    // Раскрытие снаряжения — только просмотр, поэтому доступно и наблюдателю
+    html.find('.item-header-row').click(this._onItemToggle.bind(this));
+
     if (!this.isEditable) return;
 
     // Блок статус-эффектов
@@ -143,8 +146,6 @@ export class FixersLosersCharacterSheet extends ActorSheet {
     // ПКМ по заполненной ячейке рвения — потратить рвение (уменьшает лимит)
     html.find('.fl-cell[data-resource="zeal"]').on('contextmenu', this._onZealCellSpend.bind(this));
 
-    // Раскрытие триггеров снаряжения
-    html.find('.item-header-row').click(this._onItemToggle.bind(this));
 
     html.find('.item-chat').click(this._onItemChat.bind(this));
     

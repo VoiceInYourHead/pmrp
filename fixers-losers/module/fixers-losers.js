@@ -134,8 +134,7 @@ Hooks.once('init', async function() {
       black: { label: "Чёрная", emoji: "⚫", icon: `${COIN_ICON_PATH}/Coin_black.png`, owner: "master" },
       white: { label: "Белая", emoji: "⚪", icon: `${COIN_ICON_PATH}/Coin_white.png`, owner: "neutral" },
       yellow: { label: "Жёлтая", emoji: "🟡", icon: `${COIN_ICON_PATH}/Coin_yellow.png`, owner: "master" },
-      blue: { label: "Синяя", emoji: "🔵", icon: `${COIN_ICON_PATH}/Coin_blue.png`, owner: "support" },
-      lightblue: { label: "Голубая", emoji: "🩵", icon: `${COIN_ICON_PATH}/Coin_lightblue.png`, owner: "combo" }
+      blue: { label: "Синяя", emoji: "🔵", icon: `${COIN_ICON_PATH}/Coin_blue.png`, owner: "support" }
     },
 
     damageTypes: {

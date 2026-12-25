@@ -75,13 +75,15 @@ export class FixersLosersNPCSheet extends ActorSheet {
     const resolveItem = (id) => this.actor.items.get(id) ?? null;
     activateTriggerListeners(this, html, resolveItem);
 
+    // Раскрытие снаряжения — только просмотр, поэтому доступно и наблюдателю
+    html.find('.item-header-row').click(this._onItemToggle.bind(this));
+
     if (!this.isEditable) return;
 
     // Блок статус-эффектов
     activateStatusListeners(this, html);
 
     html.find('.item-chat').click(this._onItemChat.bind(this));
-    html.find('.item-header-row').click(this._onItemToggle.bind(this));
 
     html.find('.resource-control').click(this._onResourceControl.bind(this));
     html.find('.fl-cell, .fl-trauma-cell').click(this._onCellClick.bind(this));

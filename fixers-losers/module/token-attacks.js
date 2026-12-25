@@ -387,8 +387,8 @@ export function attackTipHtml(item, hint, { brief = false } = {}) {
 
   const triggerHtml = triggers.map((trigger) => {
     const lines = [];
-    if (String(trigger?.condition ?? "").trim()) lines.push(`<p><b>Условие:</b> ${br(trigger.condition)}</p>`);
-    if (String(trigger?.effect ?? "").trim()) lines.push(`<p><b>Эффект:</b> ${br(trigger.effect)}</p>`);
+    if (String(trigger?.condition ?? "").trim()) lines.push(`<p><b class="cond">Условие:</b> ${br(trigger.condition)}</p>`);
+    if (String(trigger?.effect ?? "").trim()) lines.push(`<p><b class="eff">Эффект:</b> ${br(trigger.effect)}</p>`);
     const price = Math.max(0, Math.floor(Number(trigger?.cost) || 0));
     return `<div class="fl-atk-tip-trigger">
       <div class="fl-atk-tip-trname"><span class="n">${esc(trigger?.name || "Триггер")}</span><span class="c">${price}</span></div>
@@ -397,13 +397,18 @@ export function attackTipHtml(item, hint, { brief = false } = {}) {
   }).join("");
 
   return `
-    <div class="fl-atk-tip-head">
-      <span class="fl-atk-tip-name">${esc(item.name)}</span>
-      <span class="fl-atk-tip-type" title="${esc(typeLabel)}">${cfg.uiIcon(type)}</span>
-      <span class="fl-atk-tip-stat" title="Урон"><b>${esc(system.damage ?? 0)}</b>${cfg.uiIcon("healthDamage")}</span>
-      <span class="fl-atk-tip-stat" title="Цена в Свете"><b>${esc(cost)}</b>${cfg.uiIcon("light")}</span>
+    <div class="fl-atk-tip-head t-${type}"><span class="fl-atk-tip-name">${esc(item.name)}</span></div>
+    <div class="fl-atk-tip-hero">
+      ${domIcon(iconOf(item), 62)}
+      <div>
+        ${coins ? `<div class="fl-atk-tip-coins">${coins}</div>` : ""}
+        <div class="fl-atk-tip-stats">
+          <span class="fl-atk-tip-type" title="${esc(typeLabel)}">${cfg.uiIcon(type)}</span>
+          <span class="fl-atk-tip-stat dmg" title="Урон"><b>${esc(system.damage ?? 0)}</b>${cfg.uiIcon("healthDamage")}</span>
+          <span class="fl-atk-tip-stat" title="Цена в Свете"><b>${esc(cost)}</b>${cfg.uiIcon("light")}</span>
+        </div>
+      </div>
     </div>
-    ${coins ? `<div class="fl-atk-tip-coins">${coins}</div>` : ""}
     ${description ? `<div class="fl-atk-tip-desc">${br(description)}</div>` : ""}
     ${triggerHtml ? `<div class="fl-atk-tip-triggers">${triggerHtml}</div>` : ""}
     ${hint ? `<div class="fl-atk-tip-hint">${esc(hint)}</div>` : ""}`;

@@ -15,12 +15,21 @@ export function closeAttackPicker() {
 }
 
 const card = (item, chosen) => {
+  const cfg = CONFIG.FIXERSLOSERS;
   const system = item.system ?? {};
-  const coins = Object.entries(system.coins ?? {}).filter(([, n]) => Number(n) > 0)
-    .map(([color, n]) => `${CONFIG.FIXERSLOSERS.coinImg(color)}×${Number(n)}`).join(" ");
-  return `<button type="button" class="fl-pick-card${chosen ? " chosen" : ""}" data-item="${item.id}">
-    ${domIcon(iconOf(item), 46)}
-    <span><b>${esc(item.name)}</b><small>Урон ${Number(system.damage) || 0} · Свет ${Number(system.calculatedCost ?? system.light) || 0}</small><em>${coins}</em></span>
+  const type = ["slash", "pierce", "blunt"].includes(system.damageType) ? system.damageType : "attack";
+  const coins = Object.entries(system.coins ?? {})
+    .map(([color, n]) => cfg.coinImg(color).repeat(Math.max(0, Math.floor(Number(n) || 0)))).join("");
+  return `<button type="button" class="fl-pick-card t-${type}${chosen ? " chosen" : ""}" data-item="${item.id}">
+    ${domIcon(iconOf(item), 54)}
+    <span class="fl-pick-info">
+      <b>${esc(item.name)}</b>
+      <span class="fl-pick-stats">
+        <span class="dmg" title="Урон">${Number(system.damage) || 0}${cfg.uiIcon("healthDamage")}</span>
+        <span title="Цена в Свете">${Number(system.calculatedCost ?? system.light) || 0}${cfg.uiIcon("light")}</span>
+      </span>
+      <em>${coins}</em>
+    </span>
   </button>`;
 };
 
