@@ -1,0 +1,23 @@
+<div class="fl-card" data-item-id="{{id}}">
+  <div class="fl-card-icon"><img src="{{img}}" alt=""></div>
+  <div class="fl-card-info">
+    <div class="fl-card-desc">{{description}}</div>
+    <div class="fl-card-meta">
+      <span class="fl-card-cost" title="Сумма поинтов, потраченных на предмет">{{cost}}</span>
+      <span class="fl-card-type"><b>{{type}}</b><span>{{slot}}</span></span>
+    </div>
+  </div>
+  <div class="fl-card-name" title="{{name}}"><span>{{name}}</span></div>
+  <div class="fl-card-actions item" data-item-id="{{id}}">
+    {{#if editable}}
+    {{#if instant}}<a data-action="use" title="Использовать"><i class="fas fa-hand-sparkles"></i></a>{{/if}}
+    <a data-action="chat" title="Вывести в чат"><i class="fas fa-comment-alt"></i></a>
+    <a data-action="edit" title="Редактировать"><i class="fas fa-edit"></i></a>
+    <a data-action="delete" title="Удалить"><i class="fas fa-trash"></i></a>
+    {{/if}}
+  </div>
+  <button type="button" class="fl-card-toggle" title="Триггеры предмета"></button>
+  <div class="fl-card-triggers" {{#unless open}}style="display:none"{{/unless}}>
+    {{> "systems/fixers-losers/templates/parts/trigger-list.html" ownerId=id triggers=triggers allowAdd=editable}}
+  </div>
+</div>

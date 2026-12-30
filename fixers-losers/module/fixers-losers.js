@@ -17,7 +17,7 @@ import { registerTokenHudHooks } from "./token-hud.js";
 import { registerTokenActions } from "./token-actions.js";
 import { registerTokenInfoHooks } from "./token-info.js";
 import { registerTokenAttacks } from "./token-attacks.js";
-import { migrateLegacyStatuses, migrateEquipmentModifiers, removeLegacyItemTypes } from "./migration.js";
+import { migrateLegacyStatuses, migrateEquipmentModifiers, removeLegacyItemTypes, ensureCounters } from "./migration.js";
 
 /* -------------------------------------------- */
 /*  Coin icons                                  */
@@ -223,6 +223,7 @@ Hooks.once('init', async function() {
     "systems/fixers-losers/templates/parts/attacks.html",
     "systems/fixers-losers/templates/parts/coin-boxes.html",
     "systems/fixers-losers/templates/parts/trigger-list.html",
+    "systems/fixers-losers/templates/parts/equipment.html",
     "systems/fixers-losers/templates/parts/counters.html",
     "systems/fixers-losers/templates/parts/race-card.html",
     "systems/fixers-losers/templates/parts/race-traits.html"
@@ -246,6 +247,9 @@ Hooks.once('ready', async function() {
 
   // Старые классы (species, modifier) удалены: убираем их предметы из мира
   await removeLegacyItemTypes();
+
+  // У каждого персонажа должно быть противодействие
+  await ensureCounters();
   console.log('Fixers-Losers | Система готова');
 });
 

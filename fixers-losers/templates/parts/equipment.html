@@ -1,0 +1,17 @@
+<div class="fl-doll">
+  {{#each slots}}
+  <div class="fl-doll-slot" data-slot="{{index}}" style="left:{{x}}%;top:{{y}}%" {{#unless item}}title="{{name}}"{{/unless}}>
+    <span class="fl-doll-label">{{name}}</span>
+    {{#if item}}<div class="item fl-inv-item" data-item-id="{{item.id}}"><img src="{{item.img}}" alt="{{item.name}}"></div>{{/if}}
+  </div>
+  {{/each}}
+</div>
+<div class="fl-vm">
+  <div class="fl-vm-title">Инвентарь{{#if (lt 1 pages)}} {{page}}/{{pages}}{{/if}}</div>
+  {{#each shelves}}
+  <div class="fl-vm-shelf item-list" style="top:{{top}}%">
+    {{#each items}}<div class="item fl-inv-item" data-item-id="{{id}}"><img src="{{img}}" alt="{{name}}"></div>{{/each}}
+  </div>
+  {{/each}}
+  <button type="button" class="fl-vm-next" title="Следующая страница"></button>
+</div>

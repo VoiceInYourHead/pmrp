@@ -1,244 +1,558 @@
 /* ==========================================
-   ATTACKS — карточки атак по концепту (лист персонажа и лист НПС)
-   Разметка: templates/parts/attacks.html
+   ВКЛАДКА АТАК / БОЯ: значки атак, противодействие, корзина и карточки при наведении
+   Разметка: templates/parts/attacks.html, counters.html. Поведение: module/sheets/attacks.js
    ========================================== */
+.fixers-losers .fl-battle,
+.fl-tip {
+  --fl-font: var(--lb-font, "Oswald", sans-serif);
+  --fl-text: "Signika", "Roboto", sans-serif;
+  --fl-amber: #ffb400;
+}
 
-.fixers-losers .fl-attacks {
+.fixers-losers .fl-battle {
+  --s: 140px;
+  padding: 10px 4px 16px;
+}
+.fixers-losers.npc .fl-battle { --s: 116px; }
+
+.fixers-losers .fl-nodes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  row-gap: 12px;
+  margin-bottom: 8px;
+}
+.fixers-losers .fl-node {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-
-/* Обёртка: карточка слева, колонка кнопок справа (видна только в раскрытом виде) */
-.fixers-losers .fl-attack-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-/* --- Карточка --- */
-.fixers-losers .fl-attack-card {
-  flex: 1 1 0;
+  align-items: center;
   min-width: 0;
-  background: var(--pm-surface-mid);
-  border: 3px solid #000;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* --- Ромбы цены --- */
+.fixers-losers .fl-pips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
   cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  user-select: none;
 }
+.fixers-losers .fl-pip { width: 23px; height: 26px; }
+.fixers-losers .fl-pip .rim { fill: #120a08; stroke: #b9733a; stroke-width: 5; }
+.fixers-losers .fl-pip .core { fill: #000; stroke: #9a9a9a; stroke-width: 5; }
+.fixers-losers .fl-pip .shine { fill: none; }
+.fixers-losers .fl-pip.filled .core { fill: #ffc90e; stroke: #000; }
+.fixers-losers .fl-pip.filled .shine { fill: #fff3a0; }
 
-.fixers-losers .fl-attack-card:hover {
-  border-color: var(--pm-gold-dark);
+/* --- Урон и тип | значок | монеты --- */
+.fixers-losers .fl-node-body {
+  display: grid;
+  grid-template-columns: 34px var(--s) 40px;
+  align-items: center;
 }
-
-.fixers-losers .fl-attack.expanded .fl-attack-card {
-  border-color: var(--pm-gold);
-  box-shadow: 0 0 10px rgba(212, 175, 55, 0.25);
-}
-
-/* Верхняя часть: картинка | название+описание | урон+цена */
-.fixers-losers .fl-attack-top {
-  display: flex;
-  align-items: stretch;
-  min-height: 72px;
-}
-
-/* --- Опциональная картинка --- */
-.fixers-losers .fl-attack-img {
-  flex: 0 0 72px;
-  width: 72px;
-  border-right: 3px solid #000;
-  background: #000;
-}
-
-.fixers-losers .fl-attack-img img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border: none;
-}
-
-/* --- Центральная часть --- */
-.fixers-losers .fl-attack-main {
-  flex: 1 1 0;
-  min-width: 0;
+.fixers-losers .fl-node-side,
+.fixers-losers .fl-node-coins {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-}
-
-.fixers-losers .fl-attack-head {
-  display: flex;
-  align-items: stretch;
-  border-bottom: 3px solid #000;
-}
-
-.fixers-losers .fl-attack-name {
-  flex: 1 1 0;
-  min-width: 0;
-  padding: 6px 10px;
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.3px;
-  color: var(--pm-gold-bright);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  align-self: center;
-}
-
-.fixers-losers .fl-attack-type {
-  flex: 0 0 auto;
-  display: flex;
   align-items: center;
   gap: 4px;
-  padding: 6px 10px;
-  border-left: 3px solid #000;
-  font-weight: 700;
-  font-size: 13px;
-  color: var(--pm-text-primary);
-  white-space: nowrap;
 }
+.fixers-losers .fl-node-side { margin-right: -8px; align-items: flex-end; }
+.fixers-losers .fl-node-coins { margin-left: -8px; align-items: flex-start; }
 
-.fixers-losers .fl-attack-type img.ui-icon {
-  width: 22px;
-  height: 22px;
+.fixers-losers button.fl-node-damage,
+.fixers-losers button.fl-node-type {
+  width: auto;
+  min-width: 30px;
+  height: auto;
+  min-height: 0;
   margin: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+  clip-path: none;
+  cursor: pointer;
 }
+.fixers-losers button.fl-node-damage {
+  font-family: var(--fl-font);
+  font-size: 32px;
+  line-height: 1;
+  color: var(--fl-amber);
+  text-shadow: 0 0 2px #000, 1px 1px 0 #000;
+}
+.fixers-losers button.fl-node-type img { width: 30px; height: 30px; margin: 0; border: none; }
+.fixers-losers button.fl-node-damage:hover,
+.fixers-losers button.fl-node-type:hover { filter: brightness(1.35); background: none; }
 
-.fixers-losers .fl-attack-body {
-  flex: 1 1 auto;
+.fixers-losers .fl-node-coin {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 10px;
+  align-items: center;
+  font-family: var(--fl-font);
+  font-size: 17px;
+  color: var(--fl-amber);
 }
+.fixers-losers .fl-node-coin img { width: 24px; height: 24px; margin: 0; border: none; }
 
-.fixers-losers .fl-attack-desc {
-  flex: 1 1 0;
-  min-width: 0;
-  font-size: 12px;
-  line-height: 1.35;
-  color: var(--pm-text-primary);
-  white-space: pre-wrap;
+/* --- Значок в семиугольной рамке (исходник 396×396) --- */
+.fixers-losers .fl-node-icon {
+  position: relative;
+  width: var(--s);
+  height: var(--s);
+  margin-top: -4px;
+  cursor: pointer;
+  /* Мышь реагирует только на сам семиугольник */
+  clip-path: polygon(30% 14%, 70% 4%, 92% 20%, 90% 46%, 81% 82%, 50% 98%, 19% 82%, 9% 45%, 24% 15%);
+}
+.fixers-losers .fl-node-icon img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: none;
+  pointer-events: none;
+}
+.fixers-losers .fl-node-icon .art {
+  object-fit: cover;
+  background: #120a08;
+  clip-path: polygon(35% 23%, 66% 23%, 85% 46%, 78% 79%, 50% 94%, 22% 79%, 15% 46%);
+}
+.fixers-losers .fl-node-icon .art.empty { object-fit: contain; box-sizing: border-box; padding: 30% 24% 16%; }
+.fixers-losers .fl-node-icon:hover .ring { filter: brightness(1.3); }
+
+.fixers-losers .fl-node-name {
+  max-width: 100%;
+  padding: 0 4px;
+  font-family: var(--fl-font);
+  font-size: 18px;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--fl-amber);
   overflow-wrap: anywhere;
 }
 
-/* Коины — в правом нижнем углу области описания */
-.fixers-losers .fl-attack-coins {
-  flex: 0 1 auto;
-  max-width: 50%;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 2px;
-}
-
-.fixers-losers .fl-attack-coins img.coin-img {
-  width: 22px;
-  height: 22px;
-  margin: 0;
-}
-
-/* --- Урон и цена в Свете --- */
-.fixers-losers .fl-attack-stats {
-  flex: 0 0 76px;
-  display: flex;
-  flex-direction: column;
-  border-left: 3px solid #000;
-}
-
-.fixers-losers .fl-attack-stat {
-  flex: 1 1 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--pm-text-primary);
-}
-
-.fixers-losers .fl-attack-stat + .fl-attack-stat {
-  border-top: 3px solid #000;
-}
-
-.fixers-losers .fl-attack-stat img.ui-icon {
-  width: 24px;
-  height: 24px;
-  margin: 0;
-}
-
-/* --- Триггеры атаки (только в раскрытом виде) --- */
-.fixers-losers .fl-attack-triggers {
-  display: none;
-  padding: 10px 12px;
-  border-top: 3px solid #000;
-  background: rgba(0, 0, 0, 0.25);
-  font-size: 12px;
-  cursor: default;
-}
-
-.fixers-losers .fl-attack.expanded .fl-attack-triggers {
+/* --- Кнопка добавления --- */
+.fixers-losers .fl-battle button.add-attack,
+.fixers-losers .fl-battle button.item-create {
   display: block;
+  width: 70%;
+  margin: 4px auto 10px;
 }
 
-/* --- Колонка кнопок: Редактировать / В чат / Удалить --- */
-.fixers-losers .fl-attack-actions {
-  display: none;
-  flex: 0 0 40px;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.fixers-losers .fl-attack.expanded .fl-attack-actions {
+/* --- Противодействие по центру, корзина справа --- */
+.fixers-losers .fl-battle-bottom {
+  position: relative;
   display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  min-height: 70px;
 }
-
-/* --- Кнопки действий: сетка 2×2 сбоку, не растягивается вместе с блоком триггеров --- */
-.fixers-losers .fl-attack-row {
-  align-items: flex-start;
-}
-
-.fixers-losers .fl-attack.expanded .fl-attack-actions {
-  display: grid;
-  flex: 0 0 auto;
-  grid-template-columns: repeat(2, 40px);
-  grid-auto-rows: 40px;
-  gap: 6px;
-}
-
-.fixers-losers button.fl-attack-btn {
-  width: 40px;
-  height: 40px;
-  min-width: 0;
-  padding: 0;
+.fixers-losers .fl-nodes-counter { display: flex; justify-content: center; gap: 8px; margin: 0; max-width: 70%; flex-wrap: wrap; }
+.fixers-losers .fl-node-counter .fl-node-icon { margin-top: -14px; }
+.fixers-losers .fl-trash {
+  position: absolute;
+  right: 24px;
+  bottom: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
-  background: var(--pm-surface-deep);
-  border: 3px solid #000;
-  color: var(--pm-text-primary);
+  width: 64px;
+  height: 72px;
+  font-size: 48px;
+  color: #b9733a;
+}
+.fixers-losers .fl-trash i { pointer-events: none; }
+.fixers-losers .fl-trash.drag-over { color: #ff5a45; filter: drop-shadow(0 0 8px #ff5a45); }
+
+/* ==========================================
+   Карточки при наведении (висят в body)
+   ========================================== */
+.fl-tip {
+  position: fixed;
+  z-index: 10000;
+  color: #eee;
+  font-family: var(--fl-font);
+  font-size: 16px;
+  line-height: 1.35;
+  letter-spacing: 0.4px;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.8));
+}
+.fl-tip img { border: none; margin: 0; }
+.fl-tip p { margin: 4px 0; }
+.fl-tip.pinned { filter: drop-shadow(0 0 6px #ffb400); }
+
+/* --- Атака: рамка EGO_new_01 (922×1569). Верх фиксированный, низ растёт вместе с текстом --- */
+.fl-tip-attack {
+  /* На низком экране уменьшается только рамка с картинкой, шрифты остаются прежними */
+  --w: clamp(320px, calc((100vh - 16px) / 1.7017), 420px);
+  --h: calc(var(--w) * 1.7017);
+  width: var(--w);
+  height: var(--h);
+}
+.fl-tip-attack > * { position: absolute; }
+.fl-atkcard-frame {
+  inset: 0;
+  box-sizing: border-box;
+  border-style: solid;
+  border-width: calc(var(--w) * 1.1063) 0 calc(var(--w) * 0.1703) 0;
+  border-image: url("../assets/ui_icons/clash_ui/BattleUI_EGO_new_01.png") 1020 0 157 0 fill / calc(var(--w) * 1.1063) 0 calc(var(--w) * 0.1703) 0 round;
+  pointer-events: none;
+}
+.fl-atkcard-art { left: 13.5%; top: calc(var(--h) * .17); width: 61%; height: calc(var(--h) * .36); border-radius: 50%; object-fit: cover; background: #120a08; }
+.fl-atkcard-damage, .fl-atkcard-name, .fl-atkcard-title, .fl-atkcard-light {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fl-atkcard-damage { left: 4%; top: calc(var(--h) * .014); width: 20%; height: calc(var(--h) * .062); gap: 4px; font-size: 22px; }
+.fl-atkcard-damage img { width: 24px; height: 24px; }
+.fl-atkcard-name {
+  left: 8%; top: calc(var(--h) * .099); width: 47%; height: calc(var(--h) * .05);
+  white-space: nowrap; overflow: hidden; font-size: 18px; text-transform: uppercase;
+}
+.fl-atkcard-coins { left: 78.5%; top: calc(var(--h) * .15); width: 16%; height: calc(var(--h) * .4); display: flex; flex-direction: column; align-items: center; gap: 6px; overflow: hidden; }
+.fl-tip-coin { position: relative; display: flex; justify-content: center; }
+.fl-tip-coin img { width: 46px; height: 46px; }
+.fl-tip-coin b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 18px; text-shadow: 0 0 3px #000, 1px 1px 0 #000; }
+.fl-atkcard-light { left: 6%; top: calc(var(--h) * .495 - var(--w) * .135); width: 27%; height: calc(var(--w) * .27); z-index: 2; }
+.fl-tip .fl-atkcard-light img.ui-icon { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; object-fit: contain; }
+.fl-atkcard-light b { position: relative; font-size: 42px; line-height: 1; color: var(--fl-amber); -webkit-text-stroke: 6px #000; paint-order: stroke fill; }
+.fl-atkcard-type { left: 57%; top: calc(var(--h) * .49 - var(--w) * .12); width: 25%; height: calc(var(--w) * .24); z-index: 2; }
+.fl-tip .fl-atkcard-type img.ui-icon { display: block; width: 100%; height: 100%; margin: 0; object-fit: contain; }
+.fl-tip .fl-atkcard-damage img.ui-icon { width: 24px; height: 24px; margin: 0; }
+.fl-tip:not(.fl-tip-token) [data-adjust] { cursor: pointer; user-select: none; }
+.fl-tip:not(.fl-tip-token) [data-adjust]:hover { filter: brightness(1.3); }
+.fl-atkcard-damage b, .fixers-losers .fl-battle button.fl-node-damage { text-decoration: underline !important; text-underline-offset: 4px !important; text-decoration-thickness: 3px !important; }
+.fl-atkcard-back {
+  left: 6%; width: 85%; top: calc(var(--h) * .565); bottom: calc(var(--h) * .045);
+  background: repeating-linear-gradient(#262626 0 3px, #161616 3px 6px);
+}
+.fl-atkcard-title { left: 18%; top: calc(var(--h) * .558); width: 52%; height: calc(var(--h) * .042); font-size: 18px; text-transform: uppercase; }
+.fl-tip-attack > .fl-atkcard-triggers {
+  box-sizing: border-box;
+  left: 11%;
+  width: 77%;
+  top: calc(var(--h) * .605);
+  height: calc(var(--h) * .318);
+  padding: 4px 8px 0 10px;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
-.fixers-losers button.fl-attack-btn:hover {
-  background: var(--pm-surface-highest);
-  border-color: var(--pm-gold);
-  color: var(--pm-gold-bright);
+/* --- Противодействие: панель danteNote_2 (763×310), размер постоянный --- */
+.fl-tip-counter { width: 600px; height: 244px; }
+.fl-tip-counter > * { position: absolute; }
+.fl-tip img.fl-note-frame { inset: 0; width: 100%; height: 100%; }
+.fl-note-icon { left: 1%; top: 44px; width: 167px; height: 167px; }
+.fl-note-icon > * { position: absolute; }
+.fl-tip .fl-note-icon img { inset: 0; width: 100%; height: 100%; }
+.fl-note-hex {
+  inset: 0;
+  background: #141414;
+  clip-path: polygon(54.7% 9.4%, 87.5% 34%, 82.4% 74%, 45.3% 90%, 12.5% 66%, 17% 25%);
+}
+.fl-tip .fl-note-icon img.fl-note-symbol { left: 27%; top: 27%; width: 46%; height: 46%; object-fit: contain; }
+.fl-note-column {
+  left: 27.5%; top: 28%; width: 54%; height: 54%;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
+}
+/* Плашка растягивается под название */
+.fl-note-name {
+  flex: none;
+  box-sizing: border-box;
+  min-width: 120px;
+  max-width: 100%;
+  padding: 2px 4px;
+  border-style: solid;
+  border-width: 0 14px;
+  border-image: url("../assets/ui_icons/clash_ui/BattleUI_CoinPopup_1_39.png") 0 18 fill / 0 14px stretch;
+  font-size: 22px;
+  line-height: 1.3;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fl-note-text { flex: 1; min-height: 0; width: 100%; overflow-x: hidden; overflow-y: auto; }
+.fl-note-text p { margin: 0; }
+.fl-note-buttons { flex: none; display: flex; gap: 6px; }
+.fl-tip .fl-note-buttons button.fl-note-open {
+  display: inline-block;
+  border: 1px solid #b9733a;
+  background: linear-gradient(#3a2414, #1d120a);
+  color: #ffb400;
+  text-transform: uppercase;
 }
 
-.fixers-losers button.fl-attack-btn.danger:hover {
-  background: var(--pm-danger);
-  border-color: #f44336;
+/* --- Окно триггеров: рамка danteNote_Icon_NEW_white (849×766) --- */
+.fl-trigwin {
+  --fl-font: var(--lb-font, "Oswald", sans-serif);
+  --fl-text: "Signika", "Roboto", sans-serif;
+  --fl-amber: #ffb400;
+  position: fixed;
+  z-index: 10001;
+  width: 520px;
+  height: 469px;
+  color: #eee;
+  font-family: var(--fl-font);
+  font-size: 16px;
+  line-height: 1.35;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.8));
+}
+.fl-trigwin > * { position: absolute; }
+.fl-trigwin img.fl-trigwin-frame { inset: 0; width: 100%; height: 100%; margin: 0; border: none; cursor: move; }
+.fl-trigwin-body {
+  box-sizing: border-box;
+  left: 15.4%; top: 15%; width: 64%; height: 69%;
+  padding: 8px 10px;
+  background: rgba(0, 0, 0, 0.5);
+  text-align: center;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #999 #222;
+  overscroll-behavior: contain;
+}
+.fl-trigwin .fl-tip-trigger { border: none; padding: 0 0 12px; }
+.fl-trigwin .fl-tip-trname { flex-wrap: wrap; justify-content: center; gap: 4px; }
+/* Название триггера на мазке кисти */
+.fl-trigwin .fl-tip-trname b {
+  flex: 0 0 100%;
+  padding: 8px 12px;
+  background: url("../assets/ui_icons/clash_ui/BattleUI_CretureCodex_2_18.png") center / 100% 100% no-repeat;
   color: #fff;
+  font-size: 20px;
+  text-transform: uppercase;
+}
+.fl-trigwin p { margin: 6px 0; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.fl-trigwin-total {
+  left: 86.5%; top: 65%; width: 9.5%; height: 8%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px;
+}
+.fl-trigwin button {
+  width: auto; height: auto; min-height: 0; margin: 0;
+  padding: 2px 8px;
+  line-height: 1.4;
+  font-family: var(--fl-font);
+  font-size: 14px;
+  color: #eee;
+  background: #1c1c1c;
+  border: 1px solid #888;
+}
+.fl-trigwin button:hover { border-color: #fff; }
+.fl-trigwin .fl-tip-edit { display: none; }
+.fl-trigwin.editable .fl-tip-edit { display: inline-block; }
+.fl-trigwin button.fl-trigwin-close { position: absolute; left: 86%; top: 5.5%; width: 30px; height: 30px; padding: 0; }
+
+/* --- Триггеры и кнопки внутри карточек --- */
+.fl-tip-desc, .fl-tip-trigger p, .fl-tip-hint { font-family: var(--fl-text); font-size: 15px; letter-spacing: 0; }
+.fl-tip-desc { color: #d0d0d0; }
+.fl-tip-hint { color: #b9a37e; font-size: 13px; }
+.fl-tip-trigger { border-bottom: 1px solid #444; padding: 5px 0; overflow-wrap: anywhere; }
+.fl-tip-trname { display: flex; align-items: center; gap: 6px; font-size: 17px; }
+.fl-tip-trname b { flex: 1; color: var(--fl-amber); }
+.fl-tip em { font-style: normal; font-weight: 700; color: #9fcbff; }
+.fl-tip button {
+  display: none;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 2px 8px;
+  line-height: 1.4;
+  font-family: var(--fl-font);
+  font-size: 14px;
+  color: #eee;
+  background: #222;
+  border: 1px solid #777;
+}
+.fl-tip.pinned button { display: inline-block; }
+.fl-tip.pinned button.fl-tip-edit { display: none; }
+.fl-tip.pinned.editable button.fl-tip-edit { display: inline-block; }
+.fl-tip button:hover { border-color: #ffb400; color: #ffb400; }
+.fl-tip button.danger:hover { border-color: #ff5a45; color: #ff5a45; }
+.fl-tip-footer { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.fl-tip-token { pointer-events: none; }
+
+.fixers-losers .fl-battle button.fl-node-damage { border-bottom: 3px solid var(--fl-amber) !important; border-radius: 0; padding: 0 2px 1px; min-width: 24px; }
+
+/* --- Плавное появление и исчезновение --- */
+.fl-tip,
+.fl-atk-tip { opacity: 0; visibility: hidden; transition: opacity 0.18s ease, visibility 0.18s ease; }
+.fl-tip.visible,
+.fl-atk-tip.visible { opacity: 1; visibility: visible; }
+
+/* --- Прокрутка списка триггеров; кнопки внизу всегда под рукой --- */
+.fl-atkcard-triggers,
+.fl-note-text { scrollbar-width: thin; scrollbar-color: #b9733a #111; overscroll-behavior: contain; }
+.fl-tip-footer { position: sticky; bottom: 0; padding: 4px 0; background: #1c1c1c; }
+.fl-tip:not(.pinned) .fl-tip-footer { display: none; }
+
+/* --- Картинка на значке листа: тот же кадр, что в карточке (вписана в вырез рамки) --- */
+.fixers-losers .fl-node-icon img.art {
+  inset: auto;
+  left: 17.5%;
+  top: 25%;
+  width: 65%;
+  height: 67%;
+  clip-path: polygon(26% 0, 74% 0, 100% 32%, 90% 81%, 50% 100%, 10% 81%, 0 32%);
+}
+.fixers-losers .fl-node-icon img.art.empty { box-sizing: border-box; padding: calc(var(--s) * .06); }
+
+.fl-trigwin em { font-style: normal; font-weight: 700; color: #9fcbff; }
+
+/* Поинты триггера в рамке рядом с названием, кнопки — строкой ниже */
+.fl-trigwin .fl-tip-trname { align-items: center; }
+.fl-trigwin .fl-tip-trname b { box-sizing: border-box; flex: 1 1 calc(100% - 68px); min-width: 0; }
+.fl-trigwin .fl-tip-trname span {
+  order: -1;
+  box-sizing: border-box;
+  min-width: 54px;
+  padding: 3px 8px;
+  font-size: 19px;
+  white-space: nowrap;
+  color: var(--fl-amber);
+  background: linear-gradient(#2e1d10, #100a06);
+  border: 2px solid #b9733a;
+  outline: 1px solid #000;
+  box-shadow: inset 0 0 0 2px #000, inset 0 0 8px rgba(255, 180, 0, 0.35);
 }
 
-.fixers-losers button.fl-attack-btn img.ui-icon {
-  width: 26px;
-  height: 26px;
-  margin: 0;
+/* --- Названия тем же шрифтом, что и заголовки листа --- */
+.fixers-losers .fl-node-name,
+.fl-tip .fl-atkcard-name,
+.fl-tip .fl-atkcard-title,
+.fl-tip .fl-note-name,
+.fl-tip .fl-tip-trname b,
+.fl-trigwin .fl-tip-trname b {
+  font-family: "Limbus Condensed", "Oswald", sans-serif;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  text-shadow: var(--lb-text-outline, 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000);
 }
+.fl-tip .fl-note-name { letter-spacing: 0.6px; }
+/* Жирное название длиннее: плашка в карточке атаки растягивается под него */
+.fl-tip-attack > .fl-atkcard-name {
+  box-sizing: border-box;
+  width: auto;
+  min-width: 47%;
+  max-width: 69%;
+  padding: 0 8px;
+  justify-content: safe center;
+  letter-spacing: 0.4px;
+  background: #2a2725;
+  border: 1px solid #9a9a9a;
+  border-radius: 4px;
+}
+/* Мазок кисти за названием триггера: светлая кромка, чтобы он читался на тёмном экране */
+.fl-trigwin .fl-tip-trname b { filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.55)); }
+
+/* --- Переименование на месте --- */
+.fixers-losers.editable .fl-node-name,
+.fl-tip.editable .fl-atkcard-name,
+.fl-tip.editable .fl-note-name { cursor: text; }
+.fixers-losers.editable .fl-node-name:hover,
+.fl-tip.editable .fl-atkcard-name:hover,
+.fl-tip.editable .fl-note-name:hover { filter: brightness(1.3); }
+.fixers-losers .fl-node-name { width: 100%; }
+.fixers-losers .fl-node-name input.fl-rename,
+.fl-tip input.fl-rename {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 180px;
+  height: auto;
+  margin: 0;
+  padding: 0 4px;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: center;
+  text-transform: none;
+  color: #fff;
+  background: #111;
+  border: 1px solid #ffb400;
+  border-radius: 3px;
+}
+.fixers-losers .fl-node-name input.fl-rename { min-width: 0; }
+
+/* Подсветка названия на листе: видно, что его можно изменить */
+.fixers-losers .fl-node-name.fl-renamable {
+  width: auto;
+  max-width: 100%;
+  cursor: text;
+  border: 1px dashed transparent;
+  border-radius: 4px;
+}
+.fixers-losers .fl-node-name.fl-renamable:hover {
+  filter: brightness(1.35);
+  border-color: var(--fl-amber);
+  background: rgba(255, 180, 0, 0.14);
+}
+/* Карандаш рядом с названием; место под него занято всегда, чтобы текст не прыгал */
+.fixers-losers .fl-node-name.fl-renamable::after {
+  content: "\270E";
+  margin-left: 4px;
+  opacity: 0;
+}
+.fixers-losers .fl-node-name.fl-renamable:hover::after { opacity: 1; }
+.fixers-losers .fl-node-name.fl-renamable:focus-within { width: 100%; filter: none; }
+.fixers-losers .fl-node-name.fl-renamable:focus-within::after { content: none; }
+
+/* --- Карточка предмета снаряжения --- */
+.fl-tip-gear {
+  --fl-font: var(--lb-font, "Oswald", sans-serif);
+  --fl-text: "Signika", "Roboto", sans-serif;
+  --fl-amber: #ffb400;
+  box-sizing: border-box; width: 420px; padding: 9px;
+  background: repeating-linear-gradient(0deg, #2a1a15 0 3px, #2e1d17 3px 6px);
+  border: 2px solid #e8c9a0; border-radius: 6px;
+  box-shadow: inset 0 0 0 3px #120a08, inset 0 0 0 4px #7a4a28;
+}
+.fl-gear-head { display: flex; gap: 10px; align-items: stretch; margin-bottom: 8px; }
+.fl-gear-icon {
+  position: relative; flex: none; width: 110px; height: 100px;
+  background: url("../assets/ui_icons/inventory_ui/sactx-0-1024x2048-DXT5_BC3-EgoGift-0d84aeca_03.png") center / 100% 100% no-repeat;
+}
+.fl-tip .fl-gear-icon img { position: absolute; left: 17%; top: 15%; width: 66%; height: 70%; object-fit: contain; }
+.fl-gear-icon b {
+  position: absolute; left: 3px; top: -5px; font-size: 34px; line-height: 1; color: var(--fl-amber);
+  text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+}
+.fl-gear-titles { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.fl-gear-name {
+  flex: 1; display: flex; align-items: center; justify-content: center; padding: 4px 10px;
+  font-size: 21px; font-weight: 700; line-height: 1.15; text-align: center; text-transform: uppercase;
+  color: #f0d9b0; text-shadow: 2px 2px 0 #000; overflow-wrap: anywhere;
+  background: radial-gradient(circle, rgba(0,0,0,0.35) 1px, transparent 1.5px) 0 0 / 5px 5px, linear-gradient(90deg, #6d0d0d, #3c0605);
+  border: 2px solid #b9733a; border-radius: 5px; box-shadow: inset 0 0 0 2px #140807, 0 0 0 2px #140807;
+}
+.fl-gear-meta {
+  box-sizing: border-box; height: 36px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 14px;
+  background: url("../assets/ui_icons/inventory_ui/MainUI_GroupStory_3_34.png") center / 100% 100% no-repeat;
+  text-transform: uppercase; font-size: 15px; color: #f0d9b0; text-shadow: 1px 1px 0 #000;
+}
+.fl-gear-meta span { color: var(--fl-amber); }
+.fl-tip-gear .fl-atkcard-triggers {
+  max-height: 320px; overflow-y: auto; padding: 8px 12px 4px;
+  color: #f0d9b0; background: #1a0e0b; border: 2px solid #6b4128;
+  border-radius: 8px; box-shadow: inset 0 0 14px #000;
+}
+.fl-tip-gear .fl-tip-desc { color: #ecd3ad; }
+.fl-tip-gear .fl-tip-trigger { border-bottom: 1px solid #6b4128; }
+.fl-tip-gear .fl-tip-footer { background: #1a0e0b; border-top: 2px solid #b9733a; margin-top: 8px; padding: 6px 0 2px; }
+.fl-tip.fl-tip-gear button { background: #140b09; border: 1px solid #b9733a; border-radius: 2px; color: #f0d9b0; text-transform: uppercase; box-shadow: inset 0 0 0 2px #2e1d17; }
+.fl-tip.fl-tip-gear button:hover { border-color: var(--fl-amber); color: var(--fl-amber); }
+.fl-tip.fl-tip-gear button.danger:hover { border-color: #ff5a45; color: #ff5a45; }
+
+/* --- Анимации инвентаря --- */
+.fl-inv-ghost { position: fixed; z-index: 10001; margin: 0; border: none; object-fit: contain; pointer-events: none; }
+.fixers-losers .fl-inv-item.fl-dragging img { opacity: 0.35; }
+.fixers-losers .fl-doll-slot.fl-drop-zone { animation: fl-drop-pulse 0.9s ease-in-out infinite alternate; }
+.fixers-losers .fl-doll-slot.fl-drop-over { animation: none; filter: brightness(1.5) drop-shadow(0 0 10px #ffb400); }
+.fixers-losers .fl-vm.fl-drop-over { filter: brightness(1.2); }
+@keyframes fl-drop-pulse { from { filter: none; } to { filter: drop-shadow(0 0 7px #ffb400); } }

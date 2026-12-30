@@ -12,6 +12,7 @@ import { domIcon, iconOf, attackTipHtml } from "../token-attacks.js";
 import { animateDraw } from "./coin-draw.js";
 import { findRace } from "../sheets/races.js";
 import { statusIcon } from "../sheets/statuses.js";
+import { resistanceTagHtml } from "../resistances.js";
 import { popIn, shatter, vanish } from "../apps/coin-fx.js";
 
 const ASSET = "systems/fixers-losers/assets";
@@ -452,17 +453,44 @@ function counterTriggers(state, tokenId) {
 const statusesOf = (tokenId) => (doc(tokenId)?.actor?.items.filter((i) => i.type === "status" && Number(i.system.count) > 0) ?? [])
   .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
 
-const statusesHtml = (tokenId) => statusesOf(tokenId).map((item) => `
-  <span class="fl-cl-status" data-status="${item.id}" data-token="${tokenId}">
-    <b>${Number(item.system.count)}</b><img src="${esc(statusIcon(item))}" alt="${esc(item.name)}"></span>`).join("");
+/** Травмы и истощение — не предметы-статусы, поэтому название и описание у них фиксированные */
+const CONDITIONS = {
+  trauma: {
+    name: "Травма", icon: "Crippling_Injury",
+    text: "[Базовое]:\n- понижает все сопротивления на 1 за каждый стак",
+    count: (actor) => Number(actor?.system?.health?.trauma) || 0
+  },
+  exhaustion: {
+    name: "Истощение", icon: "Stressed",
+    text: "[Базовое]:\n- добавляет 1 чёрную монету в пул за каждый стак",
+    count: (actor) => (actor?.type === "character" ? Number(actor.system.exhaustion?.value) || 0 : 0)
+  }
+};
 
-/** Подсказка статус-эффекта: название, количество, описание */
-function statusTip(tokenId, itemId) {
-  const item = doc(tokenId)?.actor?.items.get(itemId);
-  if (!item) return "";
-  const text = String(item.system.description ?? "").replace(/<br\s*\/?>|<\/p>/gi, "\n").replace(/<[^>]*>/g, "").trim();
-  return `<div class="fl-card-x status"><span class="fl-card-head"><img src="${esc(statusIcon(item))}" alt=""><b>${esc(item.name)}</b>
-    <i>×${Number(item.system.count)}</i></span><span class="fl-card-text">${esc(text || "Без описания")}</span></div>`;
+/** Значки стороны: травмы, истощение, затем статус-эффекты (как в ряду под токеном) */
+function effectsOf(tokenId) {
+  const actor = doc(tokenId)?.actor;
+  const conditions = Object.entries(CONDITIONS).map(([id, c]) => ({
+    id, name: c.name, count: c.count(actor), text: c.text,
+    icon: `systems/${game.system.id}/assets/effects/${c.icon}.png`
+  }));
+  const statuses = statusesOf(tokenId).map((item) => ({
+    id: item.id, name: item.name, count: Number(item.system.count), icon: statusIcon(item),
+    text: String(item.system.description ?? "").replace(/<br\s*\/?>|<\/p>/gi, "\n").replace(/<[^>]*>/g, "").trim()
+  }));
+  return [...conditions, ...statuses].filter((effect) => effect.count > 0);
+}
+
+const statusesHtml = (tokenId) => effectsOf(tokenId).map((effect) => `
+  <span class="fl-cl-status" data-status="${effect.id}" data-token="${tokenId}">
+    <b>${effect.count}</b><img src="${esc(effect.icon)}" alt="${esc(effect.name)}"></span>`).join("");
+
+/** Подсказка значка: название, количество, описание */
+function statusTip(tokenId, id) {
+  const effect = effectsOf(tokenId).find((e) => e.id === id);
+  if (!effect) return "";
+  return `<div class="fl-card-x status"><span class="fl-card-head"><img src="${esc(effect.icon)}" alt=""><b>${esc(effect.name)}</b>
+    <i>×${effect.count}</i></span><span class="fl-card-text">${esc(effect.text || "Без описания")}</span></div>`;
 }
 
 const coinButton = (c, side, editing) => `
@@ -490,9 +518,13 @@ function renderClash(state) {
 
   const sideHtml = (side, index) => {
     const attack = attackOf(side);
+    // Над монетами — собственное сопротивление участника типу урона атаки противника
+    const enemy = clash.sides[1 - index];
+    const enemyAttack = enemy ? attackOf(enemy) : null;
     return `<div class="fl-cl-side s${index}">
       <div class="fl-cl-info">
-        <div class="fl-cl-name" data-tooltip-text="${esc(nameOf(side.tokenId))}">${esc(attack?.name ?? "Без атаки")}</div>
+        <div class="fl-cl-resist">${enemyAttack ? resistanceTagHtml(doc(side.tokenId)?.actor, enemyAttack.system?.damageType, nameOf(side.tokenId), enemyAttack.name) : ""}</div>
+        <div class="fl-cl-name${attack ? ` t-${["pierce", "blunt"].includes(attack.system?.damageType) ? attack.system.damageType : "slash"}` : ""}" data-tooltip-text="${esc(nameOf(side.tokenId))}">${esc(attack?.name ?? "Без атаки")}</div>
         <div class="fl-cl-line">${side.coins.map((c) => coinButton(c, index, local.editing)).join("")}</div>
       </div>
       <div class="fl-cl-hex" data-attack="${index}">
@@ -684,7 +716,8 @@ function bindClash(el) {
 function showTip(html, anchor) {
   hideTip();
   const tip = document.createElement("div");
-  tip.className = "fl-atk-tip fl-cl-tip";
+  // visible обязателен: без него .fl-atk-tip прозрачна и скрыта (attacks.css)
+  tip.className = "fl-atk-tip fl-cl-tip visible";
   tip.style.display = "block";
   tip.innerHTML = html;
   document.body.appendChild(tip);

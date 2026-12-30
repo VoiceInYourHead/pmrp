@@ -1,8 +1,10 @@
+import { resistanceSheetHtml, activateResistanceListeners } from "../resistances.js";
 import { prepareStatuses, activateStatusListeners } from "./statuses.js";
 import { prepareAttacks, activateAttackListeners } from "./attacks.js";
 import { prepareCounters } from "./counters.js";
 import { buildTriggerViews, activateTriggerListeners, handleTriggerDrop, getDragData } from "./triggers.js";
 import { findRace, buildRaceView, activateRaceListeners, handleRaceDrop } from "./races.js";
+import { buildEquipmentView, activateEquipmentListeners, handleEquipmentDrop } from "./equipment.js";
 import {
   buildCells, buildSegments, prepareHealthView, clamp,
   EXHAUSTION_SLOTS, handleSharedResourceControl, handleSharedCellClick
@@ -29,7 +31,7 @@ export class FixersLosersCharacterSheet extends ActorSheet {
       tabs: [{ navSelector: ".sheet-tabs", contentSelector: ".sheet-body", initial: "main" }],
       // Сохранять прокрутку при перерисовке (клики по ячейкам обновляют лист)
       scrollY: [".window-content", ".sheet-body", ".sheet-body .tab"],
-      dragDrop: [{ dragSelector: ".item-list .item", dropSelector: null }]
+      dragDrop: [{ dragSelector: ".item-list .item, .fl-doll .item", dropSelector: null }]
     });
   }
 
@@ -57,6 +59,7 @@ export class FixersLosersCharacterSheet extends ActorSheet {
       item.triggerOwnerId = item._id;
       item.triggerAllowAdd = true;
     }
+    context.equipmentView = buildEquipmentView(this);
     context.origins = actorData.items.filter(i => i.type === 'origin');
     context.egos = actorData.items.filter(i => i.type === 'ego');
     context.qualities = actorData.items.filter(i => i.type === 'quality');
@@ -101,6 +104,8 @@ export class FixersLosersCharacterSheet extends ActorSheet {
     // Карточки противодействий (подраздел под атаками)
     prepareCounters(this, context);
 
+    context.resistanceBlock = resistanceSheetHtml(this.actor);
+
     return context;
   }
 
@@ -113,7 +118,9 @@ export class FixersLosersCharacterSheet extends ActorSheet {
     const resolve = (id) => this.actor.items.get(id) ?? null;
     if (await handleTriggerDrop(this, event, data, resolve)) return null;
     if (await handleRaceDrop(this, event, data)) return null;
-    return super._onDropItem(event, data);
+    const create = () => super._onDropItem(event, data);
+    if (await handleEquipmentDrop(this, event, data, create)) return null;
+    return create();
   }
 
   /** @override */
@@ -128,6 +135,8 @@ export class FixersLosersCharacterSheet extends ActorSheet {
     activateTriggerListeners(this, html, resolveItem);
     activateRaceListeners(this, html, resolveItem);
 
+    activateEquipmentListeners(this, html);
+
     // Всё редактируемо по умолчанию
     // Раскрытие снаряжения — только просмотр, поэтому доступно и наблюдателю
     html.find('.item-header-row').click(this._onItemToggle.bind(this));
@@ -136,6 +145,7 @@ export class FixersLosersCharacterSheet extends ActorSheet {
 
     // Блок статус-эффектов
     activateStatusListeners(this, html);
+    activateResistanceListeners(this, html);
 
     // Кнопки изменения ресурсов
     html.find('.resource-control').click(this._onResourceControl.bind(this));
@@ -166,9 +176,6 @@ export class FixersLosersCharacterSheet extends ActorSheet {
 
     // Добавить атаку
     html.find('.add-attack').click(this._onAddAttack.bind(this));
-
-    // Добавить противодействие
-    html.find('.add-counter').click(this._onAddCounter.bind(this));
 
     // Редактирование встроенных полей
     html.find('.inline-edit').change(this._onInlineEdit.bind(this));
@@ -594,21 +601,6 @@ export class FixersLosersCharacterSheet extends ActorSheet {
     };
 
     await Item.create(itemData, { parent: this.actor });
-  }
-
-  /**
-   * Добавить противодействие
-   */
-  async _onAddCounter(event) {
-    event.preventDefault();
-
-    await Item.create({
-      name: "Новое противодействие",
-      type: "counter",
-      system: {
-        counterType: "dodge"
-      }
-    }, { parent: this.actor });
   }
 
   /**

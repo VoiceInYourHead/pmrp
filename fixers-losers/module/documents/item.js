@@ -16,8 +16,28 @@ export class FixersLosersItem extends Item {
     const allowed = await super._preCreate(data, options, user);
     if (allowed === false) return false;
 
+    // Противодействие на листе одно, а у НПС его не бывает
+    if (this.type === 'counter' && this.parent?.documentName === 'Actor') {
+      if (this.parent.type === 'npc' || this.parent.items.some((i) => i.type === 'counter')) {
+        ui.notifications.warn(this.parent.type === 'npc'
+          ? 'У НПС не бывает противодействий.' : 'У персонажа уже есть противодействие.');
+        return false;
+      }
+    }
+
     if (this.type === 'status' && (!data.img || data.img === "icons/svg/item-bag.svg")) {
       this.updateSource({ img: DEFAULT_STATUS_ICON });
+    }
+  }
+
+  /** @override — единственное противодействие персонажа удалить нельзя */
+  async _preDelete(options, user) {
+    const allowed = await super._preDelete(options, user);
+    if (allowed === false) return false;
+    if (this.type === 'counter' && this.parent?.type === 'character'
+      && this.parent.items.filter((i) => i.type === 'counter').length <= 1) {
+      ui.notifications.warn('Противодействие удалить нельзя.');
+      return false;
     }
   }
 
@@ -264,10 +284,6 @@ export class FixersLosersItem extends Item {
 
     let chatContent = `<div class="fixers-losers-chat item-use">`;
     chatContent += `<h3>${cfg.uiIcon('counter')} ${esc(this.name)}</h3>`;
-
-    if (this.img && this.img !== "icons/svg/item-bag.svg") {
-      chatContent += `<img class="fl-chat-img" src="${this.img}" alt="" />`;
-    }
 
     chatContent += `<p><strong>Тип:</strong> ${cfg.uiIcon(type)} ${esc(cfg.counterTypes[type])}</p>`;
     if (system.description) chatContent += `<p class="fl-chat-desc">${esc(system.description)}</p>`;

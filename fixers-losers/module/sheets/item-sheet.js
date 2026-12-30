@@ -4,6 +4,7 @@
 import {
   buildTriggerViews, acceptsTriggers, activateTriggerListeners, handleTriggerDrop, getDragData
 } from "./triggers.js";
+import { counterIconOf } from "./attacks.js";
 import { buildTraitViews, activateRaceListeners } from "./races.js";
 
 export class FixersLosersItemSheet extends ItemSheet {
@@ -33,9 +34,15 @@ export class FixersLosersItemSheet extends ItemSheet {
     context.flags = itemData.flags;
     context.config = CONFIG.FIXERSLOSERS;
 
+    if (this.item.type === 'counter') context.counterIcon = counterIconOf(itemData.system.counterType);
+
     // Дополнительные данные для разных типов
     if (this.item.type === 'attack') {
-      context.calculatedCost = itemData.system.calculatedCost;
+      context.calculatedCost = this.item.system.calculatedCost;
+      // Пока флаг не задан, цена считается автоматически — галочка должна это показывать
+      context.system.autoCalculateCost = itemData.system.autoCalculateCost !== false;
+      context.system.calculatedCost = this.item.system.calculatedCost;
+      context.system.damageIcon = this.item.system.damageIcon;
     }
 
     // Снаряжение: триггеры добавляются в любой предмет, суммарная цена — сумма цен триггеров

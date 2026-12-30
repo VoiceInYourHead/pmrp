@@ -1,54 +1,30 @@
-{{!-- Карточки атак (общий блок для листов персонажа и НПС). Данные готовит module/sheets/attacks.js --}}
-<div class="fl-attacks">
+{{!-- Значки атак (листы персонажа и НПС). Данные и поведение — module/sheets/attacks.js --}}
+<div class="fl-nodes">
   {{#each attackViews}}
-  <div class="fl-attack item{{#if this.expanded}} expanded{{/if}}" data-item-id="{{this.id}}">
-    <div class="fl-attack-row">
-
-      <div class="fl-attack-card" title="Нажмите, чтобы раскрыть или свернуть">
-
-        <div class="fl-attack-top">
-          {{!-- Опциональная картинка --}}
-          {{#if this.img}}
-          <div class="fl-attack-img"><img src="{{this.img}}" alt="{{this.name}}" /></div>
-          {{/if}}
-
-          <div class="fl-attack-main">
-            {{!-- Наименование + тип атаки --}}
-            <div class="fl-attack-head">
-              <div class="fl-attack-name">{{this.name}}</div>
-              <div class="fl-attack-type">{{{this.typeIcon}}}<span>{{this.typeLabel}}</span></div>
-            </div>
-
-            {{!-- Опциональное описание + добавляемые атакой коины --}}
-            <div class="fl-attack-body">
-              <div class="fl-attack-desc">{{this.description}}</div>
-              <div class="fl-attack-coins">
-                {{#each this.coins}}{{{coinIcon this}}}{{/each}}
-              </div>
-            </div>
-          </div>
-
-          {{!-- Урон и цена в Свете --}}
-          <div class="fl-attack-stats">
-            <div class="fl-attack-stat fl-attack-damage" title="Урон"><span>{{this.damage}}</span>{{{uiIcon "healthDamage"}}}</div>
-            <div class="fl-attack-stat fl-attack-light" title="Цена в Свете"><span>{{this.cost}}</span>{{{uiIcon "light"}}}</div>
-          </div>
-        </div>
-
-        {{!-- Триггеры атаки (видны только в раскрытом виде) --}}
-        <div class="fl-attack-triggers">
-          {{> "systems/fixers-losers/templates/parts/trigger-list.html" ownerId=this.triggerOwnerId triggers=this.triggerViews allowAdd=this.triggerAllowAdd}}
-        </div>
-      </div>
-
-      {{!-- Кнопки действий (появляются при раскрытии). Столкновение с листа не запускается: атаку выбирают на токене --}}
-      <div class="fl-attack-actions">
-        <button type="button" class="fl-attack-btn item-edit" title="Редактировать"><i class="fas fa-pen"></i></button>
-        <button type="button" class="fl-attack-btn item-chat" title="Вывести в чат"><i class="fas fa-comment-alt"></i></button>
-        <button type="button" class="fl-attack-btn item-delete danger" title="Удалить"><i class="fas fa-trash"></i></button>
-      </div>
-
+  <div class="fl-node" data-item-id="{{this.id}}" data-owner-item="{{this.id}}">
+    <div class="fl-pips" data-adjust="cost" title="Цена в Свете: {{this.cost}}. ЛКМ +1, ПКМ −1">
+      {{#each this.pips}}
+      <svg class="fl-pip{{#if this}} filled{{/if}}" viewBox="0 0 100 112">
+        <polygon class="rim" points="50,3 96,29 96,83 50,109 4,83 4,29"/>
+        <polygon class="core" points="50,19 82,37 82,75 50,93 18,75 18,37"/>
+        <polygon class="shine" points="50,37 66,47 66,65 50,75 34,65 34,47"/>
+      </svg>
+      {{/each}}
     </div>
+    <div class="fl-node-body">
+      <div class="fl-node-side">
+        <button type="button" class="fl-node-damage" data-adjust="damage" title="Урон. ЛКМ +1, ПКМ −1">{{this.damage}}</button>
+        <button type="button" class="fl-node-type" data-adjust="type" title="{{this.typeLabel}}. ЛКМ — следующий тип, ПКМ — предыдущий">{{{this.typeIcon}}}</button>
+      </div>
+      <div class="fl-node-icon" draggable="true">
+        {{#if this.img}}<img class="art" src="{{this.img}}" alt="">{{else}}<img class="art empty" src="systems/fixers-losers/assets/ui_icons/SkillAttack.png" alt="">{{/if}}
+        <img class="ring" src="{{this.frame}}" alt="">
+      </div>
+      <div class="fl-node-coins">
+        {{#each this.coins}}<div class="fl-node-coin">{{{coinIcon this.color}}}<b>×{{this.count}}</b></div>{{/each}}
+      </div>
+    </div>
+    <div class="fl-node-name">{{this.name}}</div>
   </div>
   {{/each}}
 </div>

@@ -84,7 +84,7 @@ export async function postTriggerToChat(trigger, ownerItem) {
 }
 
 /** Окно редактирования названия, стоимости и текстов триггера */
-function editDialog(trigger) {
+export function editDialog(trigger, position = {}) {
   return new Promise((resolve) => {
     let done = false;
     const finish = (value) => { if (!done) { done = true; resolve(value); } };
@@ -112,17 +112,17 @@ function editDialog(trigger) {
       },
       default: "save",
       close: () => finish(null)
-    }, { width: 480, classes: ["dialog", "fixers-losers", "trigger-dialog"] }).render(true);
+    }, { width: 480, classes: ["dialog", "fixers-losers", "trigger-dialog"], ...position }).render(true);
   });
 }
 
 /** Подтверждение удаления */
-async function confirmDelete(name) {
+export async function confirmDelete(name, position = {}) {
   return Dialog.confirm({
     title: "Удалить триггер",
     content: `<p>Удалить триггер «${escapeHtml(name)}»?</p>`,
     defaultYes: false,
-    options: { classes: ["dialog", "fixers-losers"] }
+    options: { classes: ["dialog", "fixers-losers"], ...position }
   });
 }
 

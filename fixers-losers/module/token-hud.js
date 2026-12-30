@@ -6,17 +6,17 @@
  *   - рамка токена — угловые скобки;
  *   - у ног — восьмиугольная платформа с красным ободком:
  *       слева от неё крупное красное число суммарного здоровья,
- *       справа круглый серебристый значок выгорания «значение/лимит» (только у персонажей);
- *   - под платформой — полоски здоровья, выгнутые дугой (в каждой текущее значение);
+ *       справа круглый значок разума: синий в плюсе, красный в минусе (только у персонажей);
+ *   - вдоль низа платформы — цельная линия здоровья, засечки отделяют полоски;
  *   - ниже — ряд иконок: травмы, истощение, статус-эффекты, число слева от иконки
  *     (показываются только если количество больше 0).
  *
  * HUD перерисовывается при любом изменении актёра, пока курсор на токене или токен выделен.
  *
  * HUD видят все игроки (права на лист для этого не нужны), а вот править значения может только владелец:
- * ЛКМ по ресурсу (свет, здоровье, выгорание, травмы, истощение, статус-эффект) увеличивает его на 1,
+ * ЛКМ по ресурсу (свет, здоровье, разум, травмы, истощение, статус-эффект) увеличивает его на 1,
  * ПКМ — уменьшает на 1; с зажатым Alt — на 5 вместо 1.
- * Лимиты ресурсов (макс. свет, полоски здоровья, лимит выгорания) правятся только на листе.
+ * Лимиты ресурсов (макс. свет, полоски здоровья, пределы разума) правятся только на листе.
  */
 
 import { TRAUMA_SLOTS, EXHAUSTION_SLOTS } from "./sheets/resources.js";
@@ -187,8 +187,12 @@ function collect(actor) {
     },
     strips,
     trauma: Number(health.trauma) || 0,
-    burnout: isCharacter
-      ? { value: Number(system.burnout?.value) || 0, max: Number(system.burnout?.max) || 0 }
+    sanity: isCharacter
+      ? {
+        value: Number(system.sanity?.value) || 0,
+        min: Number(system.sanity?.min) || 0,
+        max: Number(system.sanity?.max) || 0
+      }
       : null,
     exhaustion: isCharacter ? (Number(system.exhaustion?.value) || 0) : 0,
     statuses: actor.items
@@ -213,19 +217,6 @@ function hexPoints(cx, cy, r) {
     points.push(cx + r * Math.cos(angle), cy + r * Math.sin(angle));
   }
   return points;
-}
-
-/** Вытянутый шестиугольник-«капсула» (острые концы слева и справа) */
-function stripPoints(x, y, width, height) {
-  const bevel = Math.min(height * 0.5, width * 0.2);
-  return [
-    x + bevel, y,
-    x + width - bevel, y,
-    x + width, y + height / 2,
-    x + width - bevel, y + height,
-    x + bevel, y + height,
-    x, y + height / 2
-  ];
 }
 
 /** Сплюснутый восьмиугольник — платформа под ногами */
@@ -316,73 +307,101 @@ function drawPlatform(hud, cx, cy, rx, ry) {
   g.lineStyle(5, 0x000000, 0.85).drawPolygon(pts);
   g.lineStyle(0).beginFill(0x1a0707, 0.6).drawPolygon(pts).endFill();
   g.lineStyle(3, COLOR_RIM, 1).drawPolygon(pts);
-  // засечки по краям, как у платформ в игре
-  g.lineStyle(0).beginFill(COLOR_BRONZE, 0.95);
-  const k = Math.max(3, ry * 0.3);
-  g.drawPolygon([cx - k, cy + ry + 1, cx + k, cy + ry + 1, cx, cy + ry + k * 1.4]);
-  g.drawPolygon([cx - rx - 1, cy - k, cx - rx - 1, cy + k, cx - rx - k * 1.4, cy]);
-  g.drawPolygon([cx + rx + 1, cy - k, cx + rx + 1, cy + k, cx + rx + k * 1.4, cy]);
-  g.endFill();
   hud.addChild(g);
 }
 
-/** Полоски здоровья; curve — на сколько средние полоски опущены относительно крайних (дуга) */
-function drawHealth(hud, data, x, y, width, bh, fs, curve = 0, register = null) {
+/**
+ * Полоса здоровья, как в игре: цельная линия вдоль нижнего края платформы.
+ * Засечки и белые стрелки отделяют полоски здоровья. (cx, cy) — центр платформы.
+ */
+function drawHealth(hud, data, cx, cy, rx, ry, offset, thick, register = null) {
   const count = data.strips.length;
-  if (!count) return;
+  const total = data.strips.reduce((sum, s) => sum + s.max, 0);
+  if (!count || total <= 0) return;
+  const pct = clamp(data.strips.reduce((sum, s) => sum + s.current, 0) / total, 0, 1);
+  const half = thick / 2;
 
-  const gap = 3;
-  const sw = (width - gap * (count - 1)) / count;
-  const mid = (count - 1) / 2;
+  // Ломаная от левого угла платформы через низ к правому, координаты от центра платформы
+  const side = [[-rx - offset, -ry * 0.15], [-rx - offset, ry * 0.3 + offset * 0.4], [-rx * 0.6 - offset * 0.3, ry + offset]];
+  const path = [...side, ...side.map(([x, y]) => [-x, y]).reverse()];
 
-  for (let i = 0; i < count; i++) {
-    const strip = data.strips[i];
-    const sx = x + i * (sw + gap);
-    const t = mid > 0 ? (i - mid) / mid : 0;
-    const sy = y + curve * (1 - t * t);
-    const pct = strip.max > 0 ? clamp(strip.current / strip.max, 0, 1) : 0;
-
-    // каждая полоска — отдельный контейнер с центром в её середине (для анимации клика); внутри координаты от центра
-    const box = new PIXI.Container();
-    box.position.set(sx + sw / 2, sy + bh / 2);
-    const lx = -sw / 2;
-    const ly = -bh / 2;
-    const points = stripPoints(lx, ly, sw, bh);
-
-    const bg = new PIXI.Graphics();
-    bg.lineStyle(3, 0x000000, 1).beginFill(COLOR_HEALTH_BG, 0.95).drawPolygon(points).endFill();
-    box.addChild(bg);
-
-    if (pct > 0) {
-      const fill = new PIXI.Graphics();
-      fill.beginFill(COLOR_HEALTH, 1).drawPolygon(points).endFill();
-      fill.beginFill(0xff6f60, 0.45).drawRect(lx, ly, sw, bh * 0.35).endFill();
-      box.addChild(fill);
-
-      if (pct < 1) {
-        const mask = new PIXI.Graphics();
-        mask.beginFill(0xffffff).drawRect(lx, ly - 1, sw * pct, bh + 2).endFill();
-        box.addChild(mask);
-        fill.mask = mask;
-      }
-    }
-
-    const outline = new PIXI.Graphics();
-    outline.lineStyle(3, 0x000000, 1).drawPolygon(points);
-    outline.lineStyle(1.2, COLOR_BRONZE, 0.95).drawPolygon(points);
-    box.addChild(outline);
-
-    if (sw >= fs * 1.5) {
-      const label = makeText(Math.round(strip.current), Math.min(fs, bh * 0.95));
-      label.anchor.set(0.5);
-      label.position.set(0, 0);
-      box.addChild(label);
-    }
-
-    hud.addChild(box);
-    // при клике по полоске «отзывается» и суммарное число здоровья
-    register?.("health", `strip:${i}`, box, { x: sx - gap / 2, y: sy, w: sw + gap, h: bh }, { pts: points }, ["hp"]);
+  const segs = [];
+  let length = 0;
+  for (let i = 0; i < path.length - 1; i++) {
+    const [ax, ay] = path[i];
+    const [bx, by] = path[i + 1];
+    const len = Math.hypot(bx - ax, by - ay);
+    // нормаль наружу от платформы
+    segs.push({ ax, ay, bx, by, len, from: length, nx: -(by - ay) / len, ny: (bx - ax) / len });
+    length += len;
   }
+
+  /** Точка на расстоянии d по линии и нормаль в ней (на изломах — «усовое» соединение) */
+  const at = (d) => {
+    const i = Math.max(0, segs.findIndex((s) => d <= s.from + s.len + 0.001));
+    const s = segs[i];
+    const t = clamp((d - s.from) / s.len, 0, 1);
+    let { nx, ny } = s;
+    const next = t > 0.999 ? segs[i + 1] : (t < 0.001 ? segs[i - 1] : null);
+    if (next) {
+      const k = 1 + s.nx * next.nx + s.ny * next.ny;
+      nx = (s.nx + next.nx) / k;
+      ny = (s.ny + next.ny) / k;
+    }
+    return { x: s.ax + (s.bx - s.ax) * t, y: s.ay + (s.by - s.ay) * t, nx, ny };
+  };
+
+  /** Многоугольник участка линии [d0, d1] толщиной 2h */
+  const ribbon = (d0, d1, h) => {
+    const stops = [d0, ...segs.map((s) => s.from).filter((d) => d > d0 && d < d1), d1].map(at);
+    return [
+      ...stops.flatMap((p) => [p.x + p.nx * h, p.y + p.ny * h]),
+      ...stops.reverse().flatMap((p) => [p.x - p.nx * h, p.y - p.ny * h])
+    ];
+  };
+
+  const box = new PIXI.Container();
+  box.position.set(cx, cy);
+  const g = new PIXI.Graphics();
+  g.lineStyle(3, 0x000000, 1).beginFill(COLOR_HEALTH_BG, 0.95).drawPolygon(ribbon(0, length, half)).endFill();
+
+  // Заполнение с переходом от красного к оранжевому
+  g.lineStyle(0);
+  const pieces = 32;
+  const filled = length * pct;
+  for (let i = 0; i < pieces; i++) {
+    const d0 = (length * i) / pieces;
+    if (d0 >= filled) break;
+    const t = i / (pieces - 1);
+    const color = (Math.round(0xd3 + (0xff - 0xd3) * t) << 16) | (Math.round(0x2a + (0x86 - 0x2a) * t) << 8) | 0x18;
+    g.beginFill(color, 1).drawPolygon(ribbon(d0, Math.min(filled, (length * (i + 1)) / pieces + 0.6), half - 1)).endFill();
+  }
+
+  // Засечки между полосками и стрелки под ними
+  const arrow = Math.max(4, thick * 0.8);
+  for (let i = 1; i < count; i++) {
+    const p = at((length * i) / count);
+    const tx = p.ny;
+    const ty = -p.nx;
+    g.lineStyle(Math.max(2, thick * 0.35), 0x000000, 1)
+      .moveTo(p.x + p.nx * (half + 1), p.y + p.ny * (half + 1))
+      .lineTo(p.x - p.nx * (half + 1), p.y - p.ny * (half + 1));
+    const tip = half + 1;
+    const base = tip + arrow;
+    g.lineStyle(1, 0x000000, 1).beginFill(0xffffff, 1).drawPolygon([
+      p.x + p.nx * tip, p.y + p.ny * tip,
+      p.x + p.nx * base + tx * arrow * 0.6, p.y + p.ny * base + ty * arrow * 0.6,
+      p.x + p.nx * base - tx * arrow * 0.6, p.y + p.ny * base - ty * arrow * 0.6
+    ]).endFill();
+  }
+  box.addChild(g);
+  hud.addChild(box);
+
+  // Кликается только низ линии, чтобы не перехватывать клики по ногам персонажа
+  const top = ry * 0.3;
+  register?.("health", "bar", box,
+    { x: cx - rx - offset - half, y: cy + top, w: (rx + offset + half) * 2, h: ry + offset + half - top },
+    { pts: ribbon(0, length, half + 2) }, ["hp"]);
 }
 
 /** Суммарное здоровье — крупное красное число с градиентом и толстой обводкой, как в бою */
@@ -394,27 +413,38 @@ function makeHealthTotal(data, size) {
   return label;
 }
 
-/** Выгорание — серебристый круглый значок с кольцом-индикатором (как у юнитов игры). Возвращает контейнер значка. */
-function drawBurnoutBadge(hud, burnout, cx, cy, r, fs) {
-  const pct = burnout.max > 0 ? clamp(burnout.value / burnout.max, 0, 1) : 0;
+/** Разум — круглый значок, как в Limbus Company: синий в плюсе, красный в минусе. Возвращает контейнер значка. */
+function drawSanityBadge(hud, sanity, cx, cy, r, fs) {
+  const { value, min, max } = sanity;
+  const [fill, ring, hi, text] = value > 0
+    ? [0x1d4380, 0x4f8fe8, 0xbcdcff, 0xe6f2ff]
+    : value < 0
+      ? [0x5c1717, 0xc8362c, 0xff9a8c, 0xffe3df]
+      : [0x33333b, 0x9a9aa2, 0xf0f0f4, 0xf0f0f4];
+  const limit = Math.abs(value > 0 ? max : min);
+  const pct = limit > 0 ? clamp(Math.abs(value) / limit, 0, 1) : 0;
+
   const box = new PIXI.Container();
   box.position.set(cx, cy);
 
   const g = new PIXI.Graphics();
-  g.lineStyle(3, 0x000000, 1).beginFill(0x0d0d10, 0.97).drawCircle(0, 0, r).endFill();
-  // серебристый ободок
-  g.lineStyle(Math.max(2, r * 0.16), 0x9a9aa2, 1).drawCircle(0, 0, r * 0.86);
+  g.lineStyle(3, 0x000000, 1).beginFill(fill, 0.97).drawCircle(0, 0, r).endFill();
+  g.lineStyle(Math.max(2, r * 0.18), ring, 1).drawCircle(0, 0, r * 0.84);
+  // дуга — насколько разум близок к пределу; в минусе идёт против часовой стрелки
   if (pct > 0) {
-    g.lineStyle(Math.max(2.5, r * 0.2), 0xf0f0f4, 1);
-    if (pct >= 1) g.drawCircle(0, 0, r * 0.74);
-    else g.arc(0, 0, r * 0.74, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+    g.lineStyle(Math.max(2, r * 0.14), hi, 1);
+    const start = -Math.PI / 2;
+    if (pct >= 1) g.drawCircle(0, 0, r * 0.84);
+    else {
+      const end = start + Math.PI * 2 * pct * Math.sign(value);
+      g.moveTo(Math.cos(start) * r * 0.84, Math.sin(start) * r * 0.84).arc(0, 0, r * 0.84, start, end, value < 0);
+    }
   }
   g.lineStyle(1.2, COLOR_BRONZE, 0.95).drawCircle(0, 0, r + 1);
   box.addChild(g);
 
-  const label = makeText(`${burnout.value}/${burnout.max}`, Math.min(fs * 1.0, r * 0.95), 0xcfe3ff);
+  const label = makeText(value, Math.min(fs * 1.3, r * 1.15), text);
   label.anchor.set(0.5);
-  label.position.set(0, 0);
   box.addChild(label);
 
   hud.addChild(box);
@@ -637,23 +667,27 @@ async function drawHud(token) {
 
   // Здоровье — число слева от платформы. Центр текста — его точка позиционирования, чтобы он сжимался из середины
   const hp = makeHealthTotal(data, clamp(w * 0.27, 20, 60));
-  const hpRight = cx - rx - 4;
+  // Полоса здоровья идёт вокруг платформы, число и значок отодвинуты за неё
+  const barThick = Math.round(clamp(w * 0.048, 7, 14));
+  const barOffset = barThick / 2 + 6;
+  const hpRight = cx - rx - barOffset - barThick / 2 - 4;
   const hpY = pcy - ry * 0.45;
   hp.anchor.set(0.5);
   hp.position.set(hpRight - hp.width / 2, hpY);
   hud.addChild(hp);
   register("health", "hp", hp, { x: hpRight - hp.width - 2, y: hpY - hp.height / 2, w: hp.width + 4, h: hp.height });
 
-  // Выгорание — значок справа от платформы, зеркально числу здоровья (тот же отступ, та же высота)
-  if (data.burnout) {
+  // Разум — значок справа от платформы, зеркально числу здоровья (тот же отступ, та же высота)
+  if (data.sanity) {
     const br = Math.round(clamp(hp.height * 0.44, 12, 32));
-    const bx = cx + rx + 4 + br;
-    const badge = drawBurnoutBadge(hud, data.burnout, bx, hpY, br, fs);
-    register("burnout", "burnout", badge, { x: bx - br, y: hpY - br, w: br * 2, h: br * 2 }, { radius: br });
+    const bx = cx + rx + barOffset + barThick / 2 + 4 + br;
+    const badge = drawSanityBadge(hud, data.sanity, bx, hpY, br, fs);
+    register("sanity", "sanity", badge, { x: bx - br, y: hpY - br, w: br * 2, h: br * 2 }, { radius: br });
   }
 
   // Под платформой
-  let y = pcy + ry + gap * 1.6;
+  drawHealth(hud, data, cx, pcy, rx, ry, barOffset, barThick, register);
+  let y = pcy + ry + barOffset + barThick * 1.3 + gap;
 
   // Имя — тегом сбоку от рамки, на уровне верхней скобки
   const showName = token.document.displayName !== CONST.TOKEN_DISPLAY_MODES.NONE;
@@ -661,13 +695,6 @@ async function drawHud(token) {
     const th = Math.round(clamp(w * 0.13, 18, 34));
     drawNameTag(hud, token.document.name, frame.right + gap * 1.5, frame.top + gap, th, w * 1.6);
   }
-
-  // Полоски здоровья дугой
-  const sh = Math.round(clamp(w * 0.085, 11, 22));
-  const curve = Math.round(sh * 0.4);
-  const stripsW = rx * 2.1;
-  drawHealth(hud, data, cx - stripsW / 2, y, stripsW, sh, fs * 0.95, curve, register);
-  y += sh + curve + gap;
 
   // Ряд иконок: травмы, истощение, статус-эффекты (число слева от иконки).
   // Владельцу травмы и истощение показываются и при 0 (приглушёнными), чтобы было на чём править значение.
@@ -854,9 +881,9 @@ function describe(token, key) {
       return { label: "Здоровье", value: number(system.health?.value), min: 0, max: number(system.health?.max) };
     case "light":
       return { label: "Свет", value: number(system.light?.value), min: 0, max: clamp(number(system.light?.max), 0, 10) };
-    case "burnout":
+    case "sanity":
       return actor.type === "character"
-        ? { label: "Выгорание", value: number(system.burnout?.value), min: 0, max: MAX_COUNT }
+        ? { label: "Разум", value: number(system.sanity?.value), min: number(system.sanity?.min), max: number(system.sanity?.max) }
         : null;
     case "trauma":
       return { label: "Травмы", value: number(system.health?.trauma), min: 0, max: TRAUMA_SLOTS };
@@ -938,9 +965,8 @@ async function applyChange(token, key, steps) {
     case "light":
       await actor.update({ "system.light.value": target });
       break;
-    case "burnout":
-      if (delta > 0) await actor.addBurnout(delta);
-      else await actor.clearBurnout(-delta);
+    case "sanity":
+      await actor.changeSanity(delta);
       break;
     case "trauma":
       await actor.update({ "system.health.trauma": target });

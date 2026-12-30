@@ -240,3 +240,9 @@ export async function removeLegacyItemTypes() {
     ui.notifications.info(`Fixers-Losers: удалены предметы старого класса «${LEGACY_ITEM_TYPES[type] ?? type}» (${n}). ${hint}`);
   }
 }
+
+/** Создать противодействие персонажам, у которых его ещё нет (выполняет только мастер) */
+export async function ensureCounters() {
+  if (game.users.activeGM?.id !== game.user.id) return;
+  for (const actor of game.actors) await actor.ensureCounter();
+}

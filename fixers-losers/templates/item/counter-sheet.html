@@ -1,7 +1,7 @@
 <form class="{{cssClass}} flexcol" autocomplete="off">
 
   <header class="sheet-header">
-    <img class="profile-img" src="{{item.img}}" data-edit="img" title="{{item.name}}" />
+    <img class="profile-img" src="{{counterIcon}}" title="{{item.name}}" />
     <div class="header-fields">
       <h1 class="charname">
         <input name="name" type="text" value="{{item.name}}" placeholder="Название противодействия" />
@@ -38,11 +38,11 @@
       </div>
 
       <div style="background: #0a0a0e; padding: 12px; border-radius: 5px; margin-top: 10px; font-size: 12px;">
-        <p style="margin: 0 0 6px;"><strong>Как работает противодействие</strong> (тратится за 1 свет в фазе разрешения боя; урон вносится в окне столкновения):</p>
+        <p style="margin: 0 0 6px;"><strong>Как работает противодействие</strong> (тратится за 2 света в фазе разрешения боя):</p>
         <ul style="margin: 0; padding-left: 18px;">
-          <li><strong>Уклонение:</strong> проверка с 1 зелёной монетой игрока и 1 красной монетой мастера. При победе игрока ничего не происходит, при победе мастера игрок получает урон атаки мастера ×2.</li>
-          <li><strong>Блок:</strong> без проверки, игрок получает урон атаки мастера.</li>
-          <li><strong>Выпад:</strong> без проверки, игрок получает урон атаки мастера ×2, а мастер — урон атаки игрока ×2 и ещё +3.</li>
+          <li><strong>Уклонение:</strong> даёт тебе 3 стака <strong>[Вёрткость]</strong></li>
+          <li><strong>Блок:</strong> даёт тебе 3 стака <strong>[Терпение]</strong></li>
+          <li><strong>Выпад:</strong>  даёт тебе 3 стака <strong>[Пыл]</strong></li>
         </ul>
       </div>
 

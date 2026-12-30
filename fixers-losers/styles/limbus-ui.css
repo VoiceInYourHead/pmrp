@@ -3170,8 +3170,8 @@ details.fl-card-x[open] > .fl-card-head { border-bottom: 2px solid var(--lb-bron
 
 /* Стороны: монеты ведут к значку, под ним наклонная лента с названием */
 .fl-clash-win .fl-cl-side { display: grid; align-content: start; align-items: center; gap: 0; padding-top: 14px; }
-.fl-clash-win .fl-cl-side.s0 { grid-template-columns: minmax(0, 1fr) 118px; grid-template-areas: "line hex" "name name"; }
-.fl-clash-win .fl-cl-side.s1 { grid-template-columns: 118px minmax(0, 1fr); grid-template-areas: "hex line" "name name"; }
+.fl-clash-win .fl-cl-side.s0 { grid-template-columns: minmax(0, 1fr) 118px; grid-template-areas: "resist hex" "line hex" "name name"; }
+.fl-clash-win .fl-cl-side.s1 { grid-template-columns: 118px minmax(0, 1fr); grid-template-areas: "hex resist" "hex line" "name name"; }
 .fl-clash-win .fl-cl-info { display: contents; }
 .fl-clash-win .fl-cl-hex { grid-area: hex; display: flex; align-items: center; justify-content: center; min-height: 112px; }
 .fl-clash-win .fl-cl-hex .fl-atk-ico { --s: 104px !important; filter: drop-shadow(0 0 3px var(--side)) drop-shadow(0 0 12px var(--side)); }
@@ -3195,6 +3195,12 @@ details.fl-card-x[open] > .fl-card-head { border-bottom: 2px solid var(--lb-bron
   clip-path: polygon(0 0, 100% 0, 100% 100%, 14px 100%);
   transform: rotate(6deg);
 }
+/* Лента названия — цвета типа урона, как рамка значка (а не цвета стороны) */
+.fl-clash-win .fl-cl-name.t-slash { --name: #b3261c; }
+.fl-clash-win .fl-cl-name.t-pierce { --name: #1f66ad; }
+.fl-clash-win .fl-cl-name.t-blunt { --name: #b07d0a; }
+.fl-clash-win .fl-cl-side .fl-cl-name:is(.t-slash, .t-pierce, .t-blunt) { color: #fff; text-shadow: 0 1px 2px #000, 0 0 3px #000; background: linear-gradient(90deg, transparent, var(--name) 30%); }
+.fl-clash-win .fl-cl-side.s1 .fl-cl-name:is(.t-slash, .t-pierce, .t-blunt) { background: linear-gradient(270deg, transparent, var(--name) 30%); }
 
 /* Центр: вспышка удара, кнопка раунда и результат */
 .fl-clash-win .fl-cl-center { position: relative; isolation: isolate; padding-top: 40px; }
@@ -3364,8 +3370,8 @@ details.fl-card-x[open] > .fl-card-head { border-bottom: 2px solid var(--lb-bron
 /* Атака: лента названия цвета типа урона, крупный значок, монеты и числа */
 .fl-atk-tip { --atk: #8a5530; min-width: 270px; }
 .fl-atk-tip:has(> .t-slash) { --atk: #b3261c; }
-.fl-atk-tip:has(> .t-pierce) { --atk: #b07d0a; }
-.fl-atk-tip:has(> .t-blunt) { --atk: #1f66ad; }
+.fl-atk-tip:has(> .t-pierce) { --atk: #1f66ad; }
+.fl-atk-tip:has(> .t-blunt) { --atk: #b07d0a; }
 .fl-atk-tip .fl-atk-tip-head {
   justify-content: center; margin: 2px 10px 0; padding: 3px 14px; border: 2px solid #000; border-image: none;
   background: var(--lb-scan), var(--atk); box-shadow: inset 0 0 0 2px rgba(255, 220, 160, 0.45), 0 0 10px var(--atk);
@@ -3428,8 +3434,8 @@ details.fl-card-x[open] > .fl-card-head { border-bottom: 2px solid var(--lb-bron
   border: 2px solid #000; border-left: 5px solid var(--atk); box-shadow: inset 0 0 0 1px var(--lb-bronze-lo);
 }
 .fl-pick button.fl-pick-card.t-slash { --atk: #b3261c; }
-.fl-pick button.fl-pick-card.t-pierce { --atk: #b07d0a; }
-.fl-pick button.fl-pick-card.t-blunt { --atk: #1f66ad; }
+.fl-pick button.fl-pick-card.t-pierce { --atk: #1f66ad; }
+.fl-pick button.fl-pick-card.t-blunt { --atk: #b07d0a; }
 .fl-pick button.fl-pick-card:hover { box-shadow: inset 0 0 0 2px var(--lb-orange), 0 0 10px var(--lb-glow); filter: brightness(1.15); }
 .fl-pick button.fl-pick-card.chosen { box-shadow: inset 0 0 0 2px #ffd21f, 0 0 12px rgba(255, 210, 31, 0.6); }
 .fl-pick .fl-atk-ico { filter: drop-shadow(0 0 6px var(--atk)); }
@@ -3445,3 +3451,79 @@ details.fl-card-x[open] > .fl-card-head { border-bottom: 2px solid var(--lb-bron
 .fl-pick em { flex-wrap: wrap; gap: 2px; }
 .fl-pick em img.coin-img { width: 19px; height: 19px; margin: 0; }
 .fl-pick button.fl-pick-default { min-height: 30px; margin: 0; padding: 0 8px; color: var(--lb-cream); background: none; border: 8px solid transparent; border-image: var(--lb-img-plate) 44 fill / 8px stretch; box-shadow: none; }
+
+/* ===== Вкладка снаряжения: слоты, автомат, окно предмета ===== */
+.fl-doll{position:relative;width:420px;height:374px;margin:8px auto 22px}
+.fl-doll-slot{position:absolute;width:26.8%;aspect-ratio:124/118;background:url("../assets/ui_icons/inventory_ui/sactx-1-1024x2048-DXT5_BC3-EgoGift-0d84aeca_03.png") center/100% 100% no-repeat}
+.fl-inv-item{cursor:pointer;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.fl-inv-item img{max-width:86%;max-height:100%;border:0;object-fit:contain}
+.fl-inv-item:hover img{filter:drop-shadow(0 0 4px #e8b36a)}
+.fl-vm{position:relative;width:370px;aspect-ratio:391/533;margin:0 auto 8px;background:url("../assets/ui_icons/inventory_ui/sactx-1-1024x1024-DXT5_BC3-EgoGiftSelection-282f194b_06.png") center/100% 100% no-repeat}
+.fl-vm-title{position:absolute;left:8%;width:84%;top:5.5%;height:11%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px}
+.fl-vm-shelf{position:absolute;left:9%;width:66%;height:16.5%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:100%;margin:0;padding:0}
+.fl-vm-shelf .fl-inv-item{min-height:0;align-items:flex-end;padding:0;margin:0;border:0;background:none}
+.fixers-losers .fl-vm-next,.fixers-losers .fl-card-toggle{position:absolute;border:0;padding:0;margin:0;min-height:0;box-shadow:none;cursor:pointer;background:center/contain no-repeat transparent}
+.fixers-losers .fl-vm-next{left:79%;top:83%;width:15%;height:11%;background-image:url("../assets/ui_icons/inventory_ui/MainUI_MyRoom_1_10.png")}
+.fl-item-card .window-content{padding:6px;background:#1b1410;overflow:hidden}
+.fl-card{position:relative;height:100%;color:#fff;border-radius:10px;background:url("../assets/ui_icons/inventory_ui/BattleUI_Choice_8_01.png") center/100% 100% no-repeat}
+.fl-card-icon{position:absolute;left:10px;top:18px;width:142px;height:132px;background:url("../assets/ui_icons/inventory_ui/sactx-0-1024x2048-DXT5_BC3-EgoGift-0d84aeca_03.png") center/100% 100% no-repeat;display:flex;align-items:center;justify-content:center}
+.fl-card-icon img{width:70%;height:70%;border:0;object-fit:contain}
+.fl-card-info{position:absolute;left:156px;right:8px;top:12px;height:148px;padding:14px 18px 8px 24px;display:flex;flex-direction:column;background:url("../assets/ui_icons/inventory_ui/BattleUI_Choice 1_29.png") center/100% 100% no-repeat}
+.fl-card-desc{flex:1;overflow-y:auto;white-space:pre-wrap;font-size:13px}
+.fl-card-meta{display:flex;justify-content:flex-end;align-items:center;gap:4px}
+.fl-card-cost{width:46px;height:46px;display:flex;align-items:center;justify-content:center;font-size:17px;background:url("../assets/ui_icons/inventory_ui/MainUI_BattleSelection_5_04.png") center/contain no-repeat}
+.fl-card-type{width:200px;height:44px;display:flex;flex-direction:column;justify-content:center;padding-left:10px;background:url("../assets/ui_icons/inventory_ui/BattleUI_Popup_4_19.png") center/100% 100% no-repeat}
+.fl-card-type b{color:#2ea8ff}
+.fl-card-type span{padding-left:36px}
+.fl-card-name{position:absolute;left:12px;top:162px;width:310px;height:34px;line-height:34px;text-align:center;color:#111;font-size:15px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;background:url("../assets/ui_icons/inventory_ui/BattleUI_Choice 1_22.png") center/100% 100% no-repeat}
+.fl-card-actions{position:absolute;right:58px;top:170px;display:flex;gap:12px;font-size:15px}
+.fl-card-actions a{color:#fff}
+.fixers-losers .fl-card-toggle{right:14px;top:162px;width:36px;height:36px;background-image:url("../assets/ui_icons/inventory_ui/BattleUI_CretureCodex_2_03.png");transform:rotate(-45deg)}
+.fl-card-triggers{position:absolute;left:12px;right:12px;top:208px;bottom:10px;overflow-y:auto}
+
+/* Подписи слотов и типографика окна предмета */
+.fl-doll-label{position:absolute;top:calc(100% - 2px);left:-4px;right:-4px;text-align:center;white-space:nowrap;font:500 13px/16px "Limbus Condensed","Oswald",sans-serif;color:#e8c79a;text-shadow:0 0 3px #000,0 1px 2px #000;pointer-events:none}
+.fl-card-info{overflow:hidden;padding:20px 22px 6px 24px}
+.fl-card-desc{min-height:0;overflow-x:hidden;overflow-wrap:anywhere;transform:rotate(-3deg);font:400 15px/1.3 "Limbus Condensed","Oswald",sans-serif}
+.fl-card-meta{flex:none}
+.fl-card-cost{font:600 20px "Limbus Condensed","Oswald",sans-serif}
+.fl-card-type{min-width:0;font:500 17px/19px "Limbus Condensed","Oswald",sans-serif}
+.fl-card-type b,.fl-card-type span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl-card-type b{font-weight:600;letter-spacing:.3px}
+.fl-card-name{box-sizing:border-box;width:360px;height:36px;line-height:normal;padding:0 34px 0 22px;display:flex;align-items:center;justify-content:center;white-space:normal}
+.fl-card-name span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;text-shadow:none;font:600 16px/17px "Limbus Condensed","Oswald",sans-serif;color:#111}
+
+/* Плашки развёрнуты и наклонены как в концепте: фон на ::before, текст не зеркалится */
+.fl-card-type,.fl-card-name{background:none;isolation:isolate}
+.fl-card-type{position:relative;transform:rotate(-2deg)}
+.fl-card-name{transform:rotate(-1.5deg)}
+.fl-card-type::before,.fl-card-name::before{content:"";position:absolute;inset:0;z-index:-1;background:center/100% 100% no-repeat}
+.fl-card-type::before{background-image:url("../assets/ui_icons/inventory_ui/BattleUI_Popup_4_19.png");transform:rotate(180deg)}
+.fl-card-name::before{background-image:url("../assets/ui_icons/inventory_ui/BattleUI_Choice 1_22.png");transform:scaleX(-1)}
+.fl-card-name{padding:0 22px 0 46px}
+.fl-card-name span{font-size:15px;line-height:16px}
+
+/* ---------- Сопротивления: лист, панель токена, окно столкновения ---------- */
+.fixers-losers .fl-res-head { width: 18px; height: 18px; border: 0; vertical-align: middle; }
+.fl-resists { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; text-align: center; }
+.fixers-losers .fl-resists .fl-res-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  width: 100%; height: auto; min-height: 0; margin: 0; padding: 2px 0;
+  background: transparent; border: 0; box-shadow: none; line-height: 1.1; cursor: pointer;
+}
+.fixers-losers .fl-resists .fl-res-btn:hover img { filter: brightness(1.25); }
+.fl-resists img { width: 52px; height: 50px; object-fit: contain; border: 0; }
+.fl-res-name { font-size: 13px; white-space: nowrap; text-shadow: 0 1px 2px #000; }
+.fl-res-name.lv-2 { color: #ff1a1a; }
+.fl-res-name.lv-1 { color: #ff8a6b; }
+.fl-res-name.lv0 { color: #fff; }
+.fl-res-name.lv1 { color: #b89a8c; }
+.fl-res-name.lv2 { color: #8a8a8a; }
+.fl-res-cell { display: flex; flex-direction: column; align-items: center; }
+.fl-res-cell small { font-size: 10px; opacity: 0.7; }
+.fl-res-note { margin: 4px 0 0; font-size: 11px; text-align: center; color: #ff8a6b; }
+.fl-clash-win .fl-cl-resist { grid-area: resist; min-height: 18px; text-align: center; }
+.fixers-losers .fl-label img.fl-res-head { display: inline-block; margin: 0 4px 0 0; }
+.fixers-losers .fl-resists button.fl-res-btn, .fixers-losers .fl-resists button.fl-res-btn:hover {
+  background: transparent !important; border: 0 !important; box-shadow: none !important; text-transform: none;
+}

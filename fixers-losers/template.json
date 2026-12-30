@@ -10,6 +10,11 @@
           "strips": 2,
           "trauma": 0
         },
+        "resistances": {
+          "slash": 0,
+          "pierce": 0,
+          "blunt": 0
+        },
         "light": {
           "value": 3,
           "max": 5

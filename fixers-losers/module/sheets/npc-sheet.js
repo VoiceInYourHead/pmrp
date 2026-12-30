@@ -1,3 +1,4 @@
+import { resistanceSheetHtml, activateResistanceListeners } from "../resistances.js";
 import { prepareStatuses, activateStatusListeners } from "./statuses.js";
 import { prepareAttacks, activateAttackListeners } from "./attacks.js";
 import { buildTriggerViews, activateTriggerListeners, handleTriggerDrop, getDragData } from "./triggers.js";
@@ -50,6 +51,8 @@ export class FixersLosersNPCSheet extends ActorSheet {
     // Карточки атак (по концепту)
     prepareAttacks(this, context);
 
+    context.resistanceBlock = resistanceSheetHtml(this.actor);
+
     return context;
   }
 
@@ -82,6 +85,7 @@ export class FixersLosersNPCSheet extends ActorSheet {
 
     // Блок статус-эффектов
     activateStatusListeners(this, html);
+    activateResistanceListeners(this, html);
 
     html.find('.item-chat').click(this._onItemChat.bind(this));
 

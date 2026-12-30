@@ -22,15 +22,15 @@
 import {
   canView, canEdit, actionSlotsLayout, getFrame, getTexture, getView, clientToWorld, isActionBusy
 } from "./token-hud.js";
-import { buildCoins, DEFAULT_ITEM_IMG } from "./sheets/attacks.js";
+import { buildCoins, DEFAULT_ITEM_IMG, attackCardHtml, frameOf } from "./sheets/attacks.js";
 
 const ASSET_PATH = "systems/fixers-losers/assets";
-/** Рамка атаки (нейтральная) */
+/** Нейтральная рамка: для скрытой атаки (у остальных — рамка по типу урона) */
 const ICON_FRAME = `${ASSET_PATH}/ui_icons/attacks/Def1.png`;
 /** Вопросительный знак для скрытой атаки */
 const ICON_UNKNOWN = `${ASSET_PATH}/ui_icons/Event_Encounter_Icon.png`;
 /** Иконка атаки без собственной картинки */
-const ICON_FALLBACK = `${ASSET_PATH}/ui_icons/Counter.png`;
+const ICON_FALLBACK = `${ASSET_PATH}/ui_icons/SkillAttack.png`;
 const ICON_OPEN = `${ASSET_PATH}/ui_icons/SkillAttack.png`;
 
 const FLAG = "chosenAttack";
@@ -95,8 +95,9 @@ const attacksOf = (actor) => (actor?.items?.filter?.((item) => item.type === "at
 /** Картинка атаки: своя или запасная (тогда вписывается целиком, а не заполняет рамку) */
 export function iconOf(item) {
   const img = item?.img;
-  if (img && img !== DEFAULT_ITEM_IMG) return { path: img, contain: false };
-  return { path: ICON_FALLBACK, contain: true };
+  const frame = frameOf(item?.system?.damageType);
+  if (img && img !== DEFAULT_ITEM_IMG) return { path: img, contain: false, frame };
+  return { path: ICON_FALLBACK, contain: true, frame };
 }
 
 /**
@@ -261,8 +262,11 @@ async function rebuild(token) {
     paths.add(ICON_FRAME);
     paths.add(ICON_UNKNOWN);
   }
-  if (placedLook) paths.add(placedLook.path);
-  for (const look of rowLooks.values()) paths.add(look.path);
+  for (const look of [placedLook, ...rowLooks.values()]) {
+    if (!look) continue;
+    paths.add(look.path);
+    if (look.frame) paths.add(look.frame);
+  }
 
   const textures = new Map();
   await Promise.all([...paths].map(async (path) => textures.set(path, await getTexture(path))));
@@ -275,7 +279,6 @@ async function rebuild(token) {
   clearToken(token);
   if (!paths.size) return;
 
-  const frameTex = textures.get(ICON_FRAME);
   const unknownTex = textures.get(ICON_UNKNOWN);
   const rects = { row: [], placed: null };
   const frame = getFrame(token);
@@ -293,7 +296,7 @@ async function rebuild(token) {
     box.position.set(cx, cy);
     box.addChild(buildIcon({
       image: textures.get(placedLook.path),
-      frame: frameTex,
+      frame: textures.get(placedLook.frame ?? ICON_FRAME),
       size,
       contain: placedLook.contain,
       badge: placedLook.badge ? unknownTex : null
@@ -327,7 +330,7 @@ async function rebuild(token) {
       const cx = startX + size / 2 + index * step;
       const icon = buildIcon({
         image: textures.get(look.path),
-        frame: frameTex,
+        frame: textures.get(look.frame),
         size,
         contain: look.contain,
         glow: !choice?.concealed && choice?.itemId === item.id
@@ -368,7 +371,7 @@ function rebuildActorTokens(actor) {
 export function domIcon(look, size) {
   return `<span class="fl-atk-ico${look.contain ? " contain" : ""}" style="--s:${size}px">`
     + `<i class="bg"></i><img class="pic" src="${esc(safeUrl(look.path))}" alt="">`
-    + `<img class="fr" src="${esc(safeUrl(ICON_FRAME))}" alt=""></span>`;
+    + `<img class="fr" src="${esc(safeUrl(look.frame ?? ICON_FRAME))}" alt=""></span>`;
 }
 
 /* -------------------------------------------- */
@@ -435,13 +438,14 @@ function clientRectOf(token, local) {
   return { left: Math.min(a.x, b.x), right: Math.max(a.x, b.x), top: Math.min(a.y, b.y), bottom: Math.max(a.y, b.y) };
 }
 
-function showTip(html, anchor, key) {
+function showTip(html, anchor, key, card = false) {
   if (!state.tip) {
     state.tip = document.createElement("div");
-    state.tip.className = "fl-atk-tip";
     document.body.appendChild(state.tip);
   }
   const el = state.tip;
+  // Атака показывается той же карточкой, что и на листе
+  el.className = card ? "fl-tip fl-tip-attack fl-tip-token" : "fl-atk-tip";
   el.innerHTML = html;
   el.style.display = "block";
   state.tipKey = key;
@@ -454,11 +458,15 @@ function showTip(html, anchor, key) {
   const top = clamp(anchor.top, 8, Math.max(8, window.innerHeight - h - 8));
   el.style.left = `${Math.round(left)}px`;
   el.style.top = `${Math.round(top)}px`;
+  void el.offsetWidth; // чтобы появление было плавным
+  el.classList.add("visible");
 }
 
 function hideTip() {
+  clearTimeout(state.tipTimer);
+  state.pendingKey = null;
   state.tipKey = null;
-  if (state.tip) state.tip.style.display = "none";
+  state.tip?.classList.remove("visible");
 }
 
 /* -------------------------------------------- */
@@ -511,27 +519,35 @@ function updateHover() {
 
   let html;
   let key;
+  let card = true;
   if (kind === "row") {
     const item = cell.item ?? token.actor?.items?.get(cell.itemId);
     if (!item) return hideTip();
     key = `row:${token.id}:${item.id}`;
-    html = attackTipHtml(item, canEdit(token.actor) ? "Перетащите на токен, чтобы приготовить атаку" : "");
+    html = attackCardHtml(item, { hint: canEdit(token.actor) ? "Перетащите на токен, чтобы приготовить атаку" : "" });
   } else {
     const choice = resolveChoice(token.document);
     if (!choice) return hideTip();
     if (choice.concealed) {
       key = `placed:${token.id}:hidden`;
       html = concealedTipHtml();
+      card = false;
     } else if (choice.item) {
       key = `placed:${token.id}:${choice.item.id}`;
-      html = attackTipHtml(choice.item, owner && token.controlled ? "ЛКМ — убрать атаку" : "");
+      html = attackCardHtml(choice.item, { hint: owner && token.controlled ? "ЛКМ — убрать атаку" : "" });
     } else {
       return hideTip();
     }
   }
 
-  if (state.tipKey === key) return;
-  showTip(html, clientRectOf(token, cell), key);
+  if (state.tipKey === key || state.pendingKey === key) return;
+  // Появление с задержкой; прежняя подсказка тем временем гаснет
+  hideTip();
+  state.pendingKey = key;
+  state.tipTimer = setTimeout(() => {
+    state.pendingKey = null;
+    if (!token.destroyed) showTip(html, clientRectOf(token, cell), key, card);
+  }, 350);
 }
 
 /* -------------------------------------------- */
@@ -782,11 +798,21 @@ function onKeyDown(event) {
   finishDrag(false);
 }
 
+/** Колесо над значком атаки прокручивает длинные триггеры карточки, а не масштабирует сцену */
+function onWheel(event) {
+  if (!state.tipKey || event.target !== getView()) return;
+  const body = state.tip?.querySelector(".fl-atkcard-triggers");
+  if (!body || body.scrollHeight <= body.clientHeight + 1) return;
+  stop(event);
+  body.scrollTop += event.deltaY;
+}
+
 /* -------------------------------------------- */
 /*  Регистрация                                 */
 /* -------------------------------------------- */
 
 export function registerTokenAttacks() {
+  window.addEventListener("wheel", onWheel, { capture: true, passive: false });
   window.addEventListener("pointerdown", onPointerDown, { capture: true });
   window.addEventListener("pointerup", onPointerUp, { capture: true });
   window.addEventListener("pointermove", onPointerMove, { capture: true, passive: true });

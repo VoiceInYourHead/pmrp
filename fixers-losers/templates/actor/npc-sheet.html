@@ -80,6 +80,9 @@
             <div class="fl-trauma-cell{{#if this.filled}} filled{{/if}}" data-resource="trauma" data-index="{{this.index}}"></div>
             {{/each}}
           </div>
+
+          {{!-- Сопротивления: ЛКМ повышает уровень, ПКМ понижает --}}
+          {{{resistanceBlock}}}
         </div>
 
         {{!-- Light: горизонтальная полоска. -/+ по бокам меняют максимум, клик по ячейке меняет текущее значение --}}
@@ -110,13 +113,15 @@
     {{!-- Attacks Tab --}}
     <div class="tab" data-group="primary" data-tab="attacks">
 
-      <h3>Атаки</h3>
+      <div class="fl-battle">
+        {{> "systems/fixers-losers/templates/parts/attacks.html"}}
 
-      {{> "systems/fixers-losers/templates/parts/attacks.html"}}
+        <button type="button" class="item-create" data-type="attack">
+          <i class="fas fa-plus"></i> Добавить атаку
+        </button>
 
-      <button type="button" class="item-create" data-type="attack">
-        <i class="fas fa-plus"></i> Добавить атаку
-      </button>
+        <div class="fl-battle-bottom"><div class="fl-trash" title="Перетащите атаку сюда, чтобы удалить"><i class="fas fa-trash-can"></i></div></div>
+      </div>
 
       {{!-- Equipment --}}
       <h3 style="margin-top: 20px;">Способности</h3>

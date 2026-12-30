@@ -25,6 +25,20 @@ export class FixersLosersActor extends Actor {
     return this.isBurnedOut ? 2 : 1;
   }
 
+  /** @override — у нового персонажа сразу есть противодействие */
+  async _onCreate(data, options, userId) {
+    super._onCreate(data, options, userId);
+    if (userId === game.user.id && !this.pack) await this.ensureCounter();
+  }
+
+  /** Создать противодействие персонажу, у которого его нет */
+  async ensureCounter() {
+    if (this.type !== 'character' || this.items.some((i) => i.type === 'counter')) return;
+    await this.createEmbeddedDocuments('Item', [
+      { name: 'Противодействие', type: 'counter', system: { counterType: 'dodge' } }
+    ]);
+  }
+
   /** @override */
   prepareBaseData() {
     // Подготовка базовых данных перед применением эффектов

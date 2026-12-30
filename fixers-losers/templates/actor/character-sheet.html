@@ -112,6 +112,9 @@
             <div class="fl-trauma-cell{{#if this.filled}} filled{{/if}}" data-resource="trauma" data-index="{{this.index}}"></div>
             {{/each}}
           </div>
+
+          {{!-- Сопротивления: ЛКМ повышает уровень, ПКМ понижает --}}
+          {{{resistanceBlock}}}
         </div>
 
         {{!-- Sanity: отметка текущего рассудка. -/+ по бокам двигают отметку, кнопки ниже меняют пределы --}}
@@ -264,115 +267,29 @@
 
     {{!-- Equipment Tab --}}
     <div class="tab" data-group="primary" data-tab="equipment">
-
-      {{!-- Equipment List --}}
-      <h3 style="margin-top: 20px;">Все предметы</h3>
-      
-      <div class="items-list">
-        {{#each equipment}}
-        <div class="item equipment-item fl-equip {{#if (eq this.system.equipmentType "reactive")}}reactive{{else}}instant{{/if}}" data-item-id="{{this._id}}">
-          
-          {{!-- Шапка предмета --}}
-          <div class="item-header-row fl-equip-head">
-            <div class="item-name fl-equip-name">
-              <i class="fas fa-chevron-right toggle-icon"></i>
-              <span class="fl-equip-title">{{this.name}}</span>
-              {{#if (eq this.system.equipmentType "reactive")}}
-                <span class="fl-equip-type key">Ключевое</span>
-              {{else}}
-                <span class="fl-equip-type inst">Мгновенное</span>
-              {{/if}}
-            </div>
-            
-            <div class="item-controls fl-equip-controls">
-              {{#if (eq this.system.equipmentType "instant")}}
-              <a class="item-use" title="Использовать"><i class="fas fa-hand-sparkles"></i></a>
-              {{/if}}
-              
-              {{!-- НОВАЯ КНОПКА --}}
-              <a class="item-chat" title="Вывести в чат"><i class="fas fa-comment-alt"></i></a>
-              
-              <a class="item-edit" title="Редактировать"><i class="fas fa-edit"></i></a>
-              <a class="item-delete" title="Удалить"><i class="fas fa-trash"></i></a>
-            </div>
-          </div>
-
-          {{!-- Выпадающий список (Описание -> Слот -> Триггеры -> Картинка) --}}
-          <div class="item-triggers-dropdown fl-equip-body">
-            
-            {{!-- 1. Описание предмета --}}
-            {{#if this.system.description}}
-              <div class="fl-equip-desc">
-                {{this.system.description}}
-              </div>
-            {{/if}}
-
-            {{!-- 2. Тип слота (только для реактивных) --}}
-            {{#if (eq this.system.equipmentType "reactive")}}
-              <div class="fl-equip-slot">
-                <strong>Слот:</strong> 
-                {{#if (eq this.system.slotType "armor")}}
-                  Одежда
-                {{else if (eq this.system.slotType "weapon")}}
-                  Оружие
-                {{else if (eq this.system.slotType "special")}}
-                  Спец-предмет
-                {{else if (eq this.system.slotType "custom")}}
-                  Пользовательский
-                {{else}}
-                  {{#if this.system.slotType}}{{this.system.slotType}}{{else}}Не указан{{/if}}
-                {{/if}}
-              </div>
-            {{/if}}
-
-            {{!-- 3. Триггеры (можно добавлять в любое снаряжение; перетащите триггер из компендиума или создайте новый) --}}
-            <div class="fl-equip-mods">
-              {{> "systems/fixers-losers/templates/parts/trigger-list.html" ownerId=this._id triggers=this.triggerViews allowAdd=this.triggerAllowAdd}}
-            </div>
-
-            {{!-- 4. Изображение предмета (в самом низу) --}}
-            {{#if this.img}}
-              <div class="fl-equip-img">
-                <img src="{{this.img}}" title="{{this.name}}" />
-              </div>
-            {{/if}}
-
-          </div>
-
-        </div>
-        {{/each}}
-      </div>
-
-      <button type="button" class="item-create" data-type="equipment" style="margin-top: 10px;">
-        <i class="fas fa-plus"></i> Добавить снаряжение
-      </button>
-
+      {{#with equipmentView}}
+        {{> "systems/fixers-losers/templates/parts/equipment.html"}}
+      {{/with}}
     </div>
 
     {{!-- Attacks Tab --}}
     <div class="tab" data-group="primary" data-tab="attacks">
+      <div class="fl-battle">
 
-      <h3>Атаки ({{attacks.length}} / {{system.attacks.maxAttacks}})</h3>
+        {{> "systems/fixers-losers/templates/parts/attacks.html"}}
 
-      {{> "systems/fixers-losers/templates/parts/attacks.html"}}
+        {{#if (lt attacks.length system.attacks.maxAttacks)}}
+        <button type="button" class="add-attack">
+          <i class="fas fa-plus"></i> Добавить атаку
+        </button>
+        {{/if}}
 
-      {{#if (lt attacks.length system.attacks.maxAttacks)}}
-      <button type="button" class="add-attack">
-        <i class="fas fa-plus"></i> Добавить атаку
-      </button>
-      {{/if}}
+        <div class="fl-battle-bottom">
+          {{> "systems/fixers-losers/templates/parts/counters.html"}}
+          <div class="fl-trash" title="Перетащите атаку сюда, чтобы удалить"><i class="fas fa-trash-can"></i></div>
+        </div>
 
-      {{!-- Противодействие: подраздел под атаками. Карточку можно создать здесь или перетащить из компендиума «Противодействия» --}}
-      <div class="fl-counters-header">
-        <h3 class="fl-counters-title">{{{uiIcon "counter"}}} Противодействие ({{counters.length}})</h3>
       </div>
-
-      {{> "systems/fixers-losers/templates/parts/counters.html"}}
-
-      <button type="button" class="add-counter fl-counters-add">
-        <i class="fas fa-plus"></i> Добавить противодействие
-      </button>
-
     </div>
 
     {{!-- Notes Tab --}}

@@ -17,6 +17,7 @@
  * следует за ним при панорамировании и масштабировании.
  */
 
+import { resistanceInfoHtml } from "./resistances.js";
 import { findRace } from "./sheets/races.js";
 import { statusIcon } from "./sheets/statuses.js";
 import { getFrame, syncHud, canView } from "./token-hud.js";
@@ -121,6 +122,7 @@ function buildBody(actor, open) {
   }).join("");
 
   const html = [
+    resistanceInfoHtml(actor),
     section("Статус-эффекты", info.statuses.length, statuses, "st"),
     section(info.race ? `Вид: ${info.race.name}` : "Вид", info.traits.length, traits, "tr"),
     section("Триггеры", info.triggers.length, triggers, "tg")
